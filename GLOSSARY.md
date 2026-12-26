@@ -1,0 +1,73 @@
+# ld-distro-dms
+
+多租户 B2B2C 多级分销商管理系统，负责分销商网络、正逆向分销订单、分润计算与分销商结算账务。
+
+## 核心术语
+
+**租户（Tenant）**：
+平台上独立运营自身分销网络、分润规则、订单与账务体系的品牌方或商家组织。
+_Avoid_：商户、公司、工作空间、机构
+
+**分销商（Distributor）**：
+在某个 **租户（Tenant）** 下注册、向终端消费者推广商品并基于归因订单获取 **分润（Commission）** 的个人或主体。
+_Avoid_：代理、推客、合伙人、渠道商、用户
+
+**分销商层级关系（Distributor Hierarchy）**：
+同一 **租户（Tenant）** 内各 **分销商（Distributor）** 之间的多级上下级树形结构与等级体系。
+_Avoid_：团队树、上下线、组织架构
+
+**移线（Re-parenting）**：
+由 **租户（Tenant）** 后台人工调整某位 **分销商（Distributor）** 上级节点的操作；移线时其下级子树跟随移动，禁止成环，且仅影响后续新订单的 **归因快照（Attribution Snapshot）**。
+_Avoid_：改上级、转团队、换线
+
+**归因快照（Attribution Snapshot）**：
+在 **分销订单（Distribution Order）** 创建瞬间固化的相关 **分销商层级关系（Distributor Hierarchy）**（包含上级链条与当时等级），用于确保即使后续发生移线或调级，**分润（Commission）** 计算与冲正仍保持一致。
+_Avoid_：关系缓存、订单上下文
+
+**分销订单（Distribution Order）**：
+由终端消费者（在上游商城或渠道）下单并归因到某个 **分销商（Distributor）** 的正向零售订单，由一条或多条 **订单行（Order Item）** 组成，是驱动 **分润（Commission）** 计算的源头单据。
+_Avoid_：采购单、交易单、销售单
+
+**订单行（Order Item）**：
+**分销订单（Distribution Order）** 中单个 SKU 维度的商品明细，是计算 **分润基数（Commissionable Amount）** 与部分退款精准冲正的最小核算粒度。
+_Avoid_：子订单、商品项、订单明细
+
+**分润基数（Commissionable Amount）**：
+某条 **订单行（Order Item）** 实际参与 **分润（Commission）** 计算的金额，默认取扣除优惠后的商品实付金额，不含运费。
+_Avoid_：计佣金额、实付总额、基数
+
+**逆向订单（Reverse Order）**：
+关联到某笔 **分销订单（Distribution Order）** 及其 **订单行（Order Item）** 的售后退款或退货单据，用于触发对应 **分润（Commission）** 的 **分润冲正（Commission Reversal）**。
+_Avoid_：退款、退货、取消单
+
+**分润（Commission）**：
+依据 **租户（Tenant）** 的 **分润规则（Commission Rule）** 为某笔 **分销订单（Distribution Order）** 计算出的应付 **分销商（Distributor）** 奖励金额，具备待结算、已结算、已冲正等状态。
+_Avoid_：利润、返点、奖金、打款
+
+**分润规则（Commission Rule）**：
+**租户（Tenant）** 配置的佣金计算策略，按分销商等级、层级关系以及外部商品/类目覆盖条件决定各相关 **分销商（Distributor）** 的分润比例或金额。
+_Avoid_：分润配置、政策、费率表
+
+**分润冲正（Commission Reversal）**：
+由 **逆向订单（Reverse Order）** 触发的反向分润调整记录，用于按比例或全额扣减对应 **分润（Commission）**；若原分润已结算提现，则记为 **结算账户（Settlement Account）** 的 **待抵扣欠款（Arrears）**。
+_Avoid_：回退、退款扣佣、撤回
+
+**结算账户（Settlement Account）**：
+**分销商（Distributor）** 在所属 **租户（Tenant）** 下的资金账本，记录冻结余额、可提现余额、**待抵扣欠款（Arrears）**、记账流水与提现申请。
+_Avoid_：钱包、余额、银行账户
+
+**待抵扣欠款（Arrears）**：
+因已结算或已提现的 **分润（Commission）** 发生 **分润冲正（Commission Reversal）** 而产生的负余额状态；存在欠款时禁止提现，后续新结算的分润优先自动抵扣。
+_Avoid_：坏账、透支、负账单
+
+**售后期（Settlement Window）**：
+**分销订单（Distribution Order）** 确认收货后、**分润（Commission）** 从冻结状态转为可提现状态前必须等待的固定天数（`T+N`），由 **租户（Tenant）** 配置。
+_Avoid_：锁定期、账期、冻结期
+
+**结算挂起（Settlement Hold）**：
+当 **分销订单（Distribution Order）** 到达 **售后期（Settlement Window）** 截止时间、但仍存在处理中的 **逆向订单（Reverse Order）** 时，暂停其 **分润（Commission）** 解冻结算的保护状态。
+_Avoid_：暂停结算、延期结算
+
+**提现申请（Withdrawal Request）**：
+**分销商（Distributor）** 从自身 **结算账户（Settlement Account）** 可提现余额中发起的资金提取请求，包含申请金额、手续费、实到金额与审批/打款状态。
+_Avoid_：提现单、打款单、出金申请

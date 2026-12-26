@@ -1,0 +1,30 @@
+design-system-reference-llms.txt
+================================
+
+STATUS
+Placeholder. No design system has been confirmed as adopted by this project.
+
+PROJECT USAGE
+Unconfirmed. The repository contains no frontend code, UI library or design tokens yet.
+
+PURPOSE
+If the project adopts a design system, keep a concise, LLM-friendly reference for its public principles and project-specific usage here.
+
+SOURCE METADATA TO FILL
+- Title:
+- URL:
+- Version / commit:
+- Retrieved at:
+- Scope:
+
+CONTENT TO ADD
+- Adopted design principles and tokens used by this project.
+- Components or patterns adopted, and deliberate deviations.
+- Accessibility requirements (contrast, focus, keyboard, reduced motion).
+- Links to the authoritative project decisions in docs/DESIGN.md.
+
+UPDATE RULES
+- Replace this placeholder only after a design system is actually adopted.
+- Keep source metadata and retrieval date current.
+- Put project-specific decisions in docs/DESIGN.md.
+- Never include proprietary assets, private credentials or secrets.

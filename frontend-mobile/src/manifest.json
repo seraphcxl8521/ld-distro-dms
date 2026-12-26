@@ -1,0 +1,24 @@
+{
+  "name": "ld-distro-dms",
+  "appid": "__UNI__LD_DISTRO_DMS",
+  "description": "ld-distro-dms 分销商移动端",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "h5": {
+    "title": "ld-distro-dms 分销商端",
+    "router": {
+      "mode": "hash"
+    }
+  },
+  "mp-weixin": {
+    "appid": "wx0000000000000000",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true,
+      "postcss": true
+    },
+    "usingComponents": true
+  }
+}

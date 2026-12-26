@@ -1,0 +1,12 @@
+logging:
+  level:
+    root: INFO
+    com.ld.dms: DEBUG
+
+dms:
+  security:
+    sa-token-secret: ${SA_TOKEN_SECRET:dev-only-sa-token-secret-change-me}
+    pii-aes-gcm-master-key: ${PII_AES_GCM_MASTER_KEY:dev-only-pii-key-change-me}
+    mobile-hmac-salt: ${MOBILE_HMAC_SALT:dev-only-mobile-hmac-salt}
+
+# 开发环境默认不加载演示数据；需要时通过 make demo-up 显式启用
