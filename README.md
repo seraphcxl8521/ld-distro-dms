@@ -1,2 +1,89 @@
 # ld-distro-dms
-ld-distro-dms
+
+多租户 SaaS B2B2C 多级分销商管理系统，聚焦**多级分销商网络、正逆向分销订单管理、多级分润引擎与结算账务提现**；商品主数据、主商城交易履约与三方打款通道通过防腐层对接外部系统。
+
+## 核心能力
+
+- **多级分销商网络**：支持入驻审核、等级体系与结算驱动自动晋升、物化路径树形关系、人工移线（防环、整棵子树跟随）以及冻结/清退治理（清退直属下级自动上移）。
+- **正逆向分销订单**：下单固化不可变归因快照（隔离后续移线与调级影响），按**订单行（SKU 实付金额，不含运费）**粒度核算分润；支持 `T+N` 售后期自动结算与逆向三态（`PROCESSING` 结算挂起 / `REFUNDED` 正式冲正 / `CLOSED` 解除挂起）。
+- **多级分润与冲正**：支持直推/间推多级比例与等级极差可插拔策略、外部 SKU/类目分润覆盖、部分退款按行精准冲正或按实付占比分摊冲正。
+- **结算账务与提现风控**：四非负余额列（冻结、可提现、提现中冻结、待抵扣欠款）+ Append-Only 幂等流水账本；已提现佣金逆向冲正自动转为待抵扣欠款并优先抵扣；打款通道超时强制查单防重。
+- **SaaS 多租户与四通道隔离**：MySQL 共享库表 `tenant_id` 逻辑隔离；分离 `/api/platform/**`、`/api/tenant/**`、`/api/distributor/**` 与 `/api/open/**`（HMAC 签名与防重放）四套接口通道。
+
+## 技术栈
+
+| 端 / 层级 | 技术选型 |
+| --- | --- |
+| **后端（模块化单体）** | Java 21 (LTS)、Spring Boot 3.4、Maven 多模块、MySQL 8.0、MyBatis-Plus 3.5、Flyway、Sa-Token、Redis (Redisson)、ShedLock、SpringDoc OpenAPI 3 |
+| **PC 管理端（`frontend-admin`）** | Vue 3、Vite、TypeScript、Ant Design Vue、Pinia、Vue Router、Axios |
+| **移动端 / 小程序（`frontend-mobile`）** | uni-app（Vue 3 + Vite + TypeScript CLI）、Wot Design Uni、Pinia（支持 H5 与微信小程序编译） |
+
+## 仓库结构
+
+```text
+ld-distro-dms/
+├── dms-common/              # 通用值对象（Money 分）、TenantContext、BaseEntity、Outbox 基础设施
+├── dms-tenant-iam/          # SaaS 租户、租户业务规则配置与 RBAC 权限
+├── dms-distributor/         # 分销商、等级、物化路径关系树与归因快照 Facade
+├── dms-order/               # 正向分销订单、订单行、归因快照与逆向售后单
+├── dms-commission/          # 分润规则、SKU/类目覆盖、分润明细与冲正流水
+├── dms-settlement/          # 结算账户、资金流水账本、提现申请与打款执行单
+├── dms-integration/         # 外部商城/ERP 回调与三方打款通道防腐层（ACL）
+├── dms-app/                 # Spring Boot 启动装配、V1__init_schema.sql、db/demo/ 与自动化门禁测试
+├── frontend-admin/          # Vue 3 PC 管理端（平台超管 + 租户运营后台）
+├── frontend-mobile/         # uni-app H5 / 微信小程序（分销商工作台）
+├── scripts/                 # Schema 快照自动生成脚本（generate-db-schema.mjs）
+├── docs/                    # 设计决策 ADR、产品规格、安全/可靠性/质量文档与自动生成 Schema 快照
+├── Makefile                 # 统一验证、Schema 生成与本地演示入口
+├── docker-compose.demo.yml  # 本地 MySQL 8.0 + Redis 仿真/演示编排
+└── .env.example             # 环境变量占位模板（严禁提交真实 .env）
+```
+
+## 快速开始
+
+### 环境要求
+
+- **JDK 21** + **Maven 3.10+**
+- **Node.js 24+** + **pnpm 11+**
+- **Docker / Docker Compose**（仅运行 `make demo-up` 或本地仿真库时需要）
+
+### 常用命令
+
+```bash
+# 1. 复制本地环境变量占位模板（按需填写本地值，严禁提交 .env）
+cp .env.example .env
+
+# 2. 从 V1__init_schema.sql 重新生成数据库结构快照（docs/generated/db-schema.md）
+make generate-db-schema
+
+# 3. 后端全模块编译与自动化门禁测试（Schema 门禁 + 架构守卫 + 单元测试）
+make verify-backend
+
+# 4. 双端前端依赖安装、类型检查与构建（Admin + Mobile H5 + 微信小程序）
+make verify-frontend
+
+# 5. 一键全量验证（Schema 生成 + 后端测试 + 双端前端构建）
+make verify
+
+# 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（需先启动 Docker）
+make demo-up
+```
+
+## 文档导航
+
+所有设计与工程规范均采用单一权威来源维护，查阅请先从索引进入：
+
+- **全局工作约定与资料地图**：[AGENTS.md](AGENTS.md)
+- **领域核心术语表**：[GLOSSARY.md](GLOSSARY.md)
+- **系统架构与模块边界**：[ARCHITECTURE.md](ARCHITECTURE.md)
+- **核心业务流程规格（含流程图）**：[docs/product-specs/core-business-flows.md](docs/product-specs/core-business-flows.md)
+- **架构决策记录（ADR 001~005）**：[docs/design-docs/index.md](docs/design-docs/index.md)
+- **数据库物理结构快照（自动生成）**：[docs/generated/db-schema.md](docs/generated/db-schema.md)
+- **前端工程约定**：[docs/FRONTEND.md](docs/FRONTEND.md)
+- **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
+- **部署、备份与可靠性基线**：[docs/RELIABILITY.md](docs/RELIABILITY.md)
+- **质量基线与实测验证记录**：[docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)
+
+## 许可证
+
+本项目基于 [Apache License 2.0](LICENSE) 开源。
