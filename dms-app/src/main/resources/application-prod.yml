@@ -1,0 +1,26 @@
+logging:
+  level:
+    root: WARN
+    com.ld.dms: INFO
+
+# 生产环境所有密钥必须由外部环境变量或 KMS 注入，禁止使用开发默认值；
+# 启动时由 ProductionSecurityValidator 与 DemoSeedGuard 执行 Fail-Fast 校验。
+dms:
+  security:
+    sa-token-secret: ${SA_TOKEN_SECRET}
+    pii-aes-gcm-master-key: ${PII_AES_GCM_MASTER_KEY}
+    mobile-hmac-salt: ${MOBILE_HMAC_SALT}
+  open-api:
+    app-key: ${OPEN_API_APP_KEY}
+    hmac-secret: ${OPEN_API_HMAC_SECRET}
+
+spring:
+  sql:
+    init:
+      mode: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

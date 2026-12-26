@@ -1,0 +1,4 @@
+/**
+ * 租户与权限模块基础设施层：Mapper、持久化与外部适配（禁止其他模块直接依赖）。
+ */
+package com.ld.dms.tenant.infrastructure;
