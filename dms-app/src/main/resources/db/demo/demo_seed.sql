@@ -7,7 +7,7 @@
 -- ============================================================================
 
 -- 租户 1：演示租户
-INSERT INTO tnt_tenant (
+INSERT IGNORE INTO tnt_tenant (
     id, tenant_code, tenant_name, status, contact_name,
     contact_phone_encrypted, contact_phone_masked
 ) VALUES (
@@ -16,7 +16,7 @@ INSERT INTO tnt_tenant (
 );
 
 -- 租户 1 业务配置：人工审核、售后期 7 天、最多 2 级分润
-INSERT INTO tnt_tenant_setting (
+INSERT IGNORE INTO tnt_tenant_setting (
     id, tenant_id, auto_approve_distributor, self_purchase_commission,
     settlement_window_days, max_commission_depth, withdraw_min_amount,
     withdraw_fee_rate_bps, withdraw_auto_approve_limit
@@ -25,7 +25,7 @@ INSERT INTO tnt_tenant_setting (
 );
 
 -- 租户 1 分润规则：演示用多级固定比例（万分比）
-INSERT INTO cms_rule (
+INSERT IGNORE INTO cms_rule (
     id, tenant_id, rule_name, version, strategy_type, rule_config_json,
     is_default, status
 ) VALUES (
@@ -35,14 +35,14 @@ INSERT INTO cms_rule (
 );
 
 -- 租户 1 分销商等级：普通分销商 / 高级分销商
-INSERT INTO dst_tier (
+INSERT IGNORE INTO dst_tier (
     id, tenant_id, tier_code, tier_name, tier_level, upgrade_rule_json
 ) VALUES
     (3001, 1, 'NORMAL', '普通分销商', 1, JSON_OBJECT('minSettledSalesAmount', 0, 'minSettledOrderCount', 0, 'minDirectActiveCount', 0)),
     (3002, 1, 'SENIOR', '高级分销商', 2, JSON_OBJECT('minSettledSalesAmount', 1000000, 'minSettledOrderCount', 100, 'minDirectActiveCount', 10));
 
 -- 租户 1 演示分销商（根节点 + 直推下级）
-INSERT INTO dst_distributor (
+INSERT IGNORE INTO dst_distributor (
     id, tenant_id, distributor_no, invite_code, mobile_encrypted, mobile_hash,
     mobile_masked, nickname, parent_id, ancestor_path, depth, tier_id, tier_level, status
 ) VALUES
@@ -54,7 +54,7 @@ INSERT INTO dst_distributor (
      '138****0002', '演示下级分销商', 4001, '/0/4001/', 1, 3001, 1, 'ACTIVE');
 
 -- 租户 1 演示结算账户
-INSERT INTO stl_account (
+INSERT IGNORE INTO stl_account (
     id, tenant_id, distributor_id, frozen_amount, withdrawable_amount,
     pending_withdraw_amount, arrears_amount, version, status
 ) VALUES
@@ -62,7 +62,7 @@ INSERT INTO stl_account (
     (5002, 1, 4002, 0, 0, 0, 0, 0, 'NORMAL');
 
 -- 租户 1 演示渠道配置（密钥为演示占位密文，不包含真实密钥）
-INSERT INTO int_channel_config (
+INSERT IGNORE INTO int_channel_config (
     id, tenant_id, channel_type, channel_code, app_key, secret_encrypted,
     status
 ) VALUES (
