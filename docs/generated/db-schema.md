@@ -8,7 +8,7 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`1f34ec4cd39027177a0fd57541bb6fb102d1b8a0acf19de87dd1ef11268242cf`
+- 迁移脚本 SHA-256：`ad1290d2e42ed511ac22df0500ad4356c91e52904b4c3e2de8c4868a639ff72d`
 - 核心表数量：25
 
 ## 物理约束复核
@@ -134,7 +134,7 @@
 | `tenant_id` | BIGINT | 是 | - | - | 租户 ID |
 | `auto_approve_distributor` | TINYINT(1) | 是 | 0 | - | 分销商入驻是否自动通过：0=人工审核，1=自动通过 |
 | `self_purchase_commission` | TINYINT(1) | 是 | 0 | - | 自购是否参与分润：0=否，1=是 |
-| `settlement_window_days` | INT | 是 | 7 | - | 售后期天数（确认收货后 T+N 天结算，支持 7 或 15） |
+| `settlement_window_days` | INT | 是 | 7 | - | 售后期天数（确认收货后 T+N 天结算，范围 1-90，默认 7） |
 | `max_commission_depth` | TINYINT | 是 | 2 | - | 最大分佣层级深度（默认 2 级） |
 | `withdraw_min_amount` | BIGINT | 是 | 0 | - | 最低提现金额（单位：分） |
 | `withdraw_fee_rate_bps` | INT | 是 | 0 | - | 提现手续费率（单位：万分比，默认 0） |

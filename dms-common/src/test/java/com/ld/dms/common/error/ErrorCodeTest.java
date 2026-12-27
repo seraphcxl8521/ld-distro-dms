@@ -1,0 +1,57 @@
+package com.ld.dms.common.error;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ErrorCodeTest {
+
+    @Test
+    void mapsEveryCodeToItsSemanticHttpStatusBand() {
+        for (ErrorCode errorCode : ErrorCode.values()) {
+            int code = errorCode.code();
+            int expectedStatus = code == 0 ? 200 : code / 100;
+            assertThat(errorCode.httpStatus()).as(errorCode.name()).isEqualTo(expectedStatus);
+        }
+    }
+
+    @Test
+    void keepsExistingCodesAndAddsContractCodes() {
+        Map<ErrorCode, Integer> expected = Map.ofEntries(
+                Map.entry(ErrorCode.SUCCESS, 0),
+                Map.entry(ErrorCode.BAD_REQUEST, 40000),
+                Map.entry(ErrorCode.UNAUTHORIZED, 40100),
+                Map.entry(ErrorCode.INVALID_CREDENTIALS, 40101),
+                Map.entry(ErrorCode.ACCOUNT_LOCKED, 40102),
+                Map.entry(ErrorCode.FORBIDDEN, 40300),
+                Map.entry(ErrorCode.ACCOUNT_DISABLED, 40301),
+                Map.entry(ErrorCode.TENANT_SUSPENDED, 40302),
+                Map.entry(ErrorCode.NOT_FOUND, 40400),
+                Map.entry(ErrorCode.CONFLICT, 40900),
+                Map.entry(ErrorCode.TENANT_CODE_EXISTS, 40901),
+                Map.entry(ErrorCode.USERNAME_EXISTS, 40902),
+                Map.entry(ErrorCode.ROLE_CODE_EXISTS, 40903),
+                Map.entry(ErrorCode.UNPROCESSABLE_ENTITY, 42200),
+                Map.entry(ErrorCode.ROLE_IMMUTABLE, 42201),
+                Map.entry(ErrorCode.LAST_ADMIN_PROTECTED, 42202),
+                Map.entry(ErrorCode.SELF_OPERATION_FORBIDDEN, 42203),
+                Map.entry(ErrorCode.TOO_MANY_REQUESTS, 42900),
+                Map.entry(ErrorCode.INTERNAL_ERROR, 50000));
+        assertThat(Arrays.stream(ErrorCode.values())
+                .collect(Collectors.toMap(e -> e, ErrorCode::code)))
+                .isEqualTo(expected);
+    }
+
+    @Test
+    void codesAndMessagesAreUnique() {
+        Set<Integer> codes = Arrays.stream(ErrorCode.values()).map(ErrorCode::code).collect(Collectors.toSet());
+        Set<String> messages = Arrays.stream(ErrorCode.values()).map(ErrorCode::message).collect(Collectors.toSet());
+        assertThat(codes).hasSize(ErrorCode.values().length);
+        assertThat(messages).hasSize(ErrorCode.values().length);
+    }
+}
