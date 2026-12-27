@@ -22,7 +22,7 @@
 - 对接后端 `dms-app` 暴露的隔离通道：
   - `frontend-admin` 对接 `/api/platform/**`（平台端）与 `/api/tenant/**`（租户运营端）。
   - `frontend-mobile` 对接 `/api/distributor/**`（分销商端）。
-- 请求客户端已封装：`frontend-admin` 通过 `platformRequest`/`tenantRequest` 分别对接 `/api/platform` 与 `/api/tenant`；`frontend-mobile` 通过 `distributorRequest` 对接 `/api/distributor`（具体 Token/Header 契约待接口设计阶段确认）。
+- 请求客户端已封装：`frontend-admin` 通过 `platformRequest`/`tenantRequest` 分别对接 `/api/platform` 与 `/api/tenant`；`frontend-mobile` 通过 `distributorRequest` 对接 `/api/distributor`。四通道 Token/Header、统一响应体、错误码、分页与金额（整型分）契约详见 [006-api-contract-and-auth.md](design-docs/006-api-contract-and-auth.md)。
 
 ## 样式与主题
 
