@@ -57,6 +57,8 @@ dms:
     sa-token-secret: ${SA_TOKEN_SECRET:}
     pii-aes-gcm-master-key: ${PII_AES_GCM_MASTER_KEY:}
     mobile-hmac-salt: ${MOBILE_HMAC_SALT:}
+    bootstrap-admin-username: ${DMS_BOOTSTRAP_ADMIN_USERNAME:}
+    bootstrap-admin-password: ${DMS_BOOTSTRAP_ADMIN_PASSWORD:}
   open-api:
     app-key: ${OPEN_API_APP_KEY:}
     hmac-secret: ${OPEN_API_HMAC_SECRET:}
