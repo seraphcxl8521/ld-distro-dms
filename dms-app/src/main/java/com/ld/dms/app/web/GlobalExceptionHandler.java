@@ -19,6 +19,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 全局异常处理：按 006 契约映射语义化 HTTP 状态码与 ErrorCode，traceId 取自 MDC。
@@ -61,6 +62,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({NotPermissionException.class, NotRoleException.class})
     public ResponseEntity<ApiResponse<Void>> handleNotPermission(Exception ex) {
         ErrorCode errorCode = ErrorCode.FORBIDDEN;
+        return build(errorCode.httpStatus(), errorCode.code(), errorCode.message());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNoResourceFound(NoResourceFoundException ex) {
+        ErrorCode errorCode = ErrorCode.NOT_FOUND;
         return build(errorCode.httpStatus(), errorCode.code(), errorCode.message());
     }
 

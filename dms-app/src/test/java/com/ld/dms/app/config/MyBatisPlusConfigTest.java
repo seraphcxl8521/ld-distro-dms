@@ -1,15 +1,24 @@
 package com.ld.dms.app.config;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
 import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.tenant.domain.TenantEntity;
 import net.sf.jsqlparser.expression.LongValue;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.apache.ibatis.reflection.MetaObject;
+import org.apache.ibatis.reflection.SystemMetaObject;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,6 +29,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MyBatisPlusConfigTest {
 
     private final TenantLineHandler handler = MyBatisPlusConfig.tenantLineHandler();
+    private final MetaObjectHandler metaObjectHandler = new MyBatisPlusConfig().auditTimestampMetaObjectHandler();
+
+    @BeforeAll
+    static void initTableInfo() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), TenantEntity.class);
+    }
 
     @BeforeEach
     @AfterEach
@@ -89,5 +104,51 @@ class MyBatisPlusConfigTest {
         });
         assertThat(tenantSeen.get()).isEqualTo(9L);
         assertThat(platformIgnored.get()).isTrue();
+    }
+
+    @Test
+    void insertFillPopulatesNullTimestampsWithSameNow() {
+        TenantEntity entity = new TenantEntity();
+        LocalDateTime before = LocalDateTime.now();
+
+        metaObjectHandler.insertFill(metaObject(entity));
+
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(entity.getCreatedAt()).isBetween(before, after);
+        assertThat(entity.getUpdatedAt()).isEqualTo(entity.getCreatedAt());
+    }
+
+    @Test
+    void insertFillDoesNotOverwriteExistingTimestamps() {
+        TenantEntity entity = new TenantEntity();
+        LocalDateTime createdAt = LocalDateTime.of(2026, 1, 1, 0, 0);
+        LocalDateTime updatedAt = LocalDateTime.of(2026, 1, 2, 0, 0);
+        entity.setCreatedAt(createdAt);
+        entity.setUpdatedAt(updatedAt);
+
+        metaObjectHandler.insertFill(metaObject(entity));
+
+        assertThat(entity.getCreatedAt()).isEqualTo(createdAt);
+        assertThat(entity.getUpdatedAt()).isEqualTo(updatedAt);
+    }
+
+    @Test
+    void updateFillPopulatesNullUpdatedAtOnly() {
+        TenantEntity entity = new TenantEntity();
+        LocalDateTime before = LocalDateTime.now();
+
+        metaObjectHandler.updateFill(metaObject(entity));
+
+        assertThat(entity.getUpdatedAt()).isBetween(before, LocalDateTime.now());
+        assertThat(entity.getCreatedAt()).isNull();
+
+        LocalDateTime existing = LocalDateTime.of(2026, 1, 2, 0, 0);
+        entity.setUpdatedAt(existing);
+        metaObjectHandler.updateFill(metaObject(entity));
+        assertThat(entity.getUpdatedAt()).isEqualTo(existing);
+    }
+
+    private static MetaObject metaObject(Object entity) {
+        return SystemMetaObject.forObject(entity);
     }
 }

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,6 +22,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Set;
 
@@ -111,6 +113,16 @@ class GlobalExceptionHandlerTest {
         assertThat(role.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(role.getBody()).isEqualTo(new ApiResponse<>(
                 ErrorCode.FORBIDDEN.code(), ErrorCode.FORBIDDEN.message(), null, "trace-abc"));
+    }
+
+    @Test
+    void noResourceFoundReturnsNotFound() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleNoResourceFound(new NoResourceFoundException(HttpMethod.GET, "/api/no-such-path"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isEqualTo(new ApiResponse<>(
+                ErrorCode.NOT_FOUND.code(), ErrorCode.NOT_FOUND.message(), null, "trace-abc"));
     }
 
     @Test
