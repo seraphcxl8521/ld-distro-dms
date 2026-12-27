@@ -19,6 +19,7 @@
 | [006-api-contract-and-auth.md](006-api-contract-and-auth.md) | Accepted | 四通道 API 契约、租户上下文解析、开放回调验签与统一响应/错误码规范 | 2026-12-27 |
 | [007-commission-calculation-boundary.md](007-commission-calculation-boundary.md) | Accepted | 多级/极差/混合分润叠加、自购开关、SKU/类目覆盖与尾差守恒算法 | 2026-12-27 |
 | [008-iam-auth-rbac-and-tenant-context.md](008-iam-auth-rbac-and-tenant-context.md) | Accepted | IAM 多通道有状态认证、强类型枚举 RBAC、Fail-Closed 租户上下文与单向会话边界 | 2026-12-27 |
+| [009-distributor-hierarchy-auth-and-upgrade.md](009-distributor-hierarchy-auth-and-upgrade.md) | Accepted | 分销商认证入驻、物化路径层级治理、清退上移、归因快照契约与自动晋升设计 | 2026-12-27 |
 
 ## 状态约定
 

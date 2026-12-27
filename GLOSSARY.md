@@ -28,9 +28,17 @@ _Avoid_：代理、推客、合伙人、渠道商、用户
 同一 **租户（Tenant）** 内各 **分销商（Distributor）** 之间的多级上下级树形结构与等级体系。
 _Avoid_：团队树、上下线、组织架构
 
+**分销商等级（Distributor Tier）**：
+**租户（Tenant）** 内用于衡量 **分销商（Distributor）** 成长阶段与分润权益的有序级别，由等级序号与晋升条件定义；支持在订单结算时自动晋升（一期只升不降）或由租户后台人工调级。
+_Avoid_：会员等级、代理级别、头衔
+
 **移线（Re-parenting）**：
 由 **租户（Tenant）** 后台人工调整某位 **分销商（Distributor）** 上级节点的操作；移线时其下级子树跟随移动，禁止成环，且仅影响后续新订单的 **归因快照（Attribution Snapshot）**。
 _Avoid_：改上级、转团队、换线
+
+**清退（Termination）**：
+由 **租户（Tenant）** 后台对 **分销商（Distributor）** 执行的终态退出操作，不可恢复；清退前须结清或人工核销其 **结算账户（Settlement Account）** 余额与 **待抵扣欠款（Arrears）**，清退后其直属下级自动上移挂靠至原有效上级或租户根节点。
+_Avoid_：注销、删除分销商、拉黑
 
 **归因快照（Attribution Snapshot）**：
 在 **分销订单（Distribution Order）** 创建瞬间固化的相关 **分销商层级关系（Distributor Hierarchy）**（包含上级链条与当时等级），用于确保即使后续发生移线或调级，**分润（Commission）** 计算与冲正仍保持一致。
