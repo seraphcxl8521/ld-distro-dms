@@ -62,7 +62,7 @@ CREATE TABLE tnt_tenant_setting (
     tenant_id BIGINT NOT NULL COMMENT '租户 ID',
     auto_approve_distributor TINYINT(1) NOT NULL DEFAULT 0 COMMENT '分销商入驻是否自动通过：0=人工审核，1=自动通过',
     self_purchase_commission TINYINT(1) NOT NULL DEFAULT 0 COMMENT '自购是否参与分润：0=否，1=是',
-    settlement_window_days INT NOT NULL DEFAULT 7 COMMENT '售后期天数（确认收货后 T+N 天结算，支持 7 或 15）',
+    settlement_window_days INT NOT NULL DEFAULT 7 COMMENT '售后期天数（确认收货后 T+N 天结算，范围 1-90，默认 7）',
     max_commission_depth TINYINT NOT NULL DEFAULT 2 COMMENT '最大分佣层级深度（默认 2 级）',
     withdraw_min_amount BIGINT NOT NULL DEFAULT 0 COMMENT '最低提现金额（单位：分）',
     withdraw_fee_rate_bps INT NOT NULL DEFAULT 0 COMMENT '提现手续费率（单位：万分比，默认 0）',

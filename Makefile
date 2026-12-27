@@ -29,5 +29,5 @@ demo-up:
 		-Dflyway.url="jdbc:mysql://$${DB_HOST:-127.0.0.1}:$${DB_PORT:-3306}/$${DB_NAME:-ld_distro_dms}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" \
 		-Dflyway.user="$${DB_USERNAME}" \
 		-Dflyway.password="$${DB_PASSWORD}"
-	set -a && . ./.env && set +a && docker compose -f docker-compose.demo.yml --env-file .env exec -T mysql mysql -uroot -p"$${MYSQL_ROOT_PASSWORD}" "$${DB_NAME:-ld_distro_dms}" < dms-app/src/main/resources/db/demo/demo_seed.sql
+	set -a && . ./.env && set +a && docker compose -f docker-compose.demo.yml --env-file .env exec -T mysql mysql --default-character-set=utf8mb4 -uroot -p"$${MYSQL_ROOT_PASSWORD}" "$${DB_NAME:-ld_distro_dms}" < dms-app/src/main/resources/db/demo/demo_seed.sql
 	@echo "演示环境已启动：MySQL/Redis 就绪，Flyway V1 迁移完成，演示种子 db/demo/demo_seed.sql 已幂等导入非生产库"
