@@ -48,6 +48,18 @@ _Avoid_：利润、返点、奖金、打款
 **租户（Tenant）** 配置的佣金计算策略，按分销商等级、层级关系以及外部商品/类目覆盖条件决定各相关 **分销商（Distributor）** 的分润比例或金额。
 _Avoid_：分润配置、政策、费率表
 
+**等级极差（Tier Differential）**：
+沿 **归因快照（Attribution Snapshot）** 向上遍历时，高阶 **分销商（Distributor）** 基于自身等级费率与已分配最高等级费率之差获得的额外 **分润（Commission）**；遇到平级或越级（上级等级费率不高于已分配最高费率）时不产生极差。
+_Avoid_：级差奖、团队管理奖、平级奖
+
+**自购返佣（Self-Purchase Commission）**：
+当 **分销商（Distributor）** 本人作为终端消费者下单并归因到自己时，决定该分销商是否直接获得直推 **分润（Commission）** 的租户级策略；关闭时该分销商视同普通消费者，归因起点顺延至其直属上级。
+_Avoid_：自买省钱、内部购佣金
+
+**SKU/类目覆盖规则（Item Override Rule）**：
+针对特定外部商品或外部类目，覆盖默认 **分润规则（Commission Rule）** 的例外配置（包括不参与分润、定制比例或按件固定金额），按 SKU 优先于类目、类目优先于默认规则生效。
+_Avoid_：商品白名单、特殊佣金表
+
 **分润冲正（Commission Reversal）**：
 由 **逆向订单（Reverse Order）** 触发的反向分润调整记录，用于按比例或全额扣减对应 **分润（Commission）**；若原分润已结算提现，则记为 **结算账户（Settlement Account）** 的 **待抵扣欠款（Arrears）**。
 _Avoid_：回退、退款扣佣、撤回
