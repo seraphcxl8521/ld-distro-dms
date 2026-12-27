@@ -1,12 +1,10 @@
-package com.ld.dms.tenant.infrastructure.security;
+package com.ld.dms.common.security;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.stereotype.Component;
 
 /**
  * 密码哈希服务：BCrypt 加盐哈希与校验，不引入 Spring Security 过滤器链。
  */
-@Component
 public class PasswordService {
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();

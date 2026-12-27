@@ -31,6 +31,9 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.FORBIDDEN, 40300),
                 Map.entry(ErrorCode.ACCOUNT_DISABLED, 40301),
                 Map.entry(ErrorCode.TENANT_SUSPENDED, 40302),
+                Map.entry(ErrorCode.DISTRIBUTOR_PENDING, 40303),
+                Map.entry(ErrorCode.DISTRIBUTOR_REJECTED, 40304),
+                Map.entry(ErrorCode.DISTRIBUTOR_NOT_ACTIVE, 40305),
                 Map.entry(ErrorCode.NOT_FOUND, 40400),
                 Map.entry(ErrorCode.CONFLICT, 40900),
                 Map.entry(ErrorCode.TENANT_CODE_EXISTS, 40901),
@@ -40,6 +43,8 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.ROLE_IMMUTABLE, 42201),
                 Map.entry(ErrorCode.LAST_ADMIN_PROTECTED, 42202),
                 Map.entry(ErrorCode.SELF_OPERATION_FORBIDDEN, 42203),
+                Map.entry(ErrorCode.DISTRIBUTOR_TREE_CYCLE, 42204),
+                Map.entry(ErrorCode.DISTRIBUTOR_TREE_DEPTH_EXCEEDED, 42205),
                 Map.entry(ErrorCode.TOO_MANY_REQUESTS, 42900),
                 Map.entry(ErrorCode.INTERNAL_ERROR, 50000));
         assertThat(Arrays.stream(ErrorCode.values())

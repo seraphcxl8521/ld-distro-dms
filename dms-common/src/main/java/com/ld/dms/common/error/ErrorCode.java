@@ -13,6 +13,9 @@ public enum ErrorCode {
     FORBIDDEN(40300, 403, "无权限访问"),
     ACCOUNT_DISABLED(40301, 403, "账号已被禁用"),
     TENANT_SUSPENDED(40302, 403, "租户已停用"),
+    DISTRIBUTOR_PENDING(40303, 403, "分销商入驻审核中"),
+    DISTRIBUTOR_REJECTED(40304, 403, "分销商入驻申请已拒绝"),
+    DISTRIBUTOR_NOT_ACTIVE(40305, 403, "分销商当前状态不可用"),
     NOT_FOUND(40400, 404, "资源不存在"),
     CONFLICT(40900, 409, "资源状态冲突"),
     TENANT_CODE_EXISTS(40901, 409, "租户编码已存在"),
@@ -22,6 +25,8 @@ public enum ErrorCode {
     ROLE_IMMUTABLE(42201, 422, "内置角色不可修改或删除"),
     LAST_ADMIN_PROTECTED(42202, 422, "至少需保留一名启用态管理员"),
     SELF_OPERATION_FORBIDDEN(42203, 422, "禁止对当前登录账号执行此操作"),
+    DISTRIBUTOR_TREE_CYCLE(42204, 422, "移线操作会导致关系树成环"),
+    DISTRIBUTOR_TREE_DEPTH_EXCEEDED(42205, 422, "分销商关系树深度超出上限"),
     TOO_MANY_REQUESTS(42900, 429, "请求过于频繁"),
     INTERNAL_ERROR(50000, 500, "服务内部错误");
 

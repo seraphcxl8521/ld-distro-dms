@@ -24,7 +24,7 @@ import com.ld.dms.tenant.infrastructure.mapper.RoleMapper;
 import com.ld.dms.tenant.infrastructure.mapper.UserMapper;
 import com.ld.dms.tenant.infrastructure.mapper.UserRoleMapper;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
-import com.ld.dms.tenant.infrastructure.security.PasswordService;
+import com.ld.dms.common.security.PasswordService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
