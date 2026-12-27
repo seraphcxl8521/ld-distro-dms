@@ -25,7 +25,8 @@ public class IamChannelInterceptor implements HandlerInterceptor {
     private static final List<String> LOGIN_WHITELIST = List.of(
             "/api/platform/v1/auth/login",
             "/api/tenant/v1/auth/login",
-            "/api/distributor/v1/auth/**");
+            "/api/distributor/v1/auth/login",
+            "/api/distributor/v1/auth/register");
 
     private static final String PLATFORM_BASE = "/api/platform";
     private static final String TENANT_BASE = "/api/tenant";

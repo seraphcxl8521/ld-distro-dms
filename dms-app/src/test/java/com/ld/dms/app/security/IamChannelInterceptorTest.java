@@ -58,7 +58,7 @@ class IamChannelInterceptorTest {
                 "/api/platform/v1/auth/login",
                 "/api/tenant/v1/auth/login",
                 "/api/distributor/v1/auth/login",
-                "/api/distributor/v1/auth/wx/login"}) {
+                "/api/distributor/v1/auth/register"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
 
             boolean allowed = withSaContext(null, () -> preHandle(request));
@@ -74,6 +74,10 @@ class IamChannelInterceptorTest {
         assertUnauthorized("/api/platform/v1/auth/me", null);
         assertUnauthorized("/api/tenant/v1/auth/change-password", null);
         assertUnauthorized("/api/tenant/v1/auth/login/extra", null);
+        assertUnauthorized("/api/distributor/v1/auth/logout", null);
+        assertUnauthorized("/api/distributor/v1/auth/change-password", null);
+        assertUnauthorized("/api/distributor/v1/auth/register/extra", null);
+        assertUnauthorized("/api/distributor/v1/portal/profile", null);
     }
 
     @Test
