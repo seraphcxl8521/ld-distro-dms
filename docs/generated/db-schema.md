@@ -8,45 +8,46 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`ad1290d2e42ed511ac22df0500ad4356c91e52904b4c3e2de8c4868a639ff72d`
-- 核心表数量：25
+- 迁移脚本 SHA-256：`5851481467b5c4f2e2334dbb19ad7870cac12e7ef34376106a257645374a3340`
+- 核心表数量：26
 
 ## 物理约束复核
 
 - 存储引擎与字符集：全部表为 InnoDB / utf8mb4 / utf8mb4_0900_ai_ci。
 - 物理外键数量：0
 - 自增主键数量：0
-- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 24 张表均具备两列与 `extra_json`。
+- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 25 张表均具备两列与 `extra_json`。
 
 ## 表概览
 
 | 序号 | 表名 | 归属模块 | 表注释 | 列数 |
 | --- | --- | --- | --- | --- |
 | 1 | `cmn_outbox_event` | dms-common | 本地事务事件表（Outbox，只追加不可删除） | 12 |
-| 2 | `shedlock` | dms-common（ShedLock 框架表） | ShedLock 分布式定时任务锁表（第三方框架表，豁免时间戳与扩展列约束） | 4 |
-| 3 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 12 |
-| 4 | `tnt_tenant_setting` | dms-tenant-iam | 租户业务规则总配置表（与租户 1:1，支持软删除） | 14 |
-| 5 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 14 |
-| 6 | `tnt_role` | dms-tenant-iam | RBAC 角色表（支持软删除） | 10 |
-| 7 | `tnt_user_role` | dms-tenant-iam | 账号与角色关联表（不可变关联记录） | 7 |
-| 8 | `dst_tier` | dms-distributor | 分销商等级与晋升规则表（支持软删除） | 11 |
-| 9 | `dst_distributor` | dms-distributor | 分销商主表与物化路径层级树（支持软删除） | 23 |
-| 10 | `dst_reparent_log` | dms-distributor | 分销商移线审计日志表（只追加，不可删除） | 13 |
-| 11 | `dst_tier_change_log` | dms-distributor | 分销商晋升与人工调级日志表（只追加，不可删除） | 12 |
-| 12 | `ord_distribution_order` | dms-order | 正向分销订单主表（不可变单据，不设软删除） | 20 |
-| 13 | `ord_order_item` | dms-order | 分销订单行 SKU 明细表（不可变单据，不设软删除） | 15 |
-| 14 | `ord_attribution_snapshot` | dms-order | 下单时刻归因快照表（与订单 1:1，不可变，不设软删除） | 10 |
-| 15 | `ord_reverse_order` | dms-order | 逆向售后单表（三态流转，不设软删除） | 14 |
-| 16 | `cms_rule` | dms-commission | 租户分润规则方案表（支持软删除） | 13 |
-| 17 | `cms_rule_item_override` | dms-commission | 外部 SKU/类目分润覆盖规则表（支持软删除） | 12 |
-| 18 | `cms_commission_record` | dms-commission | 正向分润明细表（幂等唯一键，不设软删除） | 16 |
-| 19 | `cms_commission_reversal` | dms-commission | 分润冲正流水表（Append-Only，不设软删除） | 12 |
-| 20 | `stl_account` | dms-settlement | 分销商结算账户表（四余额列非负，乐观锁，不设软删除） | 12 |
-| 21 | `stl_ledger_entry` | dms-settlement | 资金流水账本表（Append-Only，不设软删除，严禁篡改金额） | 14 |
-| 22 | `stl_withdrawal_request` | dms-settlement | 提现申请单表（不设软删除） | 18 |
-| 23 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 16 |
-| 24 | `int_channel_config` | dms-integration | 外部商城与打款通道配置表（支持软删除） | 13 |
-| 25 | `int_callback_log` | dms-integration | 外部回调原始日志与防重表（只追加，不设软删除） | 11 |
+| 2 | `cmn_event_consume_log` | dms-common | 通用事件消费幂等表（按租户、消费者分组与事件键唯一去重，只追加不可删除） | 8 |
+| 3 | `shedlock` | dms-common（ShedLock 框架表） | ShedLock 分布式定时任务锁表（第三方框架表，豁免时间戳与扩展列约束） | 4 |
+| 4 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 12 |
+| 5 | `tnt_tenant_setting` | dms-tenant-iam | 租户业务规则总配置表（与租户 1:1，支持软删除） | 14 |
+| 6 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 14 |
+| 7 | `tnt_role` | dms-tenant-iam | RBAC 角色表（支持软删除） | 10 |
+| 8 | `tnt_user_role` | dms-tenant-iam | 账号与角色关联表（不可变关联记录） | 7 |
+| 9 | `dst_tier` | dms-distributor | 分销商等级与晋升规则表（支持软删除） | 11 |
+| 10 | `dst_distributor` | dms-distributor | 分销商主表与物化路径层级树（支持软删除） | 24 |
+| 11 | `dst_reparent_log` | dms-distributor | 分销商移线审计日志表（只追加，不可删除） | 13 |
+| 12 | `dst_tier_change_log` | dms-distributor | 分销商晋升与人工调级日志表（只追加，不可删除） | 12 |
+| 13 | `ord_distribution_order` | dms-order | 正向分销订单主表（不可变单据，不设软删除） | 20 |
+| 14 | `ord_order_item` | dms-order | 分销订单行 SKU 明细表（不可变单据，不设软删除） | 15 |
+| 15 | `ord_attribution_snapshot` | dms-order | 下单时刻归因快照表（与订单 1:1，不可变，不设软删除） | 10 |
+| 16 | `ord_reverse_order` | dms-order | 逆向售后单表（三态流转，不设软删除） | 14 |
+| 17 | `cms_rule` | dms-commission | 租户分润规则方案表（支持软删除） | 13 |
+| 18 | `cms_rule_item_override` | dms-commission | 外部 SKU/类目分润覆盖规则表（支持软删除） | 12 |
+| 19 | `cms_commission_record` | dms-commission | 正向分润明细表（幂等唯一键，不设软删除） | 16 |
+| 20 | `cms_commission_reversal` | dms-commission | 分润冲正流水表（Append-Only，不设软删除） | 12 |
+| 21 | `stl_account` | dms-settlement | 分销商结算账户表（四余额列非负，乐观锁，不设软删除） | 12 |
+| 22 | `stl_ledger_entry` | dms-settlement | 资金流水账本表（Append-Only，不设软删除，严禁篡改金额） | 14 |
+| 23 | `stl_withdrawal_request` | dms-settlement | 提现申请单表（不设软删除） | 18 |
+| 24 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 16 |
+| 25 | `int_channel_config` | dms-integration | 外部商城与打款通道配置表（支持软删除） | 13 |
+| 26 | `int_callback_log` | dms-integration | 外部回调原始日志与防重表（只追加，不设软删除） | 11 |
 
 ## 表结构明细
 
@@ -76,6 +77,28 @@
 
 - `idx_status_retry`：KEY idx_status_retry (status, next_retry_at)
 - `idx_tenant_agg`：KEY idx_tenant_agg (tenant_id, aggregate_type, aggregate_id)
+
+### `cmn_event_consume_log`
+
+- 归属模块：dms-common
+- 表注释：通用事件消费幂等表（按租户、消费者分组与事件键唯一去重，只追加不可删除）
+- 引擎/字符集/排序规则：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
+- 主键：id
+
+| 列名 | 类型 | 非空 | 默认值 | 额外 | 注释 |
+| --- | --- | --- | --- | --- | --- |
+| `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
+| `tenant_id` | BIGINT | 是 | - | - | 租户 ID |
+| `consumer_group` | VARCHAR(64) | 是 | - | - | 消费者分组标识 |
+| `event_key` | VARCHAR(128) | 是 | - | - | 幂等事件键（如 DST_UPGRADE:orderId） |
+| `consumed_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 首次消费时间 |
+| `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
+| `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+| `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
+
+索引与约束：
+
+- `uk_tenant_consumer_event`：UNIQUE KEY uk_tenant_consumer_event (tenant_id, consumer_group, event_key)
 
 ### `shedlock`
 
@@ -265,6 +288,7 @@
 | `mobile_encrypted` | VARCHAR(512) | 否 | - | - | 手机号（AES-GCM 密文） |
 | `mobile_hash` | CHAR(64) | 否 | - | - | 手机号盲索引（带盐 HMAC-SHA256） |
 | `mobile_masked` | VARCHAR(32) | 否 | - | - | 手机号（脱敏展示，如 138****1234） |
+| `password_hash` | VARCHAR(128) | 否 | - | - | 登录密码哈希（BCrypt，可为空以兼容后续微信/外部导入） |
 | `wx_openid` | VARCHAR(128) | 否 | - | - | 微信 OpenID |
 | `nickname` | VARCHAR(64) | 否 | - | - | 昵称 |
 | `parent_id` | BIGINT | 是 | 0 | - | 上级分销商 ID（0 表示根节点） |

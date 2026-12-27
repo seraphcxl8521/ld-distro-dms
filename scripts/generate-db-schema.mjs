@@ -216,7 +216,7 @@ function buildMarkdown(tables, sourceSql) {
   lines.push('- 存储引擎与字符集：全部表为 InnoDB / utf8mb4 / utf8mb4_0900_ai_ci。');
   lines.push('- 物理外键数量：0');
   lines.push('- 自增主键数量：0');
-  lines.push('- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 24 张表均具备两列与 `extra_json`。');
+  lines.push(`- \`shedlock\` 为第三方框架表，豁免非空 \`created_at\`/\`updated_at\` 与 \`extra_json\` 约束；其余 ${tables.length - 1} 张表均具备两列与 \`extra_json\`。`);
   lines.push('');
   lines.push('## 表概览');
   lines.push('');
@@ -272,8 +272,8 @@ function buildMarkdown(tables, sourceSql) {
 
 const sql = fs.readFileSync(migrationPath, 'utf8');
 const tables = parseTables(sql);
-if (tables.length !== 25) {
-  throw new Error(`期望解析到 25 张核心表，实际为 ${tables.length} 张`);
+if (tables.length !== 26) {
+  throw new Error(`期望解析到 26 张核心表，实际为 ${tables.length} 张`);
 }
 const sha256 = (await import('node:crypto')).createHash('sha256').update(sql, 'utf8').digest('hex');
 const markdown = buildMarkdown(tables, { sha256 });
