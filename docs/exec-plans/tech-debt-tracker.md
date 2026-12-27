@@ -6,8 +6,7 @@
 
 | ID | 区域 | 问题与证据 | 影响 | 状态 | 下一步 / 关联计划 |
 | --- | --- | --- | --- | --- | --- |
-
-当前无已记录的技术债。
+| TD-001 | `dms-distributor` / Outbox | `OutboxEventPublisher` 全仓库尚无 Spring Bean 持久化实现，`DistributorAuthService` / `TenantDistributorService` 通过 `ObjectProvider<OutboxEventPublisher>.getIfAvailable()` 可选注入，缺失时静默跳过 `DistributorActivated` 事件发布，`cmn_outbox_event` 运行期不会写入 | `DistributorActivated` 事件在运行期丢失，下游模块收不到分销商激活事件；后续订单/结算依赖该事件时会出现数据缺失 | Open | 待 `dms-order` / `dms-settlement` 接入 Outbox 持久化与投递器时一并补齐 `OutboxEventPublisher` 的 Spring Bean 实现，并补集成验证 |
 
 ## 记录格式
 
