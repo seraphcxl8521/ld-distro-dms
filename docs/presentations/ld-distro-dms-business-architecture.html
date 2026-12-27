@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ld-distro-dms · 业务架构与核心业务流程汇报</title>
+<style>
+/* 方向 A · 瑞士机构建筑蓝图 · 共享 Design Tokens */
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-tint-blue: #EFF6FF;
+  --bg-tint-amber: #FFFBEB;
+  --bg-tint-slate: #F1F5F9;
+
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
+  --ink-subtle: #64748B;
+
+  --accent-blue: #1D4ED8;
+  --accent-blue-soft: #BFDBFE;
+  --accent-amber: #B45309;
+  --accent-amber-soft: #FDE68A;
+  --accent-green: #047857;
+  --accent-green-bg: #ECFDF5;
+
+  --line-strong: #0F172A;
+  --line-mid: #CBD5E1;
+  --line-grid: rgba(15, 23, 42, 0.032);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.slide {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  padding: 52px 80px 56px;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 24px;
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, var(--line-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line-grid) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+
+.slide.no-footer {
+  grid-template-rows: auto auto 1fr;
+}
+
+/* 顶部瑞士机构双栏报眉（严禁放页码） */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 18px;
+  border-bottom: 3px solid var(--line-strong);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  letter-spacing: 0.03em;
+}
+.topbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-primary);
+}
+.topbar .mark {
+  width: 14px;
+  height: 14px;
+  background: var(--accent-blue);
+  display: inline-block;
+}
+
+/* 页面标题区 */
+.page-head h1 {
+  font-size: 52px;
+  line-height: 1.16;
+  font-weight: 800;
+  color: var(--ink-primary);
+  letter-spacing: -0.015em;
+}
+.page-head p {
+  margin-top: 10px;
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* 建筑蓝图容器 */
+.panel {
+  background: var(--bg-surface);
+  border: 2px solid var(--line-strong);
+  padding: 28px 32px;
+}
+.panel-soft {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--line-mid);
+  padding: 24px 28px;
+}
+.panel-blue {
+  background: var(--bg-tint-blue);
+  border: 2px solid var(--accent-blue);
+  padding: 24px 28px;
+}
+.panel-amber {
+  background: var(--bg-tint-amber);
+  border: 2px solid var(--accent-amber);
+  padding: 24px 28px;
+}
+
+.top-bar-accent { border-top: 5px solid var(--accent-blue); }
+.top-bar-dark { border-top: 5px solid var(--ink-primary); }
+.top-bar-amber { border-top: 5px solid var(--accent-amber); }
+
+/* 底部双栏/三栏结论带 */
+.foot-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.foot-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.foot-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--line-mid);
+  border-top: 4px solid var(--accent-blue);
+  padding: 18px 24px;
+}
+.foot-card.amber { border-top-color: var(--accent-amber); }
+.foot-card.dark { border-top-color: var(--ink-primary); }
+.foot-card .title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 6px;
+}
+.foot-card .desc {
+  font-size: 19px;
+  line-height: 1.48;
+  color: var(--ink-muted);
+}
+
+
+/* ====== 单文件演示外壳 ====== */
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #0F172A;
+}
+
+#deck-viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#deck-stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  background: #F8FAFC;
+}
+
+.deck-page {
+  position: absolute !important;
+  inset: 0;
+  display: none !important;
+}
+.deck-page.is-active {
+  display: grid !important;
+}
+
+/* 顶部与底部极简浮控条 */
+.hud-bar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  opacity: 0.32;
+  transition: opacity 0.2s ease;
+}
+.hud-bar:hover, body.show-hud .hud-bar { opacity: 1; }
+.hud-btn {
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #F8FAFC;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+}
+.hud-btn:hover { background: #1D4ED8; border-color: #1D4ED8; }
+.hud-counter {
+  font-variant-numeric: tabular-nums;
+  padding: 0 8px;
+  color: #E2E8F0;
+  font-weight: 600;
+}
+.hud-title {
+  color: #93C5FD;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
+}
+
+/* 顶部极细进度条 */
+#deck-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: #2563EB;
+  z-index: 210;
+  transition: width 0.22s ease;
+}
+
+/* 概览目录弹窗 */
+#overview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  z-index: 300;
+  display: none;
+  flex-direction: column;
+  padding: 36px 48px;
+  overflow-y: auto;
+}
+#overview-modal.open { display: flex; }
+.ov-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #FFFFFF;
+  margin-bottom: 24px;
+}
+.ov-header h2 { font-size: 24px; font-weight: 700; }
+.ov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.ov-item {
+  background: #1E293B;
+  border: 1.5px solid #334155;
+  padding: 18px 20px;
+  cursor: pointer;
+  color: #F8FAFC;
+  transition: border-color 0.15s, background 0.15s;
+}
+.ov-item:hover, .ov-item.current {
+  border-color: #38BDF8;
+  background: #0F172A;
+}
+.ov-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #38BDF8;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.ov-name { font-size: 16px; font-weight: 600; line-height: 1.4; }
+
+/* 单页作用域样式 */
+
+/* Slide 01: 封面 · 多级分销商管理系统 */
+.s-01 {
+    padding: 64px 88px 72px;
+    grid-template-rows: auto 1fr auto;
+    gap: 0;
+  }.s-01 .main {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 72px;
+    align-items: center;
+    padding: 36px 0;
+  }.s-01 .left { display: flex; flex-direction: column; gap: 34px; }.s-01 .kicker { font-size: 22px; font-weight: 700; color: var(--accent-blue); letter-spacing: 0.04em; }.s-01 h1 { font-size: 96px; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; }.s-01 .subtitle { font-size: 36px; line-height: 1.42; font-weight: 500; color: var(--ink-secondary); max-width: 820px; }.s-01 .lead {
+    font-size: 25px; line-height: 1.65; color: var(--ink-muted);
+    max-width: 840px; padding-left: 24px; border-left: 4px solid var(--accent-blue);
+  }.s-01 .blueprint-box {
+    background: #FFFFFF; border: 2px solid var(--line-strong);
+    padding: 34px; height: 616px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }.s-01 .blueprint-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 1.5px solid var(--line-mid); padding-bottom: 14px;
+    font-size: 18px; color: var(--ink-muted); font-weight: 600;
+  }.s-01 .blueprint-header strong { color: var(--ink-primary); font-size: 21px; }.s-01 .footer {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px;
+    padding-top: 26px; border-top: 2px solid var(--line-mid);
+  }.s-01 .metric-title { font-size: 24px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px; }.s-01 .metric-desc { font-size: 19px; line-height: 1.45; color: var(--ink-muted); }
+
+
+/* Slide 02: 业务背景与系统定位 */
+.s-02 .split {
+    display: grid;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 36px;
+    height: 100%;
+  }.s-02 .col-panel {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-02 .col-panel.left { border-top: 6px solid var(--accent-amber); }.s-02 .col-panel.right { border-top: 6px solid var(--accent-blue); }.s-02 .col-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 18px; border-bottom: 1.5px solid var(--line-mid);
+  }.s-02 .col-head h2 { font-size: 32px; font-weight: 800; }.s-02 .col-head span { font-size: 18px; font-weight: 700; color: var(--accent-amber); }.s-02 .col-panel.right .col-head span { color: var(--accent-blue); }.s-02 .pain-list {
+    display: flex; flex-direction: column; gap: 24px; margin-top: 24px; flex: 1; justify-content: center;
+  }.s-02 .pain-item {
+    padding: 22px 24px;
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--line-mid);
+    border-left: 5px solid var(--accent-amber);
+  }.s-02 .pain-item h3 { font-size: 25px; font-weight: 700; color: var(--ink-primary); margin-bottom: 8px; }.s-02 .pain-item p { font-size: 21px; line-height: 1.5; color: var(--ink-muted); }.s-02 .boundary-diagram {
+    margin-top: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+  }.s-02 .zone {
+    border: 2px solid var(--accent-blue);
+    background: var(--bg-tint-blue);
+    padding: 24px 26px;
+  }.s-02 .zone.ext {
+    border: 1.5px dashed #64748B;
+    background: var(--bg-tint-slate);
+  }.s-02 .zone-title {
+    font-size: 23px; font-weight: 800; color: var(--accent-blue); margin-bottom: 12px;
+  }.s-02 .zone.ext .zone-title { color: var(--ink-secondary); }.s-02 .zone-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px;
+  }.s-02 .zone-item {
+    background: #FFFFFF; border: 1.5px solid var(--line-mid);
+    padding: 14px 18px;
+  }.s-02 .zone-item strong { display: block; font-size: 21px; color: var(--ink-primary); margin-bottom: 4px; }.s-02 .zone-item span { font-size: 18px; color: var(--ink-muted); line-height: 1.4; }
+
+
+/* Slide 03: 四类角色与多端协同 */
+.s-03 .cards-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    height: 100%;
+  }.s-03 .role-card {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    border-top: 8px solid var(--ink-primary);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-03 .role-card.tenant { border-top-color: var(--accent-blue); }.s-03 .role-card.dist { border-top-color: #0284C7; background: #F8FBFF; }.s-03 .role-card.open { border-top-color: var(--accent-amber); }.s-03 .channel-pill {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    padding: 6px 12px;
+    background: var(--bg-tint-slate);
+    border: 1px solid var(--line-mid);
+    color: var(--ink-primary);
+    width: fit-content;
+    margin-bottom: 16px;
+  }.s-03 .role-card.tenant .channel-pill { color: var(--accent-blue); background: var(--bg-tint-blue); border-color: var(--accent-blue-soft); }.s-03 .role-card.open .channel-pill { color: var(--accent-amber); background: var(--bg-tint-amber); border-color: var(--accent-amber-soft); }.s-03 .role-card h2 { font-size: 30px; font-weight: 800; margin-bottom: 8px; }.s-03 .terminal { font-size: 19px; font-weight: 600; color: var(--ink-muted); padding-bottom: 18px; border-bottom: 1.5px solid var(--line-mid); margin-bottom: 20px; }.s-03 .duty-list {
+    list-style: none; display: flex; flex-direction: column; gap: 16px;
+    font-size: 21px; line-height: 1.48; color: var(--ink-secondary);
+  }.s-03 .auth-box {
+    margin-top: 22px; padding: 16px 18px;
+    background: var(--bg-canvas); border: 1.5px solid var(--line-mid);
+  }.s-03 .auth-box strong { display: block; font-size: 17px; color: var(--ink-primary); margin-bottom: 4px; }.s-03 .auth-box span { font-size: 18px; line-height: 1.45; color: var(--ink-muted); }
+
+
+/* Slide 04: 业务架构全景（业务域视角） */
+.s-04 .arch-stage {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 26px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+
+/* Slide 05: 端到端五条主流程全景 */
+.s-05 .diagram-stage {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 32px 32px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+
+/* Slide 06: 流程一 · 租户初始化与分销商入驻晋升 */
+.s-06 .stage {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 28px 32px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+
+/* Slide 07: 流程二 · 分销商网络治理（移线/冻结/清退） */
+.s-07 .gov-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr 1fr;
+    gap: 28px;
+    height: 100%;
+  }.s-07 .gov-card {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-07 .gov-card.blue { border-top: 7px solid var(--accent-blue); }.s-07 .gov-card.amber { border-top: 7px solid var(--accent-amber); }.s-07 .gov-card.dark { border-top: 7px solid var(--ink-primary); }.s-07 .gov-head h2 { font-size: 30px; font-weight: 800; margin-bottom: 6px; }.s-07 .gov-head .sub { font-size: 19px; font-weight: 600; color: var(--ink-muted); padding-bottom: 16px; border-bottom: 1.5px solid var(--line-mid); }.s-07 .rules {
+    list-style: none; display: flex; flex-direction: column; gap: 14px;
+    font-size: 20px; line-height: 1.5; color: var(--ink-secondary);
+    margin-top: 18px;
+  }.s-07 .svg-box {
+    margin: 18px 0;
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--line-mid);
+    padding: 14px;
+  }.s-07 .impact {
+    padding: 16px 18px;
+    background: var(--bg-tint-blue);
+    border: 1px solid var(--accent-blue-soft);
+    font-size: 19px; line-height: 1.45; color: var(--ink-primary);
+  }.s-07 .gov-card.amber .impact { background: var(--bg-tint-amber); border-color: var(--accent-amber-soft); }.s-07 .gov-card.dark .impact { background: var(--bg-tint-slate); border-color: var(--line-mid); }.s-07 .impact strong { display: block; font-size: 18px; margin-bottom: 4px; }
+
+
+/* Slide 08: 流程三 · 正向分销订单与 T+N 售后期结算 */
+.s-08 .seq-stage {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 24px 28px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+
+/* Slide 09: 流程四 · 逆向三态流转与分润冲正 */
+.s-09 .rev-stage {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 28px 32px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+
+/* Slide 10: 流程五 · 分销商提现与打款风控闭环 */
+.s-10 .wd-stage {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 28px 32px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+
+/* Slide 11: 场景演算示例 · 110 元多 SKU 订单 */
+.s-11 .sim-wrap {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 22px;
+    height: 100%;
+  }.s-11 .setup-bar {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 20px 28px;
+    display: grid;
+    grid-template-columns: auto 1fr 1fr 1fr;
+    gap: 28px;
+    align-items: center;
+  }.s-11 .setup-badge {
+    background: #1D4ED8;
+    color: #FFFFFF;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: 800;
+    white-space: nowrap;
+  }.s-11 .setup-col strong { display: block; font-size: 18px; color: #93C5FD; margin-bottom: 4px; }.s-11 .setup-col span { font-size: 19px; color: #F8FAFC; }.s-11 .steps-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 22px;
+  }.s-11 .step-card {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 24px 24px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-11 .step-card.blue { border-top: 6px solid var(--accent-blue); }.s-11 .step-card.amber { border-top: 6px solid var(--accent-amber); background: #FFFDF7; }.s-11 .step-card.green { border-top: 6px solid var(--accent-green); }.s-11 .time-tag {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent-blue);
+    margin-bottom: 8px;
+  }.s-11 .step-card.amber .time-tag { color: var(--accent-amber); }.s-11 .step-card.green .time-tag { color: var(--accent-green); }.s-11 .step-card h2 {
+    font-size: 26px; font-weight: 800; color: var(--ink-primary);
+    padding-bottom: 14px; border-bottom: 1.5px solid var(--line-mid);
+    margin-bottom: 16px;
+  }.s-11 .calc-lines {
+    display: flex; flex-direction: column; gap: 12px;
+    font-size: 19px; line-height: 1.48; color: var(--ink-secondary);
+  }.s-11 .ledger-mini {
+    margin-top: 18px;
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--line-mid);
+    padding: 14px 16px;
+  }.s-11 .ledger-mini .l-head {
+    font-size: 16px; font-weight: 800; color: var(--ink-primary); margin-bottom: 10px;
+  }.s-11 .l-row {
+    display: flex; justify-content: space-between; font-size: 18px;
+    padding: 4px 0; border-bottom: 1px dashed #E2E8F0;
+  }.s-11 .l-row:last-child { border-bottom: 0; }.s-11 .l-row .val { font-family: var(--font-mono); font-weight: 700; color: var(--ink-primary); }.s-11 .l-row .val.blue { color: var(--accent-blue); }.s-11 .l-row .val.amber { color: var(--accent-amber); }.s-11 .l-row .val.green { color: var(--accent-green); }
+
+
+/* Slide 12: 四大防资损与资金守恒机制 */
+.s-12 .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 28px;
+    height: 100%;
+  }.s-12 .shield-card {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 30px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-12 .shield-card.blue { border-left: 8px solid var(--accent-blue); }.s-12 .shield-card.dark { border-left: 8px solid var(--ink-primary); }.s-12 .shield-card.amber { border-left: 8px solid var(--accent-amber); }.s-12 .s-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 14px; border-bottom: 1.5px solid var(--line-mid);
+    margin-bottom: 16px;
+  }.s-12 .s-head h2 { font-size: 28px; font-weight: 800; color: var(--ink-primary); }.s-12 .s-head span { font-size: 18px; font-weight: 700; color: var(--accent-blue); }.s-12 .shield-card.amber .s-head span { color: var(--accent-amber); }.s-12 .shield-card.dark .s-head span { color: var(--ink-secondary); }.s-12 .s-list {
+    list-style: none; display: flex; flex-direction: column; gap: 12px;
+    font-size: 21px; line-height: 1.5; color: var(--ink-secondary);
+  }.s-12 .s-formula {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--line-mid);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+
+
+/* Slide 13: 一期边界与二期演进路径 */
+.s-13 .evo-grid {
+    display: grid;
+    grid-template-columns: 0.95fr 1.05fr;
+    gap: 32px;
+    height: 100%;
+  }.s-13 .evo-panel {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-13 .evo-panel.p1 { border-top: 7px solid var(--ink-primary); }.s-13 .evo-panel.p2 { border-top: 7px solid var(--accent-blue); }.s-13 .p-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 16px; border-bottom: 1.5px solid var(--line-mid);
+    margin-bottom: 22px;
+  }.s-13 .p-head h2 { font-size: 30px; font-weight: 800; }.s-13 .p-head span { font-size: 18px; font-weight: 700; color: var(--ink-muted); }.s-13 .evo-panel.p2 .p-head span { color: var(--accent-blue); }.s-13 .item-list {
+    display: flex; flex-direction: column; gap: 18px; flex: 1;
+  }.s-13 .item-box {
+    padding: 18px 22px;
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--line-mid);
+  }.s-13 .evo-panel.p2 .item-box {
+    background: var(--bg-tint-blue);
+    border-color: var(--accent-blue-soft);
+  }.s-13 .item-box strong {
+    display: block; font-size: 22px; color: var(--ink-primary); margin-bottom: 6px;
+  }.s-13 .item-box p {
+    font-size: 19px; line-height: 1.48; color: var(--ink-muted);
+  }.s-13 .evo-panel.p2 .item-box p { color: var(--ink-secondary); }.s-13 .p-foot {
+    margin-top: 20px; padding-top: 16px; border-top: 1.5px solid var(--line-mid);
+    font-size: 19px; font-weight: 700; color: var(--ink-primary);
+  }.s-13 .evo-panel.p2 .p-foot { color: var(--accent-blue); }
+
+
+/* Slide 14: 当前项目进展与立项收尾 */
+.s-14 .final-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 36px;
+    height: 100%;
+  }.s-14 .status-panel {
+    background: #FFFFFF;
+    border: 2px solid var(--line-strong);
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-14 .status-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 16px; border-bottom: 2px solid var(--line-strong);
+    margin-bottom: 20px;
+  }.s-14 .status-head h2 { font-size: 30px; font-weight: 800; }.s-14 .status-head span { font-size: 18px; font-weight: 700; color: var(--accent-green); }.s-14 .milestone-list {
+    display: flex; flex-direction: column; gap: 16px;
+  }.s-14 .ms-row {
+    display: grid;
+    grid-template-columns: 112px 260px 1fr;
+    gap: 18px;
+    align-items: center;
+    padding: 16px 20px;
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--line-mid);
+  }.s-14 .ms-tag {
+    font-size: 16px; font-weight: 800; text-align: center;
+    padding: 6px 10px;
+    background: var(--accent-green-bg);
+    color: var(--accent-green);
+    border: 1px solid #A7F3D0;
+  }.s-14 .ms-tag.next {
+    background: var(--bg-tint-blue);
+    color: var(--accent-blue);
+    border-color: var(--accent-blue-soft);
+  }.s-14 .ms-title { font-size: 21px; font-weight: 800; color: var(--ink-primary); }.s-14 .ms-desc { font-size: 19px; color: var(--ink-muted); line-height: 1.4; }.s-14 .closing-panel {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 40px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }.s-14 .closing-kicker {
+    font-size: 19px; font-weight: 700; color: #93C5FD; letter-spacing: 0.04em;
+    padding-bottom: 16px; border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+  }.s-14 .closing-main h2 {
+    font-size: 46px; line-height: 1.24; font-weight: 800; color: #FFFFFF; margin-bottom: 24px;
+  }.s-14 .closing-main p {
+    font-size: 22px; line-height: 1.6; color: #CBD5E1;
+  }.s-14 .closing-steps {
+    display: flex; flex-direction: column; gap: 14px;
+    padding-top: 22px; border-top: 1px solid rgba(148, 163, 184, 0.3);
+  }.s-14 .closing-steps strong { font-size: 20px; color: #FFFFFF; }.s-14 .closing-steps span { font-size: 19px; line-height: 1.5; color: #94A3B8; }
+
+
+
+/* 打印 / 导出 PDF：全部 14 页按 1920x1080 逐页铺开 */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body {
+    width: 1920px !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+  #deck-viewport {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+  #deck-stage {
+    width: 1920px !important;
+    height: auto !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .deck-page {
+    position: relative !important;
+    display: grid !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .hud-bar, #deck-progress, #overview-modal { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="deck-progress"></div>
+
+<div id="deck-viewport">
+  <div id="deck-stage">
+    
+<!-- Slide 01: 封面 · 多级分销商管理系统 -->
+<div class="slide deck-page s-01" data-index="0" data-title="封面 · 多级分销商管理系统">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>ld-distro-dms</span></div>
+    <div>业务架构与核心业务流程立项汇报 ｜ 2026 年 12 月</div>
+  </header>
+
+  <main class="main">
+    <section class="left">
+      <div class="kicker">多租户 SaaS B2B2C 分销业务平台</div>
+      <h1>多级分销商<br>管理系统</h1>
+      <div class="subtitle">业务架构全景与正逆向资金风控流程说明</div>
+      <p class="lead">
+        聚焦分销商层级网络、正逆向分销订单、多级分润引擎与结算账务四大核心域；商品主数据、主商城交易与三方打款通道通过防腐层解耦对接，实现业务增长与财务合规的同步闭环。
+      </p>
+    </section>
+
+    <aside class="blueprint-box" aria-label="系统核心域与闭环矢量蓝图">
+      <div class="blueprint-header">
+        <strong>核心域边界与资金流向蓝图</strong>
+        <span>SaaS 共享库表隔离</span>
+      </div>
+      <svg viewBox="0 0 640 480" width="100%" height="480" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+          </marker>
+          <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+          </marker>
+        </defs>
+
+        <rect x="20" y="16" width="600" height="70" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="40" y="47" font-size="18" font-weight="700" fill="#334155">外部集成防腐层（上游商城订单 / 售后回调 / 三方打款通道）</text>
+        <text x="40" y="72" font-size="16" fill="#64748B">签名验权 · 防重放 · 幂等翻译为内部领域命令</text>
+
+        <line x1="480" y1="86" x2="480" y2="140" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+        <text x="492" y="122" font-size="15" font-weight="600" fill="#1D4ED8">订单/售后回调</text>
+
+        <path d="M 20 363 L 6 363 L 6 51 L 14 51" fill="none" stroke="#0F172A" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowDark)"/>
+
+        <rect x="20" y="146" width="280" height="106" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+        <rect x="20" y="146" width="280" height="8" fill="#1D4ED8"/>
+        <text x="40" y="188" font-size="22" font-weight="700" fill="#0F172A">分销商层级网络</text>
+        <text x="40" y="218" font-size="16" fill="#475569">入驻审核 · 等级晋升 · 防环移线</text>
+        <text x="40" y="240" font-size="16" fill="#1D4ED8" font-weight="600">输出：下单时刻归因快照</text>
+
+        <rect x="340" y="146" width="280" height="106" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+        <rect x="340" y="146" width="280" height="8" fill="#1D4ED8"/>
+        <text x="360" y="188" font-size="22" font-weight="700" fill="#0F172A">正逆向分销订单</text>
+        <text x="360" y="218" font-size="16" fill="#475569">订单行实付（不含运费）· T+N 结算</text>
+        <text x="360" y="240" font-size="16" fill="#B45309" font-weight="600">逆向三态：挂起 / 冲正 / 解除</text>
+
+        <line x1="340" y1="199" x2="306" y2="199" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+
+        <line x1="480" y1="252" x2="480" y2="306" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+        <text x="492" y="286" font-size="15" font-weight="600" fill="#1D4ED8">领域事件</text>
+
+        <rect x="340" y="310" width="280" height="106" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+        <text x="360" y="348" font-size="22" font-weight="700" fill="#0F172A">多级分润计算引擎</text>
+        <text x="360" y="378" font-size="16" fill="#334155">直推 / 间推 + 等级极差 + SKU 覆盖</text>
+        <text x="360" y="400" font-size="16" fill="#1D4ED8" font-weight="600">订单行精准核算与部分退冲正</text>
+
+        <line x1="340" y1="363" x2="306" y2="363" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+
+        <rect x="20" y="310" width="280" height="106" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+        <rect x="20" y="310" width="280" height="8" fill="#0F172A"/>
+        <text x="40" y="352" font-size="22" font-weight="700" fill="#0F172A">结算账户与提现风控</text>
+        <text x="40" y="382" font-size="16" fill="#475569">冻结 / 可提现 / 提现中 / 待抵扣欠款</text>
+        <text x="40" y="404" font-size="16" fill="#0F172A" font-weight="600">只追加账本 · 超时强制查单</text>
+
+        <rect x="20" y="438" width="600" height="36" fill="#0F172A"/>
+        <text x="320" y="462" text-anchor="middle" font-size="16" font-weight="600" fill="#F8FAFC">
+          底座：SaaS 多租户隔离 · 四通道鉴权（平台 / 租户 / 分销商 / 开放接口）
+        </text>
+      </svg>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <div class="metric-title">多租户 SaaS 隔离</div>
+      <div class="metric-desc">共享库表强制租户边界，支持多品牌独立运营规则与账务</div>
+    </div>
+    <div>
+      <div class="metric-title">订单行粒度核算</div>
+      <div class="metric-desc">按商品行实付（不含运费）算佣，支持部分退款精准冲正</div>
+    </div>
+    <div>
+      <div class="metric-title">不可变归因快照</div>
+      <div class="metric-desc">下单固化上级链路与等级，隔离后续移线与调级影响</div>
+    </div>
+    <div>
+      <div class="metric-title">全链路资金防资损</div>
+      <div class="metric-desc">逆向挂起结算、已提现转待抵扣欠款、打款超时强制查单</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 02: 业务背景与系统定位 -->
+<div class="slide no-footer deck-page s-02" data-index="1" data-title="业务背景与系统定位">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>业务背景与系统定位</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>克制边界：只做深分销与账务核心，不重复造商城与仓储</h1>
+    <p>针对多品牌 B2B2C 推客/代销分佣场景，解耦外部交易与履约，彻底解决多级算佣乱账与售后退款资损痛点</p>
+  </section>
+
+  <main class="split">
+    <section class="col-panel left">
+      <div class="col-head">
+        <h2>传统多级分销的三大高发痛点</h2>
+        <span>立项解决的问题</span>
+      </div>
+      <div class="pain-list">
+        <div class="pain-item">
+          <h3>移线调级污染历史分润</h3>
+          <p>分销商调整上级或变更等级后，历史未结算订单或售后退款重算时找不到下单当时的层级，导致分润错算与客诉。</p>
+        </div>
+        <div class="pain-item">
+          <h3>部分退款与跨周期退货引发资损</h3>
+          <p>整单估算冲正无法匹配多 SKU 差异费率；售后处理中恰逢自动结算、或佣金已提现后再退款，极易形成坏账。</p>
+        </div>
+        <div class="pain-item">
+          <h3>系统边界失控拖垮交付效率</h3>
+          <p>若在分销系统内重复建设商品主数据、仓储履约与支付清分，一期范围失控且难以对接品牌方既有商城与 ERP。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="col-panel right">
+      <div class="col-head">
+        <h2>本系统定位与清晰内外边界</h2>
+        <span>B2B2C 推客/代销分佣 SaaS</span>
+      </div>
+      <div class="boundary-diagram">
+        <div class="zone">
+          <div class="zone-title">系统内拥有权威数据（做深、做稳）</div>
+          <div class="zone-grid">
+            <div class="zone-item">
+              <strong>分销商层级网络</strong>
+              <span>入驻审核、等级晋升、物化路径树与移线/清退治理</span>
+            </div>
+            <div class="zone-item">
+              <strong>正逆向分销订单</strong>
+              <span>订单行实付（不含运费）、不可变归因快照与逆向三态</span>
+            </div>
+            <div class="zone-item">
+              <strong>多级分润计算引擎</strong>
+              <span>直推/间推 + 等级极差、SKU 覆盖与部分退精准冲正</span>
+            </div>
+            <div class="zone-item">
+              <strong>结算账户与提现风控</strong>
+              <span>四非负余额列、只追加账本、欠款抵扣与超时查单</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="zone ext">
+          <div class="zone-title">外部系统承载（通过防腐层 ACL 解耦对接）</div>
+          <div class="zone-grid">
+            <div class="zone-item">
+              <strong>上游商城 / ERP / WMS</strong>
+              <span>商品主数据、库存管理、终端下单支付与物流履约</span>
+            </div>
+            <div class="zone-item">
+              <strong>三方打款渠道</strong>
+              <span>微信、支付宝与银行卡实际资金划拨与回执查询</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Slide 03: 四类角色与多端协同 -->
+<div class="slide deck-page s-03" data-index="2" data-title="四类角色与多端协同">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>四类角色与多端协同</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>四类参与方按端与通道严格隔离，权限由服务端权威裁决</h1>
+    <p>PC 管理端承载平台与品牌运营，移动端/小程序服务分销商日常推广提现，开放通道专责外部商城与打款交互</p>
+  </section>
+
+  <main class="cards-4">
+    <article class="role-card">
+      <div>
+        <div class="channel-pill">/api/platform/**</div>
+        <h2>平台超级管理员</h2>
+        <div class="terminal">终端：PC 管理端</div>
+        <ul class="duty-list">
+          <li>• 开通、启停与治理 SaaS 租户</li>
+          <li>• 管理租户配额与平台运行态</li>
+          <li>• 跨租户汇总巡检（显式白名单）</li>
+        </ul>
+      </div>
+      <div class="auth-box">
+        <strong>认证与隔离</strong>
+        <span>独立平台账号体系，与租户数据边界严格隔离</span>
+      </div>
+    </article>
+
+    <article class="role-card tenant">
+      <div>
+        <div class="channel-pill">/api/tenant/**</div>
+        <h2>租户运营与财务</h2>
+        <div class="terminal">终端：PC 管理端</div>
+        <ul class="duty-list">
+          <li>• 配置等级、分润规则与 T+N 售后期</li>
+          <li>• 审核分销商、执行移线/冻结/清退</li>
+          <li>• 审核提现申请、处置打款失败单</li>
+          <li>• 查看正逆向订单与财务对账单</li>
+        </ul>
+      </div>
+      <div class="auth-box">
+        <strong>认证与隔离</strong>
+        <span>独立租户账号 + RBAC 角色权限，全链路强制绑定租户上下文</span>
+      </div>
+    </article>
+
+    <article class="role-card dist">
+      <div>
+        <div class="channel-pill">/api/distributor/**</div>
+        <h2>分销商</h2>
+        <div class="terminal">终端：H5 移动端 + 微信小程序</div>
+        <ul class="duty-list">
+          <li>• 受邀或自主申请入驻获取推广码</li>
+          <li>• 查看直推与多级团队层级进展</li>
+          <li>• 实时追踪订单、待结算与冲正明细</li>
+          <li>• 查看冻结/可提/欠款并发起提现</li>
+        </ul>
+      </div>
+      <div class="auth-box">
+        <strong>认证与风控</strong>
+        <span>独立分销商账号体系；被冻结或清退时立即踢下线失效会话</span>
+      </div>
+    </article>
+
+    <article class="role-card open">
+      <div>
+        <div class="channel-pill">/api/open/**</div>
+        <h2>外部商城与通道</h2>
+        <div class="terminal">对接：Webhook / 开放接口</div>
+        <ul class="duty-list">
+          <li>• 推送正向支付订单与 SKU 订单行</li>
+          <li>• 推送签收时间与订单完结通知</li>
+          <li>• 推送售后申请、撤销与退款成功</li>
+          <li>• 承接三方打款指令与状态查单</li>
+        </ul>
+      </div>
+      <div class="auth-box">
+        <strong>安全与幂等</strong>
+        <span>AppKey + 请求体 HMAC 验签 + 防重放时间窗 + 回调唯一号去重</span>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot-grid-2">
+    <div class="foot-card">
+      <div class="title">双端独立发布，体验与节奏互不干扰</div>
+      <div class="desc">PC 管理端（Ant Design Vue）面向高频运营表格与对账审批；移动端（uni-app 一套代码覆盖 H5 与微信小程序）面向分销商随时查账提现。</div>
+    </div>
+    <div class="foot-card dark">
+      <div class="title">安全红线：前端零私钥、受控导出防拖库</div>
+      <div class="desc">移动端与后台绝不触碰外部渠道密钥；对账导出强制按租户脱敏、限流并执行防 Excel 公式注入转义。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 04: 业务架构全景（业务域视角） -->
+<div class="slide deck-page s-04" data-index="3" data-title="业务架构全景（业务域视角）">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>业务架构全景（业务域视角）</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>八大模块严守边界：数据按域隔离、同步查快照、异步事件推账务</h1>
+    <p>一期采用模块化单体降低交付与事务成本，同时以严格依赖方向与独立数据前缀保留未来平滑拆服务的弹性</p>
+  </section>
+
+  <main class="arch-stage">
+    <svg viewBox="0 0 1696 560" width="100%" height="560" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="aBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="aDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+        </marker>
+        <marker id="aAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+        </marker>
+      </defs>
+
+      <!-- 顶部入口层 -->
+      <rect x="0" y="0" width="1140" height="86" fill="#F1F5F9" stroke="#0F172A" stroke-width="2"/>
+      <rect x="0" y="0" width="14" height="86" fill="#0F172A"/>
+      <text x="36" y="36" font-size="23" font-weight="800" fill="#0F172A">多端接口与装配入口（PC 管理端 / H5 与微信小程序 / 只读汇总看板）</text>
+      <text x="36" y="68" font-size="18" fill="#475569">四通道路由隔离（/api/platform · /api/tenant · /api/distributor · /api/open）｜ 报表只读不侵入业务写模型</text>
+
+      <!-- 外部防腐层 -->
+      <rect x="1176" y="0" width="520" height="86" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+      <rect x="1176" y="0" width="14" height="86" fill="#B45309"/>
+      <text x="1210" y="36" font-size="23" font-weight="800" fill="#92400E">外部集成防腐层（ACL）</text>
+      <text x="1210" y="68" font-size="18" fill="#78350F">上游商城订单/售后回调 · 微信/支付宝/银行卡打款</text>
+
+      <!-- 入口向下箭头 -->
+      <line x1="210" y1="86" x2="210" y2="144" stroke="#0F172A" stroke-width="2" marker-end="url(#aDark)"/>
+      <line x1="636" y1="86" x2="636" y2="144" stroke="#0F172A" stroke-width="2" marker-end="url(#aDark)"/>
+      <line x1="1436" y1="86" x2="1436" y2="144" stroke="#B45309" stroke-width="2.5" marker-end="url(#aAmber)"/>
+      <text x="1450" y="122" font-size="16" font-weight="700" fill="#B45309">签名校验 + 幂等落日志</text>
+
+      <!-- 中部 4 大核心业务域 -->
+      <!-- 域 1：分销商网络 -->
+      <rect x="0" y="150" width="388" height="276" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <rect x="0" y="150" width="388" height="10" fill="#0F172A"/>
+      <text x="24" y="198" font-size="26" font-weight="800" fill="#0F172A">分销商网络域</text>
+      <text x="24" y="226" font-size="17" font-weight="700" fill="#1D4ED8">归属数据：等级 / 分销商树 / 审计日志</text>
+      <line x1="24" y1="244" x2="364" y2="244" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="24" y="280" font-size="20" fill="#334155">• 入驻审核与推广码管理</text>
+      <text x="24" y="314" font-size="20" fill="#334155">• 物化路径树（快速查链与防环）</text>
+      <text x="24" y="348" font-size="20" fill="#334155">• 结算驱动晋升、移线/冻结/清退</text>
+      <text x="24" y="394" font-size="18" font-weight="700" fill="#0F172A">对外提供：归因快照只读接口</text>
+
+      <!-- 域 2：正逆向订单 -->
+      <rect x="436" y="150" width="388" height="276" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+      <rect x="436" y="150" width="388" height="10" fill="#1D4ED8"/>
+      <text x="460" y="198" font-size="26" font-weight="800" fill="#0F172A">正逆向订单域</text>
+      <text x="460" y="226" font-size="17" font-weight="700" fill="#1D4ED8">归属数据：正向单 / 订单行 / 快照 / 逆向单</text>
+      <line x1="460" y1="244" x2="800" y2="244" stroke="#BFDBFE" stroke-width="1.5"/>
+      <text x="460" y="280" font-size="20" fill="#1E293B">• 接单幂等与订单行实付拆分</text>
+      <text x="460" y="314" font-size="20" fill="#1E293B">• 固化不可变归因快照（1:1）</text>
+      <text x="460" y="348" font-size="20" fill="#1E293B">• T+N 自动结算 + 逆向三态挂起</text>
+      <text x="460" y="394" font-size="18" font-weight="700" fill="#1D4ED8">发布：落单 / 结算 / 退款成功事件</text>
+
+      <!-- 域 3：分润引擎 -->
+      <rect x="872" y="150" width="388" height="276" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+      <rect x="872" y="150" width="388" height="10" fill="#1D4ED8"/>
+      <text x="896" y="198" font-size="26" font-weight="800" fill="#0F172A">多级分润引擎域</text>
+      <text x="896" y="226" font-size="17" font-weight="700" fill="#1D4ED8">归属数据：规则 / SKU覆盖 / 分润 / 冲正</text>
+      <line x1="896" y1="244" x2="1236" y2="244" stroke="#BFDBFE" stroke-width="1.5"/>
+      <text x="896" y="280" font-size="20" fill="#1E293B">• 多级直推/间推 + 等级极差策略</text>
+      <text x="896" y="314" font-size="20" fill="#1E293B">• 外部 SKU / 类目独立费率覆盖</text>
+      <text x="896" y="348" font-size="20" fill="#1E293B">• 订单行精准算佣与部分退冲正</text>
+      <text x="896" y="394" font-size="18" font-weight="700" fill="#1D4ED8">发布：分润冻结 / 结算 / 冲正事件</text>
+
+      <!-- 域 4：结算账务 -->
+      <rect x="1308" y="150" width="388" height="276" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <rect x="1308" y="150" width="388" height="10" fill="#0F172A"/>
+      <text x="1332" y="198" font-size="26" font-weight="800" fill="#0F172A">结算账务与提现域</text>
+      <text x="1332" y="226" font-size="17" font-weight="700" fill="#0F172A">归属数据：账户 / 流水 / 提现单 / 打款单</text>
+      <line x1="1332" y1="244" x2="1672" y2="244" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="1332" y="280" font-size="20" fill="#334155">• 四非负余额列 + 只追加幂等账本</text>
+      <text x="1332" y="314" font-size="20" fill="#334155">• 已提现退款转欠款并优先抵扣</text>
+      <text x="1332" y="348" font-size="20" fill="#334155">• 提现审批、超时查单与失败处置</text>
+      <text x="1332" y="394" font-size="18" font-weight="700" fill="#B45309">调用防腐层发起打款（事务外）</text>
+
+      <!-- 域间连线 -->
+      <!-- 订单 -> 分销商（同步查快照） -->
+      <line x1="436" y1="286" x2="396" y2="286" stroke="#0F172A" stroke-width="2.5" marker-end="url(#aDark)"/>
+      <text x="412" y="274" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">同步</text>
+      <text x="412" y="308" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">快照</text>
+
+      <!-- 订单 -> 分润（异步事件） -->
+      <line x1="824" y1="286" x2="864" y2="286" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#aBlue)"/>
+      <text x="844" y="274" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">事件</text>
+
+      <!-- 分润 -> 结算（异步事件） -->
+      <line x1="1260" y1="286" x2="1300" y2="286" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#aBlue)"/>
+      <text x="1280" y="274" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">事件</text>
+
+      <!-- 底部支撑底座 -->
+      <rect x="0" y="464" width="836" height="92" fill="#0F172A"/>
+      <text x="28" y="502" font-size="22" font-weight="800" fill="#FFFFFF">租户与权限底座（SaaS 多租户隔离 · RBAC · 四通道鉴权）</text>
+      <text x="28" y="536" font-size="17" fill="#CBD5E1">共享库表全表强制 tenant_id 拦截 · 租户规则独立配置 · 冻结即时失效会话</text>
+
+      <rect x="860" y="464" width="836" height="92" fill="#1E293B"/>
+      <text x="888" y="502" font-size="22" font-weight="800" fill="#FFFFFF">公共内核底座（整数分金额 · 本地事件表 · 幂等与追踪）</text>
+      <text x="888" y="536" font-size="17" fill="#CBD5E1">全库金额按分存储杜绝浮点误差 · 本地事务事件保障最终一致 · X-Trace-Id 全链路追踪</text>
+    </svg>
+  </main>
+
+  <footer class="foot-grid-3">
+    <div class="foot-card">
+      <div class="title">数据归属强隔离</div>
+      <div class="desc">各业务域拥有独立表前缀，严禁跨模块直接读写他域数据表，守住系统演进边界。</div>
+    </div>
+    <div class="foot-card dark">
+      <div class="title">读走接口、写走事件</div>
+      <div class="desc">下单查快照走同步只读接口；落单、结算与冲正走可靠事件解耦，不被规则复杂度拖垮。</div>
+    </div>
+    <div class="foot-card amber">
+      <div class="title">外呼绝不进数据库事务</div>
+      <div class="desc">三方打款与查单全部在事务外执行并配置超时，避免外部通道抖动拖垮核心交易库。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 05: 端到端五条主流程全景 -->
+<div class="slide deck-page s-05" data-index="4" data-title="端到端五条主流程全景">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>端到端业务流程全景</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>五条主流程串联分销增长、结算与逆向风控闭环</h1>
+    <p>正向订单驱动分润冻结与 T+N 结算，逆向三态实时介入结算挂起与欠款冲正，所有跨模块状态通过可靠事件解耦推进</p>
+  </section>
+
+  <main class="diagram-stage">
+    <svg viewBox="0 0 1690 520" width="100%" height="520" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrMain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="arrRisk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+        </marker>
+      </defs>
+
+      <line x1="165" y1="68" x2="1525" y2="68" stroke="#CBD5E1" stroke-width="4"/>
+
+      <circle cx="165" cy="68" r="14" fill="#0F172A"/>
+      <line x1="185" y1="68" x2="482" y2="68" stroke="#1D4ED8" stroke-width="3" marker-end="url(#arrMain)"/>
+      <circle cx="505" cy="68" r="14" fill="#0F172A"/>
+      <line x1="525" y1="68" x2="822" y2="68" stroke="#1D4ED8" stroke-width="3" marker-end="url(#arrMain)"/>
+      <circle cx="845" cy="68" r="14" fill="#1D4ED8"/>
+      <line x1="865" y1="68" x2="1162" y2="68" stroke="#B45309" stroke-width="3" marker-end="url(#arrRisk)"/>
+      <circle cx="1185" cy="68" r="14" fill="#B45309"/>
+      <line x1="1205" y1="68" x2="1502" y2="68" stroke="#1D4ED8" stroke-width="3" marker-end="url(#arrMain)"/>
+      <circle cx="1525" cy="68" r="14" fill="#0F172A"/>
+
+      <text x="165" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#475569">平台 / 租户配置</text>
+      <text x="505" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#475569">分销商网络域</text>
+      <text x="845" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">正向交易与分润域</text>
+      <text x="1185" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#B45309">逆向售后风控域</text>
+      <text x="1525" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">结算账务与打款域</text>
+
+      <rect x="20" y="108" width="290" height="270" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+      <rect x="20" y="108" width="290" height="10" fill="#0F172A"/>
+      <text x="42" y="156" font-size="26" font-weight="800" fill="#0F172A">租户初始化</text>
+      <line x1="42" y1="176" x2="288" y2="176" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="42" y="214" font-size="20" fill="#334155">• 平台开通独立租户</text>
+      <text x="42" y="250" font-size="20" fill="#334155">• 配置等级与晋升门槛</text>
+      <text x="42" y="286" font-size="20" fill="#334155">• 设定分润规则与 T+N</text>
+      <text x="42" y="322" font-size="20" fill="#334155">• 接入回调密钥与通道</text>
+      <text x="42" y="360" font-size="17" font-weight="600" fill="#1D4ED8">产出：隔离租户运行基线</text>
+
+      <rect x="360" y="108" width="290" height="270" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+      <rect x="360" y="108" width="290" height="10" fill="#0F172A"/>
+      <text x="382" y="156" font-size="26" font-weight="800" fill="#0F172A">分销商成长治理</text>
+      <line x1="382" y1="176" x2="628" y2="176" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="382" y="214" font-size="20" fill="#334155">• 邀请/申请入驻审核</text>
+      <text x="382" y="250" font-size="20" fill="#334155">• 绑定多级物化路径树</text>
+      <text x="382" y="286" font-size="20" fill="#334155">• 结算达标自动晋升</text>
+      <text x="382" y="322" font-size="20" fill="#334155">• 防环移线 / 冻结 / 清退</text>
+      <text x="382" y="360" font-size="17" font-weight="600" fill="#1D4ED8">产出：可追溯层级与快照源</text>
+
+      <rect x="700" y="108" width="290" height="270" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+      <rect x="700" y="108" width="290" height="10" fill="#1D4ED8"/>
+      <text x="722" y="156" font-size="26" font-weight="800" fill="#0F172A">正向分销与结算</text>
+      <line x1="722" y1="176" x2="968" y2="176" stroke="#BFDBFE" stroke-width="1.5"/>
+      <text x="722" y="214" font-size="20" fill="#1E293B">• 接收归因订单与行明细</text>
+      <text x="722" y="250" font-size="20" fill="#1E293B">• 固化下单时刻归因快照</text>
+      <text x="722" y="286" font-size="20" fill="#1E293B">• 订单行算佣入冻结余额</text>
+      <text x="722" y="322" font-size="20" fill="#1E293B">• 签收过 T+N 解冻入可提</text>
+      <text x="722" y="360" font-size="17" font-weight="700" fill="#1D4ED8">产出：已结算可提现资金</text>
+
+      <rect x="1040" y="108" width="290" height="270" fill="#FFFBEB" stroke="#B45309" stroke-width="2.5"/>
+      <rect x="1040" y="108" width="290" height="10" fill="#B45309"/>
+      <text x="1062" y="156" font-size="26" font-weight="800" fill="#0F172A">逆向三态与冲正</text>
+      <line x1="1062" y1="176" x2="1308" y2="176" stroke="#FDE68A" stroke-width="1.5"/>
+      <text x="1062" y="214" font-size="20" fill="#1E293B">• 申请中：立即挂起结算</text>
+      <text x="1062" y="250" font-size="20" fill="#1E293B">• 撤销/拒退：解除挂起</text>
+      <text x="1062" y="286" font-size="20" fill="#1E293B">• 退款成功：精准/分摊冲正</text>
+      <text x="1062" y="322" font-size="20" fill="#1E293B">• 已提现则转待抵扣欠款</text>
+      <text x="1062" y="360" font-size="17" font-weight="700" fill="#B45309">产出：冲正流水与欠款拦截</text>
+
+      <rect x="1380" y="108" width="290" height="270" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+      <rect x="1380" y="108" width="290" height="10" fill="#0F172A"/>
+      <text x="1402" y="156" font-size="26" font-weight="800" fill="#0F172A">提现风控与对账</text>
+      <line x1="1402" y1="176" x2="1648" y2="176" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="1402" y="214" font-size="20" fill="#334155">• 校验无欠款与可提余额</text>
+      <text x="1402" y="250" font-size="20" fill="#334155">• 人工审核 / 免审阈值</text>
+      <text x="1402" y="286" font-size="20" fill="#334155">• 渠道打款与超时必查单</text>
+      <text x="1402" y="322" font-size="20" fill="#334155">• 失败由财务重试或退回</text>
+      <text x="1402" y="360" font-size="17" font-weight="600" fill="#0F172A">产出：核销流水与对账守恒</text>
+
+      <path d="M 845 378 L 845 432 L 505 432 L 505 384" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrMain)"/>
+      <rect x="575" y="414" width="200" height="34" fill="#FFFFFF"/>
+      <text x="675" y="437" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">订单结算驱动自动晋升</text>
+
+      <path d="M 1185 378 L 1185 486 L 885 486 L 885 384" fill="none" stroke="#B45309" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrRisk)"/>
+      <path d="M 1185 486 L 1525 486 L 1525 384" fill="none" stroke="#B45309" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrRisk)"/>
+      <rect x="1030" y="468" width="360" height="34" fill="#FFFFFF"/>
+      <text x="1210" y="491" text-anchor="middle" font-size="17" font-weight="700" fill="#B45309">挂起 T+N 结算 ／ 待抵扣欠款阻断提现</text>
+    </svg>
+  </main>
+
+  <footer class="foot-grid-2">
+    <div class="foot-card">
+      <div class="title">正向风控：结算驱动晋升 + 订单行实付剔除运费</div>
+      <div class="desc">只在过售后期结算时评估等级晋升，杜绝刷假单秒升再退款；按订单行扣除优惠后实付算佣，确保多 SKU 差异费率与部分退精准对应。</div>
+    </div>
+    <div class="foot-card amber">
+      <div class="title">逆向风控：结算挂起窗口保护 + 欠款自动抵扣</div>
+      <div class="desc">售后申请中立即暂停解冻，防止退款期间把佣金放走；已提现后发生退款自动转为待抵扣欠款，后续新结算分润优先冲抵。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 06: 流程一 · 租户初始化与分销商入驻晋升 -->
+<div class="slide deck-page s-06" data-index="5" data-title="流程一 · 租户初始化与分销商入驻晋升">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>核心流程一 · 租户初始化与分销商入驻晋升</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>租户参数一次配置隔离运行，分销商晋升仅由真实结算业绩驱动</h1>
+    <p>审核与自购开关按租户灵活配置，把自动晋升绑定在“订单过售后期结算”节点，彻底堵住刷假单套取高费率漏洞</p>
+  </section>
+
+  <main class="stage">
+    <svg viewBox="0 0 1696 540" width="100%" height="540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="arrD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+        </marker>
+        <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+        </marker>
+      </defs>
+
+      <!-- 泳道 1：租户初始化 -->
+      <rect x="0" y="0" width="1696" height="196" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+      <rect x="0" y="0" width="176" height="196" fill="#0F172A"/>
+      <text x="88" y="88" text-anchor="middle" font-size="24" font-weight="800" fill="#FFFFFF">租户</text>
+      <text x="88" y="124" text-anchor="middle" font-size="24" font-weight="800" fill="#FFFFFF">初始化</text>
+
+      <rect x="216" y="34" width="300" height="128" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <text x="240" y="74" font-size="23" font-weight="800" fill="#0F172A">1. 平台开通租户</text>
+      <text x="240" y="110" font-size="19" fill="#475569">分配独立 tenant_id 与</text>
+      <text x="240" y="140" font-size="19" fill="#475569">租户运营管理员账号</text>
+
+      <line x1="516" y1="98" x2="570" y2="98" stroke="#0F172A" stroke-width="2.5" marker-end="url(#arrD)"/>
+
+      <rect x="578" y="34" width="360" height="128" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="602" y="74" font-size="23" font-weight="800" fill="#1D4ED8">2. 配置等级与分润策略</text>
+      <text x="602" y="110" font-size="19" fill="#334155">等级晋升门槛、多级/极差比例、</text>
+      <text x="602" y="140" font-size="19" fill="#334155">SKU 覆盖与自购开关（默认关）</text>
+
+      <line x1="938" y1="98" x2="992" y2="98" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrB)"/>
+
+      <rect x="1000" y="34" width="320" height="128" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <text x="1024" y="74" font-size="23" font-weight="800" fill="#0F172A">3. 设定风控与账期</text>
+      <text x="1024" y="110" font-size="19" fill="#475569">售后期 T+N、提现门槛、</text>
+      <text x="1024" y="140" font-size="19" fill="#475569">手续费比例与免审阈值</text>
+
+      <line x1="1320" y1="98" x2="1374" y2="98" stroke="#0F172A" stroke-width="2.5" marker-end="url(#arrD)"/>
+
+      <rect x="1382" y="34" width="286" height="128" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="1406" y="74" font-size="23" font-weight="800" fill="#0F172A">4. 对接外部通道</text>
+      <text x="1406" y="110" font-size="19" fill="#334155">配置商城回调 HMAC 密钥</text>
+      <text x="1406" y="140" font-size="19" fill="#334155">与三方打款通道（密文存）</text>
+
+      <!-- 向下衔接箭头 -->
+      <line x1="366" y1="196" x2="366" y2="254" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrB)"/>
+
+      <!-- 泳道 2：分销商入驻与晋升 -->
+      <rect x="0" y="232" width="1696" height="308" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <rect x="0" y="232" width="176" height="308" fill="#1D4ED8"/>
+      <text x="88" y="356" text-anchor="middle" font-size="24" font-weight="800" fill="#FFFFFF">分销商</text>
+      <text x="88" y="392" text-anchor="middle" font-size="24" font-weight="800" fill="#FFFFFF">入驻与</text>
+      <text x="88" y="428" text-anchor="middle" font-size="24" font-weight="800" fill="#FFFFFF">晋升</text>
+
+      <rect x="216" y="264" width="286" height="124" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+      <text x="238" y="302" font-size="22" font-weight="800" fill="#0F172A">受邀 / 自主申请入驻</text>
+      <text x="238" y="336" font-size="19" fill="#475569">填写资料与邀请码</text>
+      <text x="238" y="366" font-size="19" fill="#475569">进入待审核（PENDING）</text>
+
+      <line x1="502" y1="326" x2="554" y2="326" stroke="#0F172A" stroke-width="2.5" marker-end="url(#arrD)"/>
+
+      <!-- 审核菱形判断替代为严谨矩形判断盒 -->
+      <rect x="562" y="264" width="246" height="124" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+      <text x="584" y="302" font-size="22" font-weight="800" fill="#92400E">审核判定</text>
+      <text x="584" y="336" font-size="19" fill="#78350F">默认租户人工审核</text>
+      <text x="584" y="366" font-size="19" fill="#78350F">可配自动通过开关</text>
+
+      <!-- 拒绝分支 -->
+      <line x1="685" y1="388" x2="685" y2="438" stroke="#B45309" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrA)"/>
+      <rect x="562" y="446" width="246" height="68" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+      <text x="685" y="488" text-anchor="middle" font-size="19" font-weight="700" fill="#64748B">拒绝：记录原因并通知</text>
+
+      <!-- 通过分支 -->
+      <line x1="808" y1="326" x2="862" y2="326" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrB)"/>
+      <text x="835" y="314" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">通过</text>
+
+      <rect x="870" y="264" width="356" height="124" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+      <text x="894" y="302" font-size="22" font-weight="800" fill="#0F172A">正式建树与初始化账本</text>
+      <text x="894" y="336" font-size="19" fill="#1E293B">绑定上级关系（写入物化路径）</text>
+      <text x="894" y="366" font-size="19" fill="#1D4ED8" font-weight="700">生成推广码 + 创建独立结算账户</text>
+
+      <line x1="1226" y1="326" x2="1282" y2="326" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#arrB)"/>
+
+      <rect x="1290" y="264" width="378" height="124" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <text x="1314" y="302" font-size="22" font-weight="800" fill="#0F172A">结算驱动自动晋升</text>
+      <text x="1314" y="336" font-size="19" fill="#334155">订单过 T+N 结算时异步评估：</text>
+      <text x="1314" y="366" font-size="19" fill="#1D4ED8" font-weight="700">累计结算业绩 / 有效单数 / 直推人数</text>
+
+      <!-- 底部人工调级补充通道 -->
+      <rect x="870" y="446" width="798" height="68" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="892" y="488" font-size="19" font-weight="700" fill="#0F172A">后台人工调级：</text>
+      <text x="1032" y="488" font-size="18" fill="#334155">运营按需调级并记录操作人、前后等级与原因审计日志（一期只升不降）</text>
+    </svg>
+  </main>
+
+  <footer class="foot-grid-2">
+    <div class="foot-card">
+      <div class="title">为什么不在下单时触发自动晋升？</div>
+      <div class="desc">下单即升级极易被“大额假单秒升最高级 → 吃高额极差 → 随后申请全额退款”套利；绑定在过售后期正式结算时评估，从根源防刷单。</div>
+    </div>
+    <div class="foot-card dark">
+      <div class="title">自购返佣为什么默认关闭？</div>
+      <div class="desc">默认关闭可防止分销商将渠道变为变相折扣自用；若品牌方有“自购省钱”营销诉求，租户后台可一键开启，开启后本人按一级分佣核算。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 07: 流程二 · 分销商网络治理（移线/冻结/清退） -->
+<div class="slide no-footer deck-page s-07" data-index="6" data-title="流程二 · 分销商网络治理（移线/冻结/清退）">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>核心流程二 · 分销商网络治理（移线 / 冻结 / 清退）</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>组织变动绝不污染历史账务，异常清退保证下级团队不断链</h1>
+    <p>基于物化路径树（ancestor_path）实现 O(1) 防环校验与子树批量维护，区分可恢复风控与不可逆清退</p>
+  </section>
+
+  <main class="gov-grid">
+    <!-- 1. 人工移线 -->
+    <article class="gov-card blue">
+      <div>
+        <div class="gov-head">
+          <h2>人工移线（变更上级）</h2>
+          <div class="sub">仅限租户后台操作 · 严禁分销商自助修改</div>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 540 210" width="100%" height="210" xmlns="http://www.w3.org/2000/svg">
+            <!-- 左：移线前 -->
+            <text x="115" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#64748B">移线前</text>
+            <rect x="85" y="34" width="60" height="34" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+            <text x="115" y="57" text-anchor="middle" font-size="18" font-weight="700">A</text>
+            <line x1="115" y1="68" x2="115" y2="96" stroke="#0F172A" stroke-width="2"/>
+            <rect x="85" y="96" width="60" height="34" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+            <text x="115" y="119" text-anchor="middle" font-size="18" font-weight="800" fill="#1D4ED8">B</text>
+            <line x1="115" y1="130" x2="72" y2="162" stroke="#1D4ED8" stroke-width="2"/>
+            <line x1="115" y1="130" x2="158" y2="162" stroke="#1D4ED8" stroke-width="2"/>
+            <rect x="44" y="162" width="56" height="32" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="72" y="184" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">B1</text>
+            <rect x="130" y="162" width="56" height="32" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="158" y="184" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">B2</text>
+
+            <!-- 中间箭头 -->
+            <line x1="210" y1="114" x2="295" y2="114" stroke="#1D4ED8" stroke-width="3"/>
+            <polygon points="295,107 310,114 295,121" fill="#1D4ED8"/>
+            <text x="255" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">整棵子树跟随</text>
+
+            <!-- 右：移线后 -->
+            <text x="425" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">移线至新上级 C</text>
+            <rect x="395" y="34" width="60" height="34" fill="#0F172A"/>
+            <text x="425" y="57" text-anchor="middle" font-size="18" font-weight="700" fill="#FFFFFF">C</text>
+            <line x1="425" y1="68" x2="425" y2="96" stroke="#1D4ED8" stroke-width="2.5"/>
+            <rect x="395" y="96" width="60" height="34" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+            <text x="425" y="119" text-anchor="middle" font-size="18" font-weight="800" fill="#1D4ED8">B</text>
+            <line x1="425" y1="130" x2="382" y2="162" stroke="#1D4ED8" stroke-width="2"/>
+            <line x1="425" y1="130" x2="468" y2="162" stroke="#1D4ED8" stroke-width="2"/>
+            <rect x="354" y="162" width="56" height="32" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="382" y="184" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">B1</text>
+            <rect x="440" y="162" width="56" height="32" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="468" y="184" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">B2</text>
+          </svg>
+        </div>
+        <ul class="rules">
+          <li>• <strong>强防环校验</strong>：禁止将自己或任意下级设为新上级</li>
+          <li>• <strong>整棵子树跟随</strong>：仅变更 B 父节点，事务更新子树路径</li>
+          <li>• <strong>审计留痕</strong>：记录操作人、前后上级、影响节点数与原因</li>
+        </ul>
+      </div>
+      <div class="impact">
+        <strong>历史订单零污染</strong>
+        移线只影响后续新下单的归因快照；历史订单仍严格按旧快照结算与冲正。
+      </div>
+    </article>
+
+    <!-- 2. 冻结（可恢复） -->
+    <article class="gov-card amber">
+      <div>
+        <div class="gov-head">
+          <h2>冻结（可恢复风控）</h2>
+          <div class="sub">状态置为 FROZEN · 调查核实后可解冻</div>
+        </div>
+        <ul class="rules" style="margin-top:26px; gap:20px;">
+          <li>• <strong>即时踢下线</strong>：分销商端当前登录会话立即失效</li>
+          <li>• <strong>暂停新推广归因</strong>：冻结期间新产生的推广订单不再归因计佣</li>
+          <li>• <strong>暂停提现出口</strong>：拦截一切新提现申请，锁定账户资金</li>
+          <li>• <strong>保持关系树不变</strong>：下级团队正常推广不受牵连</li>
+          <li>• <strong>在途订单照常结算</strong>：已下单历史单仍按原快照结算入账，保障与上游商城财务对账不断层</li>
+        </ul>
+      </div>
+      <div class="impact">
+        <strong>风控与对账平衡</strong>
+        先锁住“新归因”与“资金出金口”，待风控核查无误解冻后即可恢复正常提现。
+      </div>
+    </article>
+
+    <!-- 3. 清退（终态） -->
+    <article class="gov-card dark">
+      <div>
+        <div class="gov-head">
+          <h2>清退（不可逆终态）</h2>
+          <div class="sub">状态置为 TERMINATED · 终止分销资格</div>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 460 210" width="100%" height="210" xmlns="http://www.w3.org/2000/svg">
+            <text x="96" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#64748B">清退 B 前</text>
+            <rect x="66" y="34" width="60" height="34" fill="#0F172A"/>
+            <text x="96" y="57" text-anchor="middle" font-size="18" font-weight="700" fill="#FFFFFF">A</text>
+            <line x1="96" y1="68" x2="96" y2="96" stroke="#94A3B8" stroke-width="2"/>
+            <rect x="66" y="96" width="60" height="34" fill="#FEE2E2" stroke="#B91C1C" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="96" y="119" text-anchor="middle" font-size="18" font-weight="800" fill="#B91C1C">B</text>
+            <line x1="96" y1="130" x2="56" y2="162" stroke="#0F172A" stroke-width="2"/>
+            <line x1="96" y1="130" x2="136" y2="162" stroke="#0F172A" stroke-width="2"/>
+            <rect x="28" y="162" width="56" height="32" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+            <text x="56" y="184" text-anchor="middle" font-size="16" font-weight="700">B1</text>
+            <rect x="108" y="162" width="56" height="32" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+            <text x="136" y="184" text-anchor="middle" font-size="16" font-weight="700">B2</text>
+
+            <line x1="184" y1="114" x2="256" y2="114" stroke="#0F172A" stroke-width="3"/>
+            <polygon points="256,107 271,114 256,121" fill="#0F172A"/>
+            <text x="224" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">直属自动上移</text>
+
+            <text x="364" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">清退后无孤儿</text>
+            <rect x="334" y="42" width="60" height="36" fill="#0F172A"/>
+            <text x="364" y="66" text-anchor="middle" font-size="18" font-weight="700" fill="#FFFFFF">A</text>
+            <line x1="364" y1="78" x2="320" y2="138" stroke="#1D4ED8" stroke-width="2.5"/>
+            <line x1="364" y1="78" x2="408" y2="138" stroke="#1D4ED8" stroke-width="2.5"/>
+            <rect x="292" y="138" width="56" height="34" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="320" y="161" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">B1</text>
+            <rect x="380" y="138" width="56" height="34" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="408" y="161" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">B2</text>
+          </svg>
+        </div>
+        <ul class="rules">
+          <li>• <strong>余额结清前置</strong>：清退前须核销或结清未结余额与欠款</li>
+          <li>• <strong>直属下级自动上移</strong>：自动挂靠至 B 的原上级（无上级则挂租户根节点）</li>
+          <li>• <strong>防止孤儿子树</strong>：确保下级团队后续推广归因不断链</li>
+        </ul>
+      </div>
+      <div class="impact">
+        <strong>组织拓扑永远连通</strong>
+        清退仅移除违规节点，完整保留健康下级团队继续为品牌方创造分销业绩。
+      </div>
+    </article>
+  </main>
+</div>
+
+<!-- Slide 08: 流程三 · 正向分销订单与 T+N 售后期结算 -->
+<div class="slide deck-page s-08" data-index="7" data-title="流程三 · 正向分销订单与 T+N 售后期结算">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>核心流程三 · 正向分销订单与 T+N 售后期结算</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>下单即固化快照算冻结分润，签收满 T+N 且无处理中售后自动解冻</h1>
+    <p>把“接单固化”“多级算佣”“冻结转可提现”拆为三个独立可靠步骤，兼容上游直接推送完结事件</p>
+  </section>
+
+  <main class="seq-stage">
+    <svg viewBox="0 0 1700 548" width="100%" height="548" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="sBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="sDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+        </marker>
+        <marker id="sAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+        </marker>
+      </defs>
+
+      <!-- 5 个参与方顶栏 -->
+      <rect x="20" y="6" width="260" height="54" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+      <text x="150" y="40" text-anchor="middle" font-size="21" font-weight="800" fill="#334155">外部商城 / 防腐层</text>
+
+      <rect x="360" y="6" width="260" height="54" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="490" y="40" text-anchor="middle" font-size="21" font-weight="800" fill="#1D4ED8">正逆向订单域</text>
+
+      <rect x="700" y="6" width="260" height="54" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+      <text x="830" y="40" text-anchor="middle" font-size="21" font-weight="800" fill="#0F172A">分销商网络域</text>
+
+      <rect x="1040" y="6" width="260" height="54" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+      <text x="1170" y="40" text-anchor="middle" font-size="21" font-weight="800" fill="#1D4ED8">多级分润引擎</text>
+
+      <rect x="1380" y="6" width="280" height="54" fill="#0F172A"/>
+      <text x="1520" y="40" text-anchor="middle" font-size="21" font-weight="800" fill="#FFFFFF">结算账务域</text>
+
+      <!-- 5 条垂直生命线 -->
+      <line x1="150" y1="60" x2="150" y2="540" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5 5"/>
+      <line x1="490" y1="60" x2="490" y2="540" stroke="#93C5FD" stroke-width="2" stroke-dasharray="5 5"/>
+      <line x1="830" y1="60" x2="830" y2="540" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5 5"/>
+      <line x1="1170" y1="60" x2="1170" y2="540" stroke="#93C5FD" stroke-width="2" stroke-dasharray="5 5"/>
+      <line x1="1520" y1="60" x2="1520" y2="540" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5 5"/>
+
+      <!-- 阶段一背景带：支付落单与冻结 -->
+      <rect x="0" y="78" width="1700" height="214" fill="rgba(239, 246, 255, 0.45)" stroke="#BFDBFE" stroke-width="1"/>
+      <rect x="0" y="78" width="142" height="34" fill="#1D4ED8"/>
+      <text x="71" y="101" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">阶段一：支付冻结</text>
+
+      <!-- Step 1 -->
+      <line x1="150" y1="126" x2="480" y2="126" stroke="#0F172A" stroke-width="2.5" marker-end="url(#sDark)"/>
+      <text x="315" y="116" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">1. 推送支付订单（含归因分销商与 SKU 行）</text>
+
+      <!-- Step 2 -->
+      <line x1="490" y1="170" x2="820" y2="170" stroke="#0F172A" stroke-width="2.5" marker-end="url(#sDark)"/>
+      <text x="655" y="160" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">2. 同步拉取当前上级链与等级快照</text>
+
+      <!-- Step 3 -->
+      <rect x="380" y="188" width="220" height="34" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="490" y="211" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">幂等落正向单 + 订单行 + 快照</text>
+
+      <line x1="490" y1="242" x2="1160" y2="242" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="7 4" marker-end="url(#sBlue)"/>
+      <text x="830" y="232" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">3. 事件：订单创建 → 按行实付（不含运费）算多级 + 极差待结分润</text>
+
+      <!-- Step 4 -->
+      <line x1="1170" y1="274" x2="1510" y2="274" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="7 4" marker-end="url(#sBlue)"/>
+      <text x="1340" y="264" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">4. 事件：分润生成 → 记入冻结余额</text>
+
+      <!-- 阶段二背景带：签收与 T+N 售后期结算 -->
+      <rect x="0" y="308" width="1700" height="230" fill="rgba(248, 250, 252, 0.75)" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="0" y="308" width="178" height="34" fill="#0F172A"/>
+      <text x="89" y="331" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">阶段二：过售后期解冻</text>
+
+      <!-- Step 5 -->
+      <line x1="150" y1="364" x2="480" y2="364" stroke="#0F172A" stroke-width="2.5" marker-end="url(#sDark)"/>
+      <text x="315" y="354" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">5. 推送签收时间（计算预计结算日 T+N）</text>
+
+      <!-- 挂起门禁判断盒 -->
+      <rect x="270" y="384" width="440" height="44" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+      <text x="490" y="412" text-anchor="middle" font-size="18" font-weight="800" fill="#92400E">到期门禁：存在 PROCESSING 逆向单 → 立即结算挂起</text>
+
+      <!-- Step 6 -->
+      <line x1="490" y1="454" x2="1160" y2="454" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="7 4" marker-end="url(#sBlue)"/>
+      <text x="830" y="444" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">6. 无挂起且满 T+N → 事件：订单结算 → 剩余有效分润置为已结算</text>
+
+      <!-- Step 7 -->
+      <line x1="1170" y1="494" x2="1510" y2="494" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="7 4" marker-end="url(#sBlue)"/>
+      <text x="1340" y="484" text-anchor="middle" font-size="18" font-weight="700" fill="#0F172A">7. 冻结转可提现（有欠款优先自动抵扣）</text>
+
+      <!-- Step 8：异步晋升 -->
+      <line x1="490" y1="522" x2="820" y2="522" stroke="#047857" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#sBlue)"/>
+      <text x="655" y="514" text-anchor="middle" font-size="17" font-weight="700" fill="#047857">8. 同步触发分销商晋升条件异步评估</text>
+    </svg>
+  </main>
+
+  <footer class="foot-grid-3">
+    <div class="foot-card">
+      <div class="title">归因来源清晰</div>
+      <div class="desc">一期以外部商城下单回调透传的归因分销商为准，本系统不重复建设消费者锁客表。</div>
+    </div>
+    <div class="foot-card dark">
+      <div class="title">运费剔除与行级核算</div>
+      <div class="desc">分润基数默认为订单行扣除优惠后的实付金额，不含运费，兼容不同 SKU 独立费率覆盖。</div>
+    </div>
+    <div class="foot-card amber">
+      <div class="title">混合结算兜底机制</div>
+      <div class="desc">既支持本系统按签收日 + T+N 自动扫描结算，也兼容上游商城直接推送“订单完结”立即结算。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 09: 流程四 · 逆向三态流转与分润冲正 -->
+<div class="slide deck-page s-09" data-index="8" data-title="流程四 · 逆向三态流转与分润冲正">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>核心流程四 · 逆向订单三态流转与分润冲正</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>逆向三态先锁出口再冲正，跨周期已提现退款自动转为待抵扣欠款</h1>
+    <p>同步“售后申请中”堵住售后期结束前夕的资金漏口；支持多次部分退款，只追加冲正流水绝不篡改原账</p>
+  </section>
+
+  <main class="rev-stage">
+    <svg viewBox="0 0 1696 540" width="100%" height="540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="rAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+        </marker>
+        <marker id="rBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="rDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+        </marker>
+      </defs>
+
+      <!-- 左侧入口：逆向单进入 PROCESSING -->
+      <rect x="0" y="138" width="380" height="264" fill="#FFFBEB" stroke="#B45309" stroke-width="2.5"/>
+      <rect x="0" y="138" width="380" height="46" fill="#B45309"/>
+      <text x="20" y="169" font-size="20" font-weight="800" fill="#FFFFFF">售后申请中（PROCESSING）</text>
+      <text x="20" y="220" font-size="19" fill="#1E293B">• 发起全退 / 部分退 / 仅退款</text>
+      <text x="20" y="258" font-size="19" fill="#1E293B">• 订单域校验正向单与可退额度</text>
+      <text x="20" y="296" font-size="19" font-weight="700" fill="#92400E">• 正向单未结算立即「结算挂起」</text>
+      <text x="20" y="334" font-size="19" fill="#475569">• 此时暂不扣减分润，避免误扣</text>
+      <text x="20" y="378" font-size="18" font-weight="700" fill="#B45309">风控效果：卡住 T+N 自动解冻</text>
+
+      <!-- 分叉连线 -->
+      <path d="M 380 218 L 460 218 L 460 156 L 516 156" fill="none" stroke="#B45309" stroke-width="3" marker-end="url(#rAmb)"/>
+      <text x="422" y="144" font-size="18" font-weight="800" fill="#B45309">退款成功</text>
+
+      <path d="M 380 336 L 460 336 L 460 444 L 516 444" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#rBlue)"/>
+      <text x="422" y="468" font-size="18" font-weight="800" fill="#1D4ED8">撤销/拒退</text>
+
+      <!-- 上分支：REFUNDED -> 冲正计算 -> 账户两路扣款 -->
+      <rect x="526" y="16" width="470" height="296" fill="#FFFFFF" stroke="#B45309" stroke-width="2.5"/>
+      <rect x="526" y="16" width="470" height="46" fill="#0F172A"/>
+      <text x="550" y="47" font-size="22" font-weight="800" fill="#FFFFFF">终态 A：退款成功（REFUNDED）</text>
+      <text x="550" y="102" font-size="21" font-weight="700" fill="#0F172A">1. 按下单归因快照计算分润冲正</text>
+      <text x="550" y="138" font-size="19" fill="#334155">• 有订单行退款明细 → 精准冲正该 SKU 对应分润</text>
+      <text x="550" y="172" font-size="19" fill="#334155">• 仅整单退款总额 → 按各订单行实付占比自动分摊</text>
+      <line x1="550" y1="198" x2="972" y2="198" stroke="#CBD5E1" stroke-width="1.5"/>
+      <text x="550" y="236" font-size="21" font-weight="700" fill="#B45309">2. 追加独立分润冲正流水（Append-Only）</text>
+      <text x="550" y="272" font-size="19" fill="#475569">绝不修改原正向分润记录，支持一单多次部分退</text>
+
+      <!-- REFUNDED 分叉到账务两路扣款 -->
+      <path d="M 996 108 L 1070 108 L 1070 86 L 1126 86" fill="none" stroke="#0F172A" stroke-width="2.5" marker-end="url(#rDark)"/>
+      <path d="M 996 226 L 1070 226 L 1070 246 L 1126 246" fill="none" stroke="#B45309" stroke-width="2.5" marker-end="url(#rAmb)"/>
+
+      <!-- 扣款路径 1：原分润在冻结态 -->
+      <rect x="1136" y="16" width="560" height="136" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+      <text x="1160" y="56" font-size="22" font-weight="800" fill="#0F172A">情形 1：原分润仍在冻结态（未过售后期）</text>
+      <text x="1160" y="94" font-size="20" fill="#334155">直接扣减账户「冻结余额（frozen_amount）」</text>
+      <text x="1160" y="128" font-size="19" font-weight="700" fill="#1D4ED8">资金从未流向可提现，零追偿风险</text>
+
+      <!-- 扣款路径 2：原分润已结算/已提现 -->
+      <rect x="1136" y="176" width="560" height="146" fill="#FFFBEB" stroke="#B45309" stroke-width="2.5"/>
+      <text x="1160" y="216" font-size="22" font-weight="800" fill="#92400E">情形 2：原分润已结算甚至已提现（跨周期）</text>
+      <text x="1160" y="254" font-size="20" fill="#1E293B">优先扣减「可提现余额」；不足部分自动记入「待抵扣欠款」</text>
+      <text x="1160" y="290" font-size="19" font-weight="700" fill="#B45309">欠款 > 0 时禁止新提现，后续新分润结算优先自动冲抵</text>
+
+      <!-- 下分支：CLOSED -->
+      <rect x="526" y="366" width="1170" height="156" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+      <rect x="526" y="366" width="280" height="156" fill="#1D4ED8"/>
+      <text x="666" y="432" text-anchor="middle" font-size="23" font-weight="800" fill="#FFFFFF">终态 B：撤销/拒退</text>
+      <text x="666" y="468" text-anchor="middle" font-size="20" font-weight="700" fill="#DBEAFE">CLOSED</text>
+
+      <text x="838" y="416" font-size="22" font-weight="800" fill="#0F172A">自动解除结算挂起并恢复正常分润流转</text>
+      <text x="838" y="456" font-size="20" fill="#334155">1. 检查同一正向订单是否还存在其他 PROCESSING 状态逆向单</text>
+      <text x="838" y="492" font-size="20" fill="#1D4ED8" font-weight="700">2. 若已全部终结则解除挂起；若此时已超过 T+N 售后期，立即触发结算解冻</text>
+    </svg>
+  </main>
+
+  <footer class="foot-grid-2">
+    <div class="foot-card">
+      <div class="title">多次部分退款尾差守恒</div>
+      <div class="desc">所有金额按整数“分”核算，订单行与分润记录均累计已退金额，严防多次部分退款累加超出原实付或原佣金总额。</div>
+    </div>
+    <div class="foot-card amber">
+      <div class="title">为什么不用人工坏账单替代待抵扣欠款？</div>
+      <div class="desc">小额高频售后若全靠人工催缴坏账单，财务运营成本极高；通过独立「待抵扣欠款」余额列自动冲抵新分润，实现 100% 自动化资金回收闭环。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 10: 流程五 · 分销商提现与打款风控闭环 -->
+<div class="slide deck-page s-10" data-index="9" data-title="流程五 · 分销商提现与打款风控闭环">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>核心流程五 · 分销商提现与打款异常风控闭环</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>出金三道防线：欠款拦截、超时强制查单、失败由财务可控处置</h1>
+    <p>遵循资金出金底线——未知状态绝不盲目重试或退回，所有打款调用在数据库事务外执行并留存审计轨迹</p>
+  </section>
+
+  <main class="wd-stage">
+    <svg viewBox="0 0 1696 540" width="100%" height="540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="wDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+        </marker>
+        <marker id="wBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="wAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+        </marker>
+        <marker id="wGrn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+        </marker>
+      </defs>
+
+      <!-- 1. 发起与前置风控 -->
+      <rect x="0" y="96" width="320" height="270" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+      <rect x="0" y="96" width="320" height="44" fill="#0F172A"/>
+      <text x="20" y="126" font-size="21" font-weight="800" fill="#FFFFFF">1. 发起与前置校验</text>
+      <text x="20" y="176" font-size="19" fill="#1E293B">• 账户非冻结状态</text>
+      <text x="20" y="212" font-size="19" font-weight="700" fill="#B45309">• 无待抵扣欠款（欠款 = 0）</text>
+      <text x="20" y="248" font-size="19" fill="#1E293B">• 可提现余额足额且达门槛</text>
+      <text x="20" y="284" font-size="19" fill="#1E293B">• 计算手续费（默认 0%）</text>
+      <text x="20" y="334" font-size="18" font-weight="700" fill="#1D4ED8">通过 → 冻结提现金额入提现中</text>
+
+      <line x1="320" y1="230" x2="374" y2="230" stroke="#0F172A" stroke-width="2.5" marker-end="url(#wDark)"/>
+
+      <!-- 2. 审批决策 -->
+      <rect x="382" y="96" width="300" height="270" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+      <rect x="382" y="96" width="300" height="44" fill="#1D4ED8"/>
+      <text x="402" y="126" font-size="21" font-weight="800" fill="#FFFFFF">2. 审批与生成打款单</text>
+      <text x="402" y="176" font-size="19" fill="#1E293B">• 默认租户运营/财务人工审</text>
+      <text x="402" y="212" font-size="19" fill="#1E293B">• 预留单笔免审阈值开关</text>
+      <text x="402" y="248" font-size="19" fill="#1E293B">• 审批通过生成打款执行单</text>
+      <line x1="402" y1="282" x2="660" y2="282" stroke="#BFDBFE" stroke-width="1.5"/>
+      <text x="402" y="318" font-size="18" font-weight="700" fill="#64748B">驳回 → 解冻退回可提现余额</text>
+      <text x="402" y="348" font-size="18" fill="#64748B">并记录驳回原因通知分销商</text>
+
+      <line x1="682" y1="230" x2="736" y2="230" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#wBlue)"/>
+
+      <!-- 3. 调用三方通道 -->
+      <rect x="744" y="142" width="268" height="176" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+      <text x="878" y="186" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">3. 调用三方打款</text>
+      <text x="878" y="224" text-anchor="middle" font-size="19" fill="#334155">微信 / 支付宝 / 银行卡</text>
+      <text x="878" y="260" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">事务外执行 + 显式超时</text>
+      <text x="878" y="294" text-anchor="middle" font-size="17" fill="#64748B">单号幂等防重复打款</text>
+
+      <!-- 三路结果分叉 -->
+      <path d="M 1012 184 L 1072 184 L 1072 78 L 1124 78" fill="none" stroke="#047857" stroke-width="2.5" marker-end="url(#wGrn)"/>
+      <line x1="1012" y1="230" x2="1124" y2="230" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#wBlue)"/>
+      <path d="M 1012 278 L 1072 278 L 1072 414 L 1124 414" fill="none" stroke="#B45309" stroke-width="2.5" marker-end="url(#wAmb)"/>
+
+      <!-- 结果 1：明确成功 -->
+      <rect x="1134" y="16" width="562" height="124" fill="#ECFDF5" stroke="#047857" stroke-width="2"/>
+      <text x="1158" y="56" font-size="22" font-weight="800" fill="#047857">分支 A：明确打款成功（PAID）</text>
+      <text x="1158" y="92" font-size="19" fill="#1E293B">核销「提现中冻结余额」，写入实到金额与手续费正式流水</text>
+      <text x="1158" y="122" font-size="18" font-weight="700" fill="#047857">保存三方渠道交易单号供财务日终对账</text>
+
+      <!-- 结果 2：超时未知 -->
+      <rect x="1134" y="164" width="562" height="136" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5"/>
+      <text x="1158" y="204" font-size="22" font-weight="800" fill="#1D4ED8">分支 B：通道超时 / 状态未知（PAYING）</text>
+      <text x="1158" y="240" font-size="19" fill="#1E293B">严禁直接重试或退回余额 → 定时任务向通道发起主动查单</text>
+      <text x="1158" y="276" font-size="18" font-weight="700" fill="#1D4ED8">查得明确终态后再流转至「分支 A 成功」或「分支 C 失败」</text>
+
+      <!-- 结果 3：明确失败 -->
+      <rect x="1134" y="324" width="562" height="196" fill="#FFFBEB" stroke="#B45309" stroke-width="2.5"/>
+      <text x="1158" y="364" font-size="22" font-weight="800" fill="#92400E">分支 C：明确打款失败（PAY_FAILED）</text>
+      <text x="1158" y="400" font-size="18" fill="#1E293B">保持资金冻结不盲目退回，交由租户财务人工决策：</text>
+      <rect x="1158" y="422" width="248" height="76" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="1174" y="454" font-size="18" font-weight="800" fill="#1D4ED8">选项 1：原单重试打款</text>
+      <text x="1174" y="482" font-size="16" fill="#475569">如商户号充值后递增重试号</text>
+
+      <rect x="1424" y="422" width="248" height="76" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+      <text x="1440" y="454" font-size="18" font-weight="800" fill="#92400E">选项 2：终止并退回</text>
+      <text x="1440" y="482" font-size="16" fill="#475569">如卡号有误，解冻退回余额</text>
+
+      <!-- 底部并发双锁标注 -->
+      <rect x="0" y="426" width="1012" height="94" fill="#0F172A"/>
+      <text x="28" y="464" font-size="21" font-weight="800" fill="#FFFFFF">并发与信息安全底线</text>
+      <text x="28" y="498" font-size="18" fill="#CBD5E1">分布式锁 + 账户乐观锁双保护防并发超提（冲突返回 409）｜ 收款账号密文落库、列表默认脱敏展示</text>
+    </svg>
+  </main>
+
+  <footer class="foot-grid-2">
+    <div class="foot-card">
+      <div class="title">为什么失败不自动退回余额？</div>
+      <div class="desc">若因品牌方商户号余额不足导致批量打款失败，自动退回会迫使数百名分销商重新提交申请；保留冻结态让财务充值后原单重试体验最好。</div>
+    </div>
+    <div class="foot-card amber">
+      <div class="title">一期税务边界清晰</div>
+      <div class="desc">提现单完整记录申请额、手续费与实到额三栏；一期不做个税代扣代缴及第三方灵活用工对接，留作二期能力演进。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 11: 场景演算示例 · 110 元多 SKU 订单 -->
+<div class="slide deck-page s-11" data-index="10" data-title="场景演算示例 · 110 元多 SKU 订单">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>场景演算示例 · 订单行分润、部分退款与欠款抵扣</span></div>
+    <div>ld-distro-dms ｜ 以下数字仅用于机制演算示例</div>
+  </header>
+
+  <section class="page-head">
+    <h1>一笔 110 元订单完整走完：分得清、退得准、欠款自动追回</h1>
+    <p>直观演示「剔除运费按行算佣 → 局部退款精准冲正 → 已提现后跨周期退款转欠款 → 新单结算自动冲抵」全过程</p>
+  </section>
+
+  <main class="sim-wrap">
+    <div class="setup-bar">
+      <div class="setup-badge">示例场景设定</div>
+      <div class="setup-col">
+        <strong>订单构成（实付 110.00 元）</strong>
+        <span>SKU-A 80 元 + SKU-B 20 元 + 运费 10 元（不计佣）</span>
+      </div>
+      <div class="setup-col">
+        <strong>下单归因快照</strong>
+        <span>直推分销商 B（10%）← 间推上级 A（5%）</span>
+      </div>
+      <div class="setup-col">
+        <strong>租户规则</strong>
+        <span>售后期 T+7 天，允许欠款自动抵扣</span>
+      </div>
+    </div>
+
+    <section class="steps-4">
+      <article class="step-card blue">
+        <div>
+          <div class="time-tag">T0 · 正向支付落单</div>
+          <h2>按订单行冻结分润</h2>
+          <div class="calc-lines">
+            <p>• 剔除运费 10 元，分润基数 = <strong>100.00 元</strong></p>
+            <p>• <strong>SKU-A（80 元）</strong>：B 得 8.00、A 得 4.00</p>
+            <p>• <strong>SKU-B（20 元）</strong>：B 得 2.00、A 得 1.00</p>
+            <p>• 全部记入双方「冻结余额」</p>
+          </div>
+        </div>
+        <div class="ledger-mini">
+          <div class="l-head">直推 B 账户状态（单位：元）</div>
+          <div class="l-row"><span>冻结余额</span><span class="val blue">+10.00</span></div>
+          <div class="l-row"><span>可提现余额</span><span class="val">0.00</span></div>
+          <div class="l-row"><span>待抵扣欠款</span><span class="val">0.00</span></div>
+        </div>
+      </article>
+
+      <article class="step-card amber">
+        <div>
+          <div class="time-tag">T+3 · 局部退 SKU-B</div>
+          <h2>按行精准扣冻结</h2>
+          <div class="calc-lines">
+            <p>• 消费者仅退 <strong>SKU-B（20 元）</strong></p>
+            <p>• 售后申请中先挂起结算；退款成功后按行明细精准冲正</p>
+            <p>• <strong>B 冲正 2.00 元</strong>、A 冲正 1.00 元</p>
+            <p>• SKU-A 对应分润毫发无损</p>
+          </div>
+        </div>
+        <div class="ledger-mini">
+          <div class="l-head">直推 B 账户状态（单位：元）</div>
+          <div class="l-row"><span>冻结余额</span><span class="val amber">8.00 (-2.00)</span></div>
+          <div class="l-row"><span>可提现余额</span><span class="val">0.00</span></div>
+          <div class="l-row"><span>待抵扣欠款</span><span class="val">0.00</span></div>
+        </div>
+      </article>
+
+      <article class="step-card green">
+        <div>
+          <div class="time-tag">T+7 · 过售后期并提现</div>
+          <h2>解冻结算并出金</h2>
+          <div class="calc-lines">
+            <p>• 签收满 T+7 且无处理中逆向</p>
+            <p>• 剩余 8.00 元从冻结转入可提现</p>
+            <p>• B 发起提现 8.00 元并打款成功</p>
+            <p>• 至此 B 账户可提现余额归 <strong>0.00</strong></p>
+          </div>
+        </div>
+        <div class="ledger-mini">
+          <div class="l-head">直推 B 账户状态（单位：元）</div>
+          <div class="l-row"><span>冻结余额</span><span class="val">0.00</span></div>
+          <div class="l-row"><span>可提现余额</span><span class="val green">0.00 (已提 8.00)</span></div>
+          <div class="l-row"><span>待抵扣欠款</span><span class="val">0.00</span></div>
+        </div>
+      </article>
+
+      <article class="step-card amber">
+        <div>
+          <div class="time-tag">T+20 · 跨周期退 SKU-A</div>
+          <h2>转欠款与新单抵扣</h2>
+          <div class="calc-lines">
+            <p>• 上游强制退 <strong>SKU-A（80 元）</strong>，需冲正 B 的 8.00 元</p>
+            <p>• 可提现为 0 → 记入<strong>待抵扣欠款 8.00</strong>，同时禁止新提现</p>
+            <p>• 后续新单结算 <strong>12.00 元</strong> → 自动先抵扣 8.00 元欠款，余 <strong>4.00 元</strong>入可提现</p>
+          </div>
+        </div>
+        <div class="ledger-mini">
+          <div class="l-head">新单结算抵扣后 B 状态（元）</div>
+          <div class="l-row"><span>待抵扣欠款</span><span class="val green">0.00 (已清零)</span></div>
+          <div class="l-row"><span>可提现余额</span><span class="val blue">+4.00 (12-8)</span></div>
+          <div class="l-row"><span>资金守恒校验</span><span class="val green">账实一致</span></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot-grid-2">
+    <div class="foot-card">
+      <div class="title">全程以整数“分”运算</div>
+      <div class="desc">系统底层所有金额以整数分（BIGINT）存储，杜绝浮点精度误差；若上游退款未传行明细，则按各行实付占比自动分摊并保障尾差守恒。</div>
+    </div>
+    <div class="foot-card dark">
+      <div class="title">每一笔动账留存不可变流水</div>
+      <div class="desc">上述 4 个阶段共写入冻结、冲正、解冻、提现、转欠款、欠款抵扣 6 类只追加账本流水，任意时刻可逐笔核对还原余额。</div>
+    </div>
+  </footer>
+</div>
+
+<!-- Slide 12: 四大防资损与资金守恒机制 -->
+<div class="slide no-footer deck-page s-12" data-index="11" data-title="四大防资损与资金守恒机制">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>四大防资损与资金守恒机制</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>把财务安全做成系统硬约束，而不是靠运营人工肉眼兜底</h1>
+    <p>从关系快照、账户账本、五层幂等到多租户隐私保护，四道机制在架构与数据层同步锁死风险口</p>
+  </section>
+
+  <main class="grid-2x2">
+    <article class="shield-card blue">
+      <div>
+        <div class="s-head">
+          <h2>不可变归因快照</h2>
+          <span>防组织变动污染历史账</span>
+        </div>
+        <ul class="s-list">
+          <li>• 正向订单落库瞬间固化完整上级链、当时等级与生效规则版本</li>
+          <li>• 后续分销商移线、人工调级或自动晋升，一律不回溯修改旧单</li>
+          <li>• 结算与多次部分退款冲正严格回溯同一份快照，杜绝算账扯皮</li>
+        </ul>
+      </div>
+      <div class="s-formula">规则底线：1 笔正向订单 ＝ 1 份不可变归因快照（严禁删除与篡改）</div>
+    </article>
+
+    <article class="shield-card dark">
+      <div>
+        <div class="s-head">
+          <h2>四非负余额列 + 只追加账本</h2>
+          <span>防余额错乱与黑盒篡改</span>
+        </div>
+        <ul class="s-list">
+          <li>• 显式拆分冻结、可提现、提现中、待抵扣欠款 4 个非负余额列</li>
+          <li>• 资金流水表 Append-Only，严禁 UPDATE 金额或 DELETE 记录</li>
+          <li>• 单据、分润、冲正、提现、打款全链路单据均不可删，永久可审计</li>
+        </ul>
+      </div>
+      <div class="s-formula">守恒校验：SUM(账本流水变动额) ≡ 账户四余额列，且四列均 ≥ 0</div>
+    </article>
+
+    <article class="shield-card amber">
+      <div>
+        <div class="s-head">
+          <h2>五层幂等防重 + 并发双锁</h2>
+          <span>防重复回调与并发超提</span>
+        </div>
+        <ul class="s-list">
+          <li>• 外部回调、正向单、逆向单、分润/冲正与账本流水五层唯一键兜底</li>
+          <li>• 上游商城重复推送同一笔订单或退款，系统自动幂等忽略不重复入账</li>
+          <li>• 提现与动账采用分布式锁 + 账户乐观锁双保护，并发冲突返回 409</li>
+        </ul>
+      </div>
+      <div class="s-formula">资金防重：外部回调唯一键 → 分润明细唯一键 → 账本幂等键全链路闭环</div>
+    </article>
+
+    <article class="shield-card blue">
+      <div>
+        <div class="s-head">
+          <h2>SaaS 多租户隔离与 PII 保护</h2>
+          <span>防跨品牌串数与隐私泄露</span>
+        </div>
+        <ul class="s-list">
+          <li>• 共享库表全业务表强制 tenant_id 拦截，异步事件与定时任务透传上下文</li>
+          <li>• 手机号、收款账号与外部渠道密钥采用 AES-GCM 密文落库 + 盲索引查重</li>
+          <li>• 列表默认脱敏、生产密钥启动强校验 Fail-Fast、导出防 Excel 公式注入</li>
+        </ul>
+      </div>
+      <div class="s-formula">隐私底线：敏感字段密文存 · 列表默认脱敏 · 越权与跨租户自动化回归拦截</div>
+    </article>
+  </main>
+</div>
+
+<!-- Slide 13: 一期边界与二期演进路径 -->
+<div class="slide no-footer deck-page s-13" data-index="12" data-title="一期边界与二期演进路径">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>一期边界与二期演进路径</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>一期克制聚焦核心闭环，架构原生预留二期平滑扩展接口</h1>
+    <p>明确“一期不做什么”与“未来怎么扩”，既保证首期按时高质量交付，又避免后期推倒重来</p>
+  </section>
+
+  <main class="evo-grid">
+    <section class="evo-panel p1">
+      <div>
+        <div class="p-head">
+          <h2>一期明确非目标（克制范围）</h2>
+          <span>保核心闭环 · 控首期复杂度</span>
+        </div>
+        <div class="item-list">
+          <div class="item-box">
+            <strong>不自建独立消费者锁客表</strong>
+            <p>一期直接采信上游商城下单回调透传的归因分销商 ID，避免跨系统重复维护锁客状态冲突。</p>
+          </div>
+          <div class="item-box">
+            <strong>不单独拆分商品池与独立报表模块</strong>
+            <p>商品主数据留在外部商城，分润引擎按外部 SKU/类目做费率覆盖；报表通过只读查询承载。</p>
+          </div>
+          <div class="item-box">
+            <strong>不做周期性保级/降级考核</strong>
+            <p>一期支持结算达标自动晋升与后台人工调级（只升不降），降低初期规则配置与客诉复杂度。</p>
+          </div>
+          <div class="item-box">
+            <strong>不接个税代扣代缴与灵活用工平台</strong>
+            <p>提现单完整保留申请额、手续费与实到额字段，税务与灵工渠道留待业务放量后接入。</p>
+          </div>
+        </div>
+      </div>
+      <div class="p-foot">收益：仅需 MySQL + Redis 即可稳健运行，无重型 MQ 与独立调度中心运维负担</div>
+    </section>
+
+    <section class="evo-panel p2">
+      <div>
+        <div class="p-head">
+          <h2>二期平滑演进方向（零重构预留）</h2>
+          <span>随业务规模渐进开启</span>
+        </div>
+        <div class="item-list">
+          <div class="item-box">
+            <strong>分销选品中心与跨商城统一锁客</strong>
+            <p>按需演进独立商品池（选品上下架、推广素材库）与跨渠道消费者归因锁客子域。</p>
+          </div>
+          <div class="item-box">
+            <strong>进阶激励玩法与保级体系</strong>
+            <p>基于已抽象的可插拔分润策略接口，扩展平级奖、阶梯业绩奖及周期保级/降级考核。</p>
+          </div>
+          <div class="item-box">
+            <strong>合规税务与灵活用工通道</strong>
+            <p>通过外部集成防腐层直接挂载灵活用工结算与个税代扣服务，不影响核心账本模型。</p>
+          </div>
+          <div class="item-box">
+            <strong>高并发读写分离与微服务拆分</strong>
+            <p>现有 8 模块已按表前缀与可靠事件彻底解耦，未来大租户独立库、独立报表库或按域拆服务几乎零改造。</p>
+          </div>
+        </div>
+      </div>
+      <div class="p-foot">保障：上线前单一 V1 基线压平；上线后严禁改旧迁移，一律走前向兼容 V2+ 演进</div>
+    </section>
+  </main>
+</div>
+
+<!-- Slide 14: 当前项目进展与立项收尾 -->
+<div class="slide no-footer deck-page s-14" data-index="13" data-title="当前项目进展与立项收尾">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>当前项目进展与下一步计划</span></div>
+    <div>ld-distro-dms ｜ 业务架构与核心流程汇报</div>
+  </header>
+
+  <section class="page-head">
+    <h1>架构、流程、数据模型与自动化门禁均已就绪，具备立项研发条件</h1>
+    <p>以下均为当前仓库已实测验证的真实基线进展，不含虚构数据；待业务评审确认后即可进入核心功能迭代</p>
+  </section>
+
+  <main class="final-grid">
+    <section class="status-panel">
+      <div>
+        <div class="status-head">
+          <h2>已完成基线与实测证据</h2>
+          <span>基线日期：2026-12-26</span>
+        </div>
+        <div class="milestone-list">
+          <div class="ms-row">
+            <div class="ms-tag">已定稿</div>
+            <div class="ms-title">领域与流程规格</div>
+            <div class="ms-desc">沉淀领域术语表、5 份架构决策（ADR）与 5 条端到端业务流程规格（Approved）</div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-tag">已验证</div>
+            <div class="ms-title">8+2 工程骨架</div>
+            <div class="ms-desc">Maven 8 模块单向依赖编译通过；PC 管理端与移动端/小程序双端构建通过</div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-tag">已验证</div>
+            <div class="ms-title">25 表 V1 迁移与快照</div>
+            <div class="ms-desc">落地单一 V1 初始化脚本与物理隔离演示种子，自动生成数据库快照无漂移</div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-tag">已验证</div>
+            <div class="ms-title">22 项自动化门禁</div>
+            <div class="ms-desc">Schema 门禁、源码防跨表/防注入守卫与生产密钥 Fail-Fast 测试全绿通过</div>
+          </div>
+          <div class="ms-row">
+            <div class="ms-tag next">下一阶段</div>
+            <div class="ms-title">核心业务闭环开发</div>
+            <div class="ms-desc">按「租户/分销商 → 正逆向订单 → 分润冲正 → 结算提现」分阶段交付与联调</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="closing-panel">
+      <div class="closing-kicker">立项评审与后续推进</div>
+      <div class="closing-main">
+        <h2>分得清、<br>退得准、<br>结得稳。</h2>
+        <p>
+          以清晰的业务域边界、不可变归因快照与可追溯资金账本，支撑多品牌分销业务长期稳健增长。
+        </p>
+      </div>
+      <div class="closing-steps">
+        <strong>会后待确认动作</strong>
+        <span>1. 确认一期业务范围与四道资金风控规则；<br>2. 对接外部商城回调与三方打款通道沙箱；<br>3. 启动核心业务接口与双端页面迭代开发。</span>
+      </div>
+    </aside>
+  </main>
+</div>
+
+  </div>
+</div>
+
+<nav class="hud-bar" aria-label="幻灯片控制栏">
+  <button class="hud-btn" id="btnPrev" title="上一页 (←)">上一页</button>
+  <span class="hud-counter" id="hudCounter">1 / 14</span>
+  <span class="hud-title" id="hudTitle"></span>
+  <button class="hud-btn" id="btnNext" title="下一页 (→ / Space)">下一页</button>
+  <button class="hud-btn" id="btnOverview" title="目录概览 (G / ESC)">目录</button>
+  <button class="hud-btn" id="btnFull" title="全屏演示 (F)">全屏</button>
+  <button class="hud-btn" id="btnPrint" title="打印或另存为 PDF">导出PDF</button>
+</nav>
+
+<div id="overview-modal" role="dialog" aria-label="幻灯片目录">
+  <div class="ov-header">
+    <h2>ld-distro-dms · 业务架构与核心业务流程汇报（共 14 页）</h2>
+    <button class="hud-btn" id="btnCloseOv">关闭 (ESC)</button>
+  </div>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "ld-distro-dms-deck-page";
+  const stage = document.getElementById("deck-stage");
+  const pages = Array.from(document.querySelectorAll(".deck-page"));
+  const counter = document.getElementById("hudCounter");
+  const titleEl = document.getElementById("hudTitle");
+  const progress = document.getElementById("deck-progress");
+  const ovModal = document.getElementById("overview-modal");
+  const ovGrid = document.getElementById("ovGrid");
+
+  let current = 0;
+
+  function fitStage() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = "scale(" + scale + ")";
+  }
+
+  function renderOverview() {
+    ovGrid.innerHTML = "";
+    pages.forEach((el, idx) => {
+      const card = document.createElement("div");
+      card.className = "ov-item" + (idx === current ? " current" : "");
+      card.innerHTML =
+        '<div class="ov-num">SLIDE ' + String(idx + 1).padStart(2, "0") + "</div>" +
+        '<div class="ov-name">' + (el.dataset.title || "") + "</div>";
+      card.addEventListener("click", () => {
+        ovModal.classList.remove("open");
+        goTo(idx);
+      });
+      ovGrid.appendChild(card);
+    });
+  }
+
+  function goTo(index, updateHash = true) {
+    const next = Math.max(0, Math.min(pages.length - 1, index));
+    pages.forEach((p, i) => p.classList.toggle("is-active", i === next));
+    current = next;
+    counter.textContent = (current + 1) + " / " + pages.length;
+    titleEl.textContent = pages[current].dataset.title || "";
+    progress.style.width = (((current + 1) / pages.length) * 100) + "%";
+    try { localStorage.setItem(STORAGE_KEY, String(current)); } catch (_) {}
+    if (updateHash) {
+      history.replaceState(null, "", "#slide-" + (current + 1));
+    }
+  }
+
+  function initialPage() {
+    const m = location.hash.match(/^#slide-(\d+)$/);
+    if (m) return Math.max(0, Math.min(pages.length - 1, parseInt(m[1], 10) - 1));
+    try {
+      const saved = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+      if (!Number.isNaN(saved)) return Math.max(0, Math.min(pages.length - 1, saved));
+    } catch (_) {}
+    return 0;
+  }
+
+  document.getElementById("btnPrev").addEventListener("click", () => goTo(current - 1));
+  document.getElementById("btnNext").addEventListener("click", () => goTo(current + 1));
+  document.getElementById("btnOverview").addEventListener("click", () => {
+    renderOverview();
+    ovModal.classList.toggle("open");
+  });
+  document.getElementById("btnCloseOv").addEventListener("click", () => ovModal.classList.remove("open"));
+  document.getElementById("btnFull").addEventListener("click", () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+  document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (ovModal.classList.contains("open")) { ovModal.classList.remove("open"); return; }
+      renderOverview();
+      ovModal.classList.add("open");
+      return;
+    }
+    if (ovModal.classList.contains("open")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === "Home") { e.preventDefault(); goTo(0); }
+    else if (e.key === "End") { e.preventDefault(); goTo(pages.length - 1); }
+    else if (e.key === "g" || e.key === "G") { renderOverview(); ovModal.classList.add("open"); }
+    else if (e.key === "f" || e.key === "F") {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    const m = location.hash.match(/^#slide-(\d+)$/);
+    if (m) goTo(parseInt(m[1], 10) - 1, false);
+  });
+
+  window.addEventListener("resize", fitStage);
+  fitStage();
+  goTo(initialPage(), false);
+})();
+</script>
+</body>
+</html>
