@@ -68,3 +68,49 @@ INSERT IGNORE INTO int_channel_config (
 ) VALUES (
     6001, 1, 'MALL_WEBHOOK', 'DEMO_MALL', 'demo-app-key', 'demo-only-ciphertext-not-real', 'ACTIVE'
 );
+
+-- 演示平台超级管理员：仅限本地演示，严禁用于生产（生产由 PlatformBootstrapRunner 按环境变量引导创建）
+INSERT IGNORE INTO tnt_user (
+    id, tenant_id, account_type, username, password_hash, status, delete_token
+) VALUES (
+    10001, 0, 'PLATFORM', 'platform_admin',
+    '$2a$10$NYTIeWzSKwT6SZW9cmA0oeOuf.Br9WFN.PqrWLH2xFYW.KF170LiO',
+    'ACTIVE', 0
+);
+
+-- 租户 1 内置角色：权限码与 BuiltInRoleCode 默认权限保持一致
+INSERT IGNORE INTO tnt_role (
+    id, tenant_id, role_code, role_name, permission_codes_json, delete_token
+) VALUES
+    (1101, 1, 'TENANT_ADMIN', '租户管理员',
+     JSON_ARRAY('tenant:setting:read', 'tenant:setting:write', 'iam:user:read', 'iam:user:write',
+                'iam:role:read', 'iam:role:write', 'distributor:read', 'distributor:audit',
+                'distributor:reparent', 'distributor:tier:write', 'distributor:status:write',
+                'commission:rule:read', 'commission:rule:write', 'commission:record:read',
+                'order:read', 'settlement:read', 'withdrawal:approve', 'payout:retry',
+                'pii:decrypt', 'export:execute'), 0),
+    (1102, 1, 'OPERATOR', '运营',
+     JSON_ARRAY('tenant:setting:read', 'iam:user:read', 'iam:role:read', 'distributor:read',
+                'distributor:audit', 'distributor:reparent', 'distributor:tier:write',
+                'distributor:status:write', 'commission:rule:read', 'commission:rule:write',
+                'commission:record:read', 'order:read', 'settlement:read'), 0),
+    (1103, 1, 'FINANCE', '财务',
+     JSON_ARRAY('tenant:setting:read', 'commission:rule:read', 'commission:record:read',
+                'order:read', 'settlement:read', 'withdrawal:approve', 'payout:retry',
+                'pii:decrypt', 'export:execute'), 0);
+
+-- 演示租户 1 管理员账号：仅限本地演示，BCrypt 哈希不对应任何真实账号
+INSERT IGNORE INTO tnt_user (
+    id, tenant_id, account_type, username, password_hash, status, delete_token
+) VALUES (
+    10002, 1, 'TENANT', 'demo_admin',
+    '$2a$10$NZDu/UjbwqJm3I1c2ruZaud88shY4oQVe6UjPMRJVeHu1nZf6.1hS',
+    'ACTIVE', 0
+);
+
+-- 演示租户 1 管理员角色绑定
+INSERT IGNORE INTO tnt_user_role (
+    id, tenant_id, user_id, role_id
+) VALUES (
+    1201, 1, 10002, 1101
+);
