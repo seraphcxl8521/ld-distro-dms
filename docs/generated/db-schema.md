@@ -8,7 +8,7 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`cada59d940687334345aee3358bb92348ed8c0aff7f3e96ec12d482d1a32b422`
+- 迁移脚本 SHA-256：`2fd2c852098c3d3095d32a18e6e992bb2b8c1138d12e0bd9ea6391803221d404`
 - 核心表数量：26
 
 ## 物理约束复核
@@ -748,6 +748,7 @@
 索引与约束：
 
 - `uk_tenant_channel`：UNIQUE KEY uk_tenant_channel (tenant_id, channel_type, channel_code, delete_token)
+- `uk_channel_app_key`：UNIQUE KEY uk_channel_app_key (channel_type, app_key, delete_token)
 
 ### `int_callback_log`
 

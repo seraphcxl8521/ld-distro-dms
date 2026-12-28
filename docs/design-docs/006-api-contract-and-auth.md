@@ -50,7 +50,7 @@
    - `HTTP_METHOD` 全大写（如 `POST`）；`REQUEST_PATH` 为不含域名的规范路径（如 `/api/open/v1/orders/paid`）；空请求体使用空字节数组的 SHA-256。
    - 签名比对必须使用常量时间比较（`MessageDigest.isEqual`）。
 4. **幂等与防重行为**：
-   - 验签通过后按 `(tenant_id, event_id)` 落盘 `int_callback_log` 唯一键；
+   - 验签通过后按 `(tenant_id, channel_code, event_id)` 落盘 `int_callback_log` 唯一键；
    - 若 `X-Event-Id` 已处理成功，直接返回 `HTTP 200` 与幂等成功响应体，不重复创建订单或触发分润。
 
 ### 3. 语义化 HTTP 状态码与业务错误码
