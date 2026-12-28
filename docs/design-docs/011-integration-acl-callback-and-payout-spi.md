@@ -8,7 +8,7 @@
 
 `dms-integration` 作为系统与外部商城、ERP 及三方支付打款通道之间的防腐层（ACL），需要同时承接入站业务回调、租户级渠道密钥治理与出站打款抽象。在进入编码前，需明确以下核心边界与取舍：
 
-1. **交付边界与出站打款解耦**：`dms-order` 已实现并暴露 7 个写侧命令，但 `dms-settlement` 尚未实现；需避免在 `dms-integration` 过早绑定真实三方支付网关，同时为未来结算打款锁定稳定的三态 SPI 契约与安全护栏。
+1. **交付边界与出站打款解耦**：`dms-order` 已实现并暴露 7 个写侧命令（本决策立项时 `dms-settlement` 尚未实现，后续已在主线独立实现并通过自身验收）；需避免在 `dms-integration` 过早绑定真实三方支付网关，同时为未来结算打款锁定稳定的三态 SPI 契约与安全护栏。当前 `dms-integration` 的 `PayoutGatewayFacade` 与 `dms-settlement` 的 `PayoutChannelPort` 均装配于 `dms-app`，两者保持独立、无直接模块依赖。
 2. **开放回调安全防线**：`/api/open/**` 不走 Sa-Token 会话，仅凭请求头 `X-App-Key` 反查租户与渠道密钥；必须杜绝跨租户 `app_key` 碰撞、未授权流量打爆 Redis Nonce、伪造 `channelCode` 串渠道以及超大报文 OOM 攻击。
 3. **回调日志留痕与重试语义**：下游 `dms-order` 业务校验失败（如乱序先推发货后推支付）会触发事务回滚；回调日志必须可靠留痕 `FAILED` 状态，同时允许上游按原 `X-Event-Id` 退避重试并在成功后幂等回放。
 4. **渠道密钥生命周期**：入站商城回调（`MALL_WEBHOOK`）与出站打款通道（`PAYOUT_*`）的密钥来源不同，需明确生成、加密存储、一次性展示、轮换生效与审计口径。
@@ -93,7 +93,7 @@ UNIQUE KEY uk_channel_app_key (channel_type, app_key, delete_token)
   - `PENDING`：渠道受理中、网络超时或未知状态（调用方必须转定时查单，严禁直接重试或退回）；
   - `FAILED`：明确失败（附 `failureCode` / `failureReason`，调用方保持冻结交财务人工处置）。
 - 内部按 `channel_type` 路由至 `PayoutChannelAdapter` SPI；实现层严禁声明 `@Transactional`。
-- 内置 `SimulatedPayoutChannelAdapter` 供本地与集成测试模拟三态行为，并强制标注 **`@Profile("!prod")`**，生产环境未配置真实适配器时 fail-fast 报错。
+- 内置 `SimulatedPayoutChannelAdapter` 供本地与集成测试模拟三态行为，并强制标注 **`@Profile("!prod")`**；生产环境不装配模拟适配器，未配置真实适配器时调用打款路由抛出 `422` 业务错误。
 
 ## 备选方案
 

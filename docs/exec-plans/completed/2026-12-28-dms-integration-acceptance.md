@@ -18,7 +18,7 @@
 ## 范围与非目标
 
 - **范围**：A1–A10（环境/Schema/打包、集成与单测复测、静态合规与 `011` 契约审计、租户渠道配置与 RBAC 黑盒、租户回调日志只读与 405 黑盒、开放回调 7 端点全链路/幂等/重试黑盒、开放回调安全对抗与防重放红线黑盒、并发 409/Fail-Closed/打款 SPI 与 `prod` 护栏复验、OpenAPI 与四通道路由零干扰黑盒、汇总登记）。
-- **非目标**：不验收尚未实现的 `dms-settlement`、真实第三方支付打款网关与真实浏览器 E2E。
+- **非目标**（本次验收时点）：不验收尚在主线独立推进的 `dms-settlement`、真实第三方支付打款网关与真实浏览器 E2E。
 
 ## 步骤与并行编排（DAG）
 
@@ -65,4 +65,4 @@
 - 真实缺陷清单：
   - **D1（已关闭）**：`dms-app/src/main/resources/application-dev.yml` 将 `com.ld.dms` 日志级别设为 `debug`，导致 `ChannelConfigMapper.insert`/`update` 的 MyBatis SQL 参数 DEBUG 日志打印 `int_channel_config.secret_encrypted` 新旧密文（各 1 次），违反日志不打印敏感密文要求；修复为将 `ChannelConfigMapper`（及同类敏感 `UserMapper`/`DistributorMapper`）显式设为 `INFO` 并新增 `DevLoggingConfigGuardTest` 守卫；R1 定向复测 23/23 PASS 且日志全 0 泄露，D1 关闭。
 - 与计划的偏差：A7 曾捕获真实缺陷 D1，初始验收判定为 Failing；D1 修复并经 R1 定向复测关闭后，最终判定升级为 Passing（0 遗留缺陷），计划已归档至 `docs/exec-plans/completed/`。其余 A1–A6、A8–A9、A10 登记与清理均按计划完成。
-- 遗留技术债 / 后续动作：无遗留 dms-integration 缺陷；`dms-settlement`、真实第三方支付/打款网关、受控 CSV 导出、生产备份恢复演练与真实浏览器 E2E 不在本次范围，继续保持 `Not measured`。
+- 遗留技术债 / 后续动作：无遗留 dms-integration 缺陷；合并到 `eb3542d` 后 `dms-settlement` 已独立实现并通过自身 A1–A10/R1 验收（376/376 PASS），不再属于 Not measured；当前工作树 `mvn test` 943/943 PASS、Schema 无漂移（sha256=`2fd2c852098c3d3095d32a18e6e992bb2b8c1138d12e0bd9ea6391803221d404`），合并后 `make verify-integration` 未在本轮复跑；真实第三方支付/打款网关、受控 CSV 导出、生产备份恢复演练与真实浏览器 E2E 不在本次范围，继续保持 `Not measured`。
