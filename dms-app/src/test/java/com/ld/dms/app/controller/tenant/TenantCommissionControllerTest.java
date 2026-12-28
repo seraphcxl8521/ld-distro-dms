@@ -1,6 +1,9 @@
 package com.ld.dms.app.controller.tenant;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
+import com.ld.dms.app.export.CsvExportExecutor;
+import com.ld.dms.app.export.ExportRequestContext;
 import com.ld.dms.commission.application.query.CommissionQueryService;
 import com.ld.dms.commission.application.query.CommissionRecordDetailView;
 import com.ld.dms.commission.application.query.CommissionRecordQuery;
@@ -30,11 +33,15 @@ import com.ld.dms.commission.infrastructure.codec.RuleConfigPayload;
 import com.ld.dms.commission.infrastructure.entity.ReversalSourceStatus;
 import com.ld.dms.commission.infrastructure.entity.RuleStatus;
 import com.ld.dms.common.error.BusinessException;
+import com.ld.dms.common.export.CsvCell;
+import com.ld.dms.common.export.ExportChannel;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.money.Money;
 import com.ld.dms.common.page.PageResult;
+import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.tenant.api.TenantPermission;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +54,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -73,6 +83,7 @@ class TenantCommissionControllerTest {
     private CommissionRuleCommandService commandService;
     private CommissionSimulateService simulateService;
     private CommissionQueryService queryService;
+    private CsvExportExecutor exportExecutor;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -81,8 +92,9 @@ class TenantCommissionControllerTest {
         commandService = mock(CommissionRuleCommandService.class);
         simulateService = mock(CommissionSimulateService.class);
         queryService = mock(CommissionQueryService.class);
+        exportExecutor = mock(CsvExportExecutor.class);
         mockMvc = TenantControllerTestSupport.mockMvc(
-                new TenantCommissionController(commandService, simulateService, queryService));
+                new TenantCommissionController(commandService, simulateService, queryService, exportExecutor));
     }
 
     @AfterEach
@@ -426,10 +438,11 @@ class TenantCommissionControllerTest {
     void listRecordsMapsQueryParams() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         CommissionRecordView view = new CommissionRecordView(RECORD_ID, 3001L, 4001L, 2001L,
-                CommissionType.DIRECT, 1, 10000L, 500, 500L, 0L, CommissionStatus.PENDING, null, now, now);
+                CommissionType.DIRECT, 1, 10000L, 500, 500L, 0L, CommissionStatus.PENDING,
+                null, now, now, now);
         CommissionRecordQuery expected = new CommissionRecordQuery(3001L, 2001L,
                 CommissionStatus.PENDING, CommissionType.DIRECT,
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "reversedAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
                 2, 10, "commissionAmount", "asc");
         when(queryService.pageRecords(expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 2, 10));
@@ -439,12 +452,13 @@ class TenantCommissionControllerTest {
                         .param("beneficiaryDistributorId", "2001")
                         .param("status", "PENDING")
                         .param("commissionType", "DIRECT")
-                        .param("createdFrom", "2026-01-01T00:00:00")
-                        .param("createdTo", "2026-01-02T00:00:00")
+                        .param("timeField", "reversedAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
                         .param("pageNo", "2")
                         .param("pageSize", "10")
                         .param("sortBy", "commissionAmount")
-                        .param("sortOrder", "asc"))
+                        .param("sortDir", "asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.items[0].id").value(RECORD_ID))
@@ -457,7 +471,8 @@ class TenantCommissionControllerTest {
     void getRecordDetailReturnsDetailWithReversals() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         CommissionRecordView record = new CommissionRecordView(RECORD_ID, 3001L, 4001L, 2001L,
-                CommissionType.DIRECT, 1, 10000L, 500, 500L, 100L, CommissionStatus.PENDING, null, now, now);
+                CommissionType.DIRECT, 1, 10000L, 500, 500L, 100L, CommissionStatus.FULLY_REVERSED,
+                null, now, now, now);
         CommissionReversalView reversal = new CommissionReversalView(9001L, 6001L, 3001L,
                 4001L, RECORD_ID, 2001L, 100L, ReversalSourceStatus.FROZEN, now, now);
         when(queryService.getRecordDetail(RECORD_ID))
@@ -468,6 +483,8 @@ class TenantCommissionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.record.id").value(RECORD_ID))
                 .andExpect(jsonPath("$.data.record.reversedAmount").value(100))
+                .andExpect(jsonPath("$.data.record.reversedAt[0]").value(2026))
+                .andExpect(jsonPath("$.data.record.reversedAt[1]").value(1))
                 .andExpect(jsonPath("$.data.reversals[0].id").value(9001))
                 .andExpect(jsonPath("$.data.reversals[0].sourceStatus").value("FROZEN")));
         verify(queryService).getRecordDetail(RECORD_ID);
@@ -480,7 +497,7 @@ class TenantCommissionControllerTest {
                 4001L, RECORD_ID, 2001L, 200L, ReversalSourceStatus.FROZEN, now, now);
         CommissionReversalQuery expected = new CommissionReversalQuery(3001L, 6001L, 2001L,
                 ReversalSourceStatus.FROZEN,
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "createdAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
                 3, 5, "reversalAmount", "desc");
         when(queryService.pageReversals(expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 3, 5));
@@ -490,12 +507,13 @@ class TenantCommissionControllerTest {
                         .param("reverseOrderId", "6001")
                         .param("beneficiaryDistributorId", "2001")
                         .param("sourceStatus", "FROZEN")
-                        .param("createdFrom", "2026-01-01T00:00:00")
-                        .param("createdTo", "2026-01-02T00:00:00")
+                        .param("timeField", "createdAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
                         .param("pageNo", "3")
                         .param("pageSize", "5")
                         .param("sortBy", "reversalAmount")
-                        .param("sortOrder", "desc"))
+                        .param("sortDir", "desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.pageNo").value(3))
@@ -503,6 +521,56 @@ class TenantCommissionControllerTest {
                 .andExpect(jsonPath("$.data.items[0].reversalAmount").value(200))
                 .andExpect(jsonPath("$.data.items[0].sourceStatus").value("FROZEN")));
         verify(queryService).pageReversals(expected);
+    }
+
+    @Test
+    void listEndpointsRejectInvalidQueryParamsWith400() throws Exception {
+        com.ld.dms.commission.infrastructure.mapper.CommissionRecordMapper recordMapper =
+                mock(com.ld.dms.commission.infrastructure.mapper.CommissionRecordMapper.class);
+        com.ld.dms.commission.infrastructure.mapper.CommissionReversalMapper reversalMapper =
+                mock(com.ld.dms.commission.infrastructure.mapper.CommissionReversalMapper.class);
+        CommissionQueryService realService = new CommissionQueryService(recordMapper, reversalMapper);
+        MockMvc realMvc = TenantControllerTestSupport.mockMvc(
+                new TenantCommissionController(commandService, simulateService, realService, exportExecutor));
+        com.ld.dms.common.tenant.TenantContext.setTenantId(TENANT_ID);
+        try {
+            withTenantLogin(() -> {
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("timeField", "paidAt"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("sortBy", "created_at"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("sortDir", "up"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("from", "2026-01-02T00:00:00")
+                                .param("to", "2026-01-01T00:00:00"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/reversals")
+                                .param("timeField", "reversedAt"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/reversals")
+                                .param("sortBy", "commissionAmount"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/reversals")
+                                .param("from", "2026-01-01T00:00:00")
+                                .param("to", "2026-01-01T00:00:00"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                return null;
+            });
+        } finally {
+            com.ld.dms.common.tenant.TenantContext.clear();
+        }
+        verifyNoInteractions(recordMapper, reversalMapper);
     }
 
     @Test
@@ -522,6 +590,152 @@ class TenantCommissionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         verifyNoInteractions(commandService);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void exportRecordsDelegatesToExecutorWithHeadersAndRowMapping() throws Exception {
+        LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2026, 1, 2, 0, 0);
+        CommissionRecordView view = new CommissionRecordView(RECORD_ID, 3001L, 4001L, 2001L,
+                CommissionType.INDIRECT, 2, 10000L, 1250, 1000L, 250L, CommissionStatus.SETTLED,
+                LocalDateTime.of(2026, 1, 1, 10, 5, 6), LocalDateTime.of(2026, 1, 1, 11, 7, 8),
+                LocalDateTime.of(2026, 1, 1, 9, 0, 0), LocalDateTime.of(2026, 1, 1, 9, 0, 1));
+        CommissionRecordQuery expected = new CommissionRecordQuery(3001L, 2001L,
+                CommissionStatus.SETTLED, CommissionType.INDIRECT, "settledAt", from, to,
+                null, null, "commissionAmount", "asc");
+        when(queryService.countRecords(expected)).thenReturn(1L);
+        when(queryService.listRecordBatch(expected, 1, CsvExportExecutor.BATCH_SIZE)).thenReturn(List.of(view));
+
+        ArgumentCaptor<ExportRequestContext> ctxCaptor = ArgumentCaptor.forClass(ExportRequestContext.class);
+        ArgumentCaptor<LongSupplier> countCaptor = ArgumentCaptor.forClass(LongSupplier.class);
+        ArgumentCaptor<BiFunction<Integer, Integer, List<CommissionRecordView>>> batchCaptor =
+                ArgumentCaptor.forClass(BiFunction.class);
+        ArgumentCaptor<List<String>> headersCaptor = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<Function<CommissionRecordView, List<CsvCell>>> rowMapperCaptor =
+                ArgumentCaptor.forClass(Function.class);
+
+        withTenantExport(() -> mockMvc.perform(get("/api/tenant/v1/commission/records/export")
+                        .param("orderId", "3001")
+                        .param("beneficiaryDistributorId", "2001")
+                        .param("status", "SETTLED")
+                        .param("commissionType", "INDIRECT")
+                        .param("timeField", "settledAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
+                        .param("sortBy", "commissionAmount")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isOk()));
+
+        verify(exportExecutor).export(ctxCaptor.capture(), countCaptor.capture(), batchCaptor.capture(),
+                headersCaptor.capture(), rowMapperCaptor.capture(), any(HttpServletResponse.class));
+        ExportRequestContext ctx = ctxCaptor.getValue();
+        assertThat(ctx.tenantId()).isEqualTo(TENANT_ID);
+        assertThat(ctx.channel()).isEqualTo(ExportChannel.TENANT);
+        assertThat(ctx.operatorId()).isEqualTo(OPERATOR_ID);
+        assertThat(ctx.documentType()).isEqualTo("COMMISSION_RECORD");
+        assertThat(ctx.fileNamePrefix()).isEqualTo("commission-records");
+        assertThat(ctx.filterSummary()).isEqualTo(
+                "orderId=3001,beneficiaryDistributorId=2001,status=SETTLED,commissionType=INDIRECT,"
+                        + "timeField=settledAt,from=2026-01-01T00:00,to=2026-01-02T00:00,"
+                        + "sortBy=commissionAmount,sortDir=asc");
+        assertThat(ctx.from()).isEqualTo(from);
+        assertThat(ctx.to()).isEqualTo(to);
+        assertThat(headersCaptor.getValue()).containsExactly(
+                "分润明细ID", "订单ID", "订单行ID", "受益分销商ID", "分润类型", "层级深度",
+                "分润基数（元）", "分润比例（%）", "分润金额（元）", "累计冲正金额（元）",
+                "状态", "结算完成时间", "全额冲正时间", "生成时间");
+        assertThat(countCaptor.getValue().getAsLong()).isEqualTo(1L);
+        assertThat(batchCaptor.getValue().apply(1, CsvExportExecutor.BATCH_SIZE)).containsExactly(view);
+        verify(queryService).countRecords(expected);
+        verify(queryService).listRecordBatch(expected, 1, CsvExportExecutor.BATCH_SIZE);
+        assertThat(rowMapperCaptor.getValue().apply(view)).containsExactly(
+                CsvCell.text("31"),
+                CsvCell.text("3001"),
+                CsvCell.text("4001"),
+                CsvCell.text("2001"),
+                CsvCell.text("INDIRECT"),
+                CsvCell.text("2"),
+                CsvCell.number("100.00"),
+                CsvCell.text("12.50%"),
+                CsvCell.number("10.00"),
+                CsvCell.number("2.50"),
+                CsvCell.text("SETTLED"),
+                CsvCell.text("2026-01-01 10:05:06"),
+                CsvCell.text("2026-01-01 11:07:08"),
+                CsvCell.text("2026-01-01 09:00:00"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void exportReversalsDelegatesToExecutorWithHeadersAndRowMapping() throws Exception {
+        LocalDateTime from = LocalDateTime.of(2026, 1, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2026, 1, 2, 0, 0);
+        CommissionReversalView view = new CommissionReversalView(9101L, 6001L, 3001L,
+                4001L, RECORD_ID, 2001L, 200L, ReversalSourceStatus.FROZEN,
+                LocalDateTime.of(2026, 1, 2, 3, 4, 5), LocalDateTime.of(2026, 1, 2, 3, 4, 6));
+        CommissionReversalQuery expected = new CommissionReversalQuery(3001L, 6001L, 2001L,
+                ReversalSourceStatus.FROZEN, "createdAt", from, to, null, null, "reversalAmount", "desc");
+        when(queryService.countReversals(expected)).thenReturn(1L);
+        when(queryService.listReversalBatch(expected, 1, CsvExportExecutor.BATCH_SIZE)).thenReturn(List.of(view));
+
+        ArgumentCaptor<ExportRequestContext> ctxCaptor = ArgumentCaptor.forClass(ExportRequestContext.class);
+        ArgumentCaptor<LongSupplier> countCaptor = ArgumentCaptor.forClass(LongSupplier.class);
+        ArgumentCaptor<BiFunction<Integer, Integer, List<CommissionReversalView>>> batchCaptor =
+                ArgumentCaptor.forClass(BiFunction.class);
+        ArgumentCaptor<List<String>> headersCaptor = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<Function<CommissionReversalView, List<CsvCell>>> rowMapperCaptor =
+                ArgumentCaptor.forClass(Function.class);
+
+        withTenantExport(() -> mockMvc.perform(get("/api/tenant/v1/commission/reversals/export")
+                        .param("orderId", "3001")
+                        .param("reverseOrderId", "6001")
+                        .param("beneficiaryDistributorId", "2001")
+                        .param("sourceStatus", "FROZEN")
+                        .param("timeField", "createdAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
+                        .param("sortBy", "reversalAmount")
+                        .param("sortDir", "desc"))
+                .andExpect(status().isOk()));
+
+        verify(exportExecutor).export(ctxCaptor.capture(), countCaptor.capture(), batchCaptor.capture(),
+                headersCaptor.capture(), rowMapperCaptor.capture(), any(HttpServletResponse.class));
+        ExportRequestContext ctx = ctxCaptor.getValue();
+        assertThat(ctx.tenantId()).isEqualTo(TENANT_ID);
+        assertThat(ctx.channel()).isEqualTo(ExportChannel.TENANT);
+        assertThat(ctx.operatorId()).isEqualTo(OPERATOR_ID);
+        assertThat(ctx.documentType()).isEqualTo("COMMISSION_REVERSAL");
+        assertThat(ctx.fileNamePrefix()).isEqualTo("commission-reversals");
+        assertThat(ctx.filterSummary()).isEqualTo(
+                "orderId=3001,reverseOrderId=6001,beneficiaryDistributorId=2001,sourceStatus=FROZEN,"
+                        + "timeField=createdAt,from=2026-01-01T00:00,to=2026-01-02T00:00,"
+                        + "sortBy=reversalAmount,sortDir=desc");
+        assertThat(ctx.from()).isEqualTo(from);
+        assertThat(ctx.to()).isEqualTo(to);
+        assertThat(headersCaptor.getValue()).containsExactly(
+                "冲正流水ID", "逆向订单ID", "订单ID", "订单行ID", "原分润明细ID",
+                "受益分销商ID", "冲正金额（元）", "冲正来源状态", "冲正时间");
+        assertThat(countCaptor.getValue().getAsLong()).isEqualTo(1L);
+        assertThat(batchCaptor.getValue().apply(1, CsvExportExecutor.BATCH_SIZE)).containsExactly(view);
+        verify(queryService).countReversals(expected);
+        verify(queryService).listReversalBatch(expected, 1, CsvExportExecutor.BATCH_SIZE);
+        assertThat(rowMapperCaptor.getValue().apply(view)).containsExactly(
+                CsvCell.text("9101"),
+                CsvCell.text("6001"),
+                CsvCell.text("3001"),
+                CsvCell.text("4001"),
+                CsvCell.text("31"),
+                CsvCell.text("2001"),
+                CsvCell.number("2.00"),
+                CsvCell.text("FROZEN"),
+                CsvCell.text("2026-01-02 03:04:05"));
+    }
+
+    @Test
+    void exportEndpointsDeclareReadAndExportPermissionsWithAndMode() throws Exception {
+        assertExportPermission("exportRecords");
+        assertExportPermission("exportReversals");
     }
 
     @Test
@@ -573,6 +787,27 @@ class TenantCommissionControllerTest {
         SaCheckPermission annotation = method.getAnnotation(SaCheckPermission.class);
         assertThat(annotation).as(methodName).isNotNull();
         assertThat(annotation.value()).containsExactly(permission.code());
+        assertThat(annotation.type()).isEqualTo(IamStpKit.TYPE_TENANT);
+    }
+
+    private void withTenantExport(Callable<?> action) throws Exception {
+        TenantContext.setTenantId(TENANT_ID);
+        try {
+            withTenantLogin(action);
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    private static void assertExportPermission(String methodName) throws Exception {
+        Method method = java.util.Arrays.stream(TenantCommissionController.class.getDeclaredMethods())
+                .filter(m -> m.getName().equals(methodName))
+                .findFirst()
+                .orElseThrow();
+        SaCheckPermission annotation = method.getAnnotation(SaCheckPermission.class);
+        assertThat(annotation).as(methodName).isNotNull();
+        assertThat(annotation.value()).containsExactly("commission:record:read", "export:execute");
+        assertThat(annotation.mode()).isEqualTo(SaMode.AND);
         assertThat(annotation.type()).isEqualTo(IamStpKit.TYPE_TENANT);
     }
 }

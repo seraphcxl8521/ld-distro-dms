@@ -44,6 +44,7 @@ class CommissionQueryServiceTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 28, 10, 0, 0);
     private static final LocalDateTime FROM = LocalDateTime.of(2026, 12, 1, 0, 0, 0);
     private static final LocalDateTime TO = LocalDateTime.of(2026, 12, 31, 0, 0, 0);
+    private static final LocalDateTime REVERSED_AT = LocalDateTime.of(2026, 12, 20, 8, 0, 0);
 
     private CommissionRecordMapper commissionRecordMapper;
     private CommissionReversalMapper commissionReversalMapper;
@@ -65,19 +66,23 @@ class CommissionQueryServiceTest {
     @Test
     void pageRecordsRejectsInvalidPaginationSortAndTimeRange() {
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, null, null, 0, 20, null, null)));
+                null, null, null, null, null, null, null, 0, 20, null, null)));
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, null, null, 1, 101, null, null)));
+                null, null, null, null, null, null, null, 1, 101, null, null)));
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, null, null, 1, 20, "created_at", null)));
+                null, null, null, null, null, null, null, 1, 20, "created_at", null)));
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, null, null, 1, 20, "id; DROP TABLE", null)));
+                null, null, null, null, null, null, null, 1, 20, "id; DROP TABLE", null)));
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, null, null, 1, 20, "createdAt", "up")));
+                null, null, null, null, null, null, null, 1, 20, "createdAt", "up")));
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, TO, FROM, 1, 20, null, null)));
+                null, null, null, null, null, TO, FROM, 1, 20, null, null)));
         assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, NOW, NOW, 1, 20, null, null)));
+                null, null, null, null, null, NOW, NOW, 1, 20, null, null)));
+        assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
+                null, null, null, null, "paidAt", FROM, TO, 1, 20, null, null)));
+        assertBadRequest(() -> service.pageRecords(new CommissionRecordQuery(
+                null, null, null, null, "reversed_at", FROM, TO, 1, 20, null, null)));
         verifyNoInteractions(commissionRecordMapper);
     }
 
@@ -94,7 +99,7 @@ class CommissionQueryServiceTest {
 
         PageResult<CommissionRecordView> page = service.pageRecords(new CommissionRecordQuery(
                 ORDER_ID, OTHER_DISTRIBUTOR_ID, CommissionStatus.SETTLED, CommissionType.DIRECT,
-                FROM, TO, 2, 10, null, null));
+                null, FROM, TO, 2, 10, null, null));
 
         assertThat(page.total()).isEqualTo(1L);
         assertThat(page.pageNo()).isEqualTo(2);
@@ -113,6 +118,7 @@ class CommissionQueryServiceTest {
         assertThat(view.reversedAmount()).isEqualTo(100L);
         assertThat(view.status()).isEqualTo(CommissionStatus.SETTLED);
         assertThat(view.settledAt()).isEqualTo(NOW);
+        assertThat(view.reversedAt()).isEqualTo(REVERSED_AT);
         assertThat(view.createdAt()).isEqualTo(FROM);
         assertThat(view.updatedAt()).isEqualTo(NOW);
 
@@ -144,7 +150,7 @@ class CommissionQueryServiceTest {
         });
 
         PageResult<CommissionRecordView> page = service.pageRecords(new CommissionRecordQuery(
-                null, null, null, null, null, null, null, null, "commissionAmount", "asc"));
+                null, null, null, null, null, null, null, null, null, "commissionAmount", "asc"));
 
         assertThat(page.items()).isEmpty();
         assertThat(page.pageNo()).isEqualTo(1);
@@ -203,15 +209,17 @@ class CommissionQueryServiceTest {
     @Test
     void pageReversalsRejectsInvalidPaginationSortAndTimeRange() {
         assertBadRequest(() -> service.pageReversals(new CommissionReversalQuery(
-                null, null, null, null, null, null, 1, 101, null, null)));
+                null, null, null, null, null, null, null, 1, 101, null, null)));
         assertBadRequest(() -> service.pageReversals(new CommissionReversalQuery(
-                null, null, null, null, null, null, 0, 20, null, null)));
+                null, null, null, null, null, null, null, 0, 20, null, null)));
         assertBadRequest(() -> service.pageReversals(new CommissionReversalQuery(
-                null, null, null, null, null, null, 1, 20, "commissionAmount", null)));
+                null, null, null, null, null, null, null, 1, 20, "commissionAmount", null)));
         assertBadRequest(() -> service.pageReversals(new CommissionReversalQuery(
-                null, null, null, null, FROM, TO, 1, 20, "reversalAmount", "sideways")));
+                null, null, null, null, null, FROM, TO, 1, 20, "reversalAmount", "sideways")));
         assertBadRequest(() -> service.pageReversals(new CommissionReversalQuery(
-                null, null, null, null, TO, FROM, 1, 20, null, null)));
+                null, null, null, null, null, TO, FROM, 1, 20, null, null)));
+        assertBadRequest(() -> service.pageReversals(new CommissionReversalQuery(
+                null, null, null, null, "settledAt", FROM, TO, 1, 20, null, null)));
         verifyNoInteractions(commissionReversalMapper);
     }
 
@@ -228,7 +236,7 @@ class CommissionQueryServiceTest {
 
         PageResult<CommissionReversalView> page = service.pageReversals(new CommissionReversalQuery(
                 ORDER_ID, REVERSE_ORDER_ID, MY_DISTRIBUTOR_ID, ReversalSourceStatus.SETTLED,
-                FROM, TO, 1, 20, "reversalAmount", "asc"));
+                "createdAt", FROM, TO, 1, 20, "reversalAmount", "asc"));
 
         assertThat(page.total()).isEqualTo(1L);
         CommissionReversalView view = page.items().get(0);
@@ -268,7 +276,7 @@ class CommissionQueryServiceTest {
 
         PageResult<CommissionRecordView> page = service.pageDistributorRecords(MY_DISTRIBUTOR_ID,
                 new CommissionRecordQuery(ORDER_ID, OTHER_DISTRIBUTOR_ID, CommissionStatus.PENDING,
-                        CommissionType.INDIRECT, FROM, TO, 1, 20, "createdAt", "desc"));
+                        CommissionType.INDIRECT, null, FROM, TO, 1, 20, "createdAt", "desc"));
 
         assertThat(page.items()).hasSize(1);
         ArgumentCaptor<Wrapper<CommissionRecordEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
@@ -299,7 +307,7 @@ class CommissionQueryServiceTest {
 
         PageResult<CommissionReversalView> page = service.pageDistributorReversals(MY_DISTRIBUTOR_ID,
                 new CommissionReversalQuery(ORDER_ID, REVERSE_ORDER_ID, OTHER_DISTRIBUTOR_ID,
-                        ReversalSourceStatus.FROZEN, FROM, TO, 1, 20, null, null));
+                        ReversalSourceStatus.FROZEN, null, FROM, TO, 1, 20, null, null));
 
         assertThat(page.items()).hasSize(1);
         ArgumentCaptor<Wrapper<CommissionReversalEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
@@ -353,6 +361,150 @@ class CommissionQueryServiceTest {
                 .isEqualTo(new DistributorCommissionSummaryView(0L, 0L, 0L, 0L, 0L));
     }
 
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void pageRecordsSwitchesTimeFieldToSettledAtAndReversedAt() {
+        when(commissionRecordMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<CommissionRecordEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of());
+            pageArg.setTotal(0L);
+            return pageArg;
+        });
+
+        service.pageRecords(new CommissionRecordQuery(
+                null, null, null, null, "settledAt", FROM, TO, 1, 20, "settledAt", "desc"));
+        service.pageRecords(new CommissionRecordQuery(
+                null, null, null, null, "reversedAt", FROM, TO, 1, 20, "reversedAt", "asc"));
+
+        ArgumentCaptor<Wrapper<CommissionRecordEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(commissionRecordMapper, org.mockito.Mockito.times(2))
+                .selectPage(any(Page.class), wrapperCaptor.capture());
+        QueryWrapper<CommissionRecordEntity> settledWrapper =
+                (QueryWrapper<CommissionRecordEntity>) wrapperCaptor.getAllValues().get(0);
+        assertThat(settledWrapper.getSqlSegment())
+                .contains("settled_at >=").contains("settled_at <")
+                .contains("ORDER BY settled_at DESC,id DESC")
+                .doesNotContain("created_at");
+        QueryWrapper<CommissionRecordEntity> reversedWrapper =
+                (QueryWrapper<CommissionRecordEntity>) wrapperCaptor.getAllValues().get(1);
+        assertThat(reversedWrapper.getSqlSegment())
+                .contains("reversed_at >=").contains("reversed_at <")
+                .contains("ORDER BY reversed_at ASC,id ASC")
+                .doesNotContain("created_at");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void countAndBatchRecordsShareFiltersAndStableSort() {
+        when(commissionRecordMapper.selectCount(any(Wrapper.class))).thenReturn(3L);
+        when(commissionRecordMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<CommissionRecordEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of(record()));
+            pageArg.setTotal(3L);
+            return pageArg;
+        });
+        CommissionRecordQuery query = new CommissionRecordQuery(
+                ORDER_ID, OTHER_DISTRIBUTOR_ID, CommissionStatus.SETTLED, CommissionType.DIRECT,
+                "reversedAt", FROM, TO, 1, 20, "reversedAt", "asc");
+
+        assertThat(service.countRecords(query)).isEqualTo(3L);
+        assertThat(service.countDistributorRecords(MY_DISTRIBUTOR_ID, query)).isEqualTo(3L);
+        List<CommissionRecordView> batch = service.listRecordBatch(query, 2, 500);
+        List<CommissionRecordView> distributorBatch = service.listDistributorRecordBatch(MY_DISTRIBUTOR_ID, query, 2, 500);
+
+        assertThat(batch).hasSize(1);
+        assertThat(batch.get(0).reversedAt()).isEqualTo(REVERSED_AT);
+        assertThat(distributorBatch).hasSize(1);
+
+        ArgumentCaptor<Wrapper<CommissionRecordEntity>> countCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(commissionRecordMapper, org.mockito.Mockito.times(2)).selectCount(countCaptor.capture());
+        QueryWrapper<CommissionRecordEntity> firstCount =
+                (QueryWrapper<CommissionRecordEntity>) countCaptor.getAllValues().get(0);
+        QueryWrapper<CommissionRecordEntity> secondCount =
+                (QueryWrapper<CommissionRecordEntity>) countCaptor.getAllValues().get(1);
+        assertThat(firstCount.getSqlSegment())
+                .contains("reversed_at >=").contains("reversed_at <")
+                .doesNotContain("ORDER BY");
+        assertThat(secondCount.getSqlSegment())
+                .contains("beneficiary_distributor_id");
+        assertThat(secondCount.getParamNameValuePairs().values())
+                .contains(TENANT_ID, MY_DISTRIBUTOR_ID)
+                .doesNotContain(OTHER_DISTRIBUTOR_ID);
+
+        ArgumentCaptor<Page<CommissionRecordEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
+        ArgumentCaptor<Wrapper<CommissionRecordEntity>> pageWrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(commissionRecordMapper, org.mockito.Mockito.times(2))
+                .selectPage(pageCaptor.capture(), pageWrapperCaptor.capture());
+        assertThat(pageCaptor.getAllValues().get(0).getCurrent()).isEqualTo(2);
+        assertThat(pageCaptor.getAllValues().get(0).getSize()).isEqualTo(500);
+        QueryWrapper<CommissionRecordEntity> firstPage =
+                (QueryWrapper<CommissionRecordEntity>) pageWrapperCaptor.getAllValues().get(0);
+        QueryWrapper<CommissionRecordEntity> secondPage =
+                (QueryWrapper<CommissionRecordEntity>) pageWrapperCaptor.getAllValues().get(1);
+        assertThat(firstPage.getSqlSegment())
+                .contains("reversed_at >=").contains("reversed_at <")
+                .contains("ORDER BY reversed_at ASC,id ASC");
+        assertThat(secondPage.getSqlSegment()).contains("beneficiary_distributor_id");
+        assertThat(secondPage.getParamNameValuePairs().values())
+                .contains(TENANT_ID, MY_DISTRIBUTOR_ID)
+                .doesNotContain(OTHER_DISTRIBUTOR_ID);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void countAndBatchReversalsShareFilters() {
+        when(commissionReversalMapper.selectCount(any(Wrapper.class))).thenReturn(2L);
+        when(commissionReversalMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<CommissionReversalEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of(reversal(801L, 100L)));
+            pageArg.setTotal(2L);
+            return pageArg;
+        });
+        CommissionReversalQuery query = new CommissionReversalQuery(
+                ORDER_ID, REVERSE_ORDER_ID, OTHER_DISTRIBUTOR_ID, ReversalSourceStatus.FROZEN,
+                "createdAt", FROM, TO, 1, 20, "reversalAmount", "asc");
+
+        assertThat(service.countReversals(query)).isEqualTo(2L);
+        assertThat(service.countDistributorReversals(MY_DISTRIBUTOR_ID, query)).isEqualTo(2L);
+        assertThat(service.listReversalBatch(query, 1, 1000)).hasSize(1);
+        assertThat(service.listDistributorReversalBatch(MY_DISTRIBUTOR_ID, query, 1, 1000)).hasSize(1);
+
+        ArgumentCaptor<Wrapper<CommissionReversalEntity>> countCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(commissionReversalMapper, org.mockito.Mockito.times(2)).selectCount(countCaptor.capture());
+        QueryWrapper<CommissionReversalEntity> firstReversalCount =
+                (QueryWrapper<CommissionReversalEntity>) countCaptor.getAllValues().get(0);
+        assertThat(firstReversalCount.getSqlSegment())
+                .contains("created_at >=").contains("created_at <")
+                .doesNotContain("ORDER BY");
+        ArgumentCaptor<Wrapper<CommissionReversalEntity>> pageCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(commissionReversalMapper, org.mockito.Mockito.times(2))
+                .selectPage(any(Page.class), pageCaptor.capture());
+        QueryWrapper<CommissionReversalEntity> firstReversalPage =
+                (QueryWrapper<CommissionReversalEntity>) pageCaptor.getAllValues().get(0);
+        QueryWrapper<CommissionReversalEntity> secondReversalPage =
+                (QueryWrapper<CommissionReversalEntity>) pageCaptor.getAllValues().get(1);
+        assertThat(firstReversalPage.getSqlSegment())
+                .contains("ORDER BY reversal_amount ASC,id ASC");
+        assertThat(secondReversalPage.getSqlSegment()).contains("beneficiary_distributor_id");
+        assertThat(secondReversalPage.getParamNameValuePairs().values())
+                .contains(TENANT_ID, MY_DISTRIBUTOR_ID)
+                .doesNotContain(OTHER_DISTRIBUTOR_ID);
+    }
+
+    @Test
+    void batchMethodsRejectInvalidBatchPage() {
+        CommissionRecordQuery recordQuery = new CommissionRecordQuery(
+                null, null, null, null, null, null, null, 1, 20, null, null);
+        CommissionReversalQuery reversalQuery = new CommissionReversalQuery(
+                null, null, null, null, null, null, null, 1, 20, null, null);
+        assertBadRequest(() -> service.listRecordBatch(recordQuery, 0, 100));
+        assertBadRequest(() -> service.listRecordBatch(recordQuery, 1, 0));
+        assertBadRequest(() -> service.listReversalBatch(reversalQuery, 0, 100));
+        assertBadRequest(() -> service.listReversalBatch(reversalQuery, 1, 0));
+        verifyNoInteractions(commissionRecordMapper, commissionReversalMapper);
+    }
+
     private static void assertBadRequest(ThrowingCallable callable) {
         assertThatThrownBy(callable)
                 .isInstanceOf(BusinessException.class)
@@ -379,6 +531,7 @@ class CommissionQueryServiceTest {
         entity.setReversedAmount(100L);
         entity.setStatus(CommissionStatus.SETTLED);
         entity.setSettledAt(NOW);
+        entity.setReversedAt(REVERSED_AT);
         entity.setCreatedAt(FROM);
         entity.setUpdatedAt(NOW);
         return entity;

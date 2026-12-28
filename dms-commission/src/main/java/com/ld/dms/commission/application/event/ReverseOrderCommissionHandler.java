@@ -98,6 +98,7 @@ public class ReverseOrderCommissionHandler {
         for (CommissionRecordEntity record : records) {
             recordsById.put(record.getId(), record);
         }
+        LocalDateTime reversedAt = input.refundedAt() == null ? LocalDateTime.now() : input.refundedAt();
         List<ReversalLedgerItem> ledgerItems = new ArrayList<>();
         for (ReversalLine line : result.reversals()) {
             long reversalCents = line.reversalAmount().cents();
@@ -114,12 +115,11 @@ public class ReverseOrderCommissionHandler {
             if (reversal == null) {
                 continue;
             }
-            applyReversalToRecord(record, reversalCents);
+            applyReversalToRecord(record, reversalCents, reversedAt);
             ledgerItems.add(new ReversalLedgerItem(reversal.getId(), line.commissionRecordId(),
                     line.beneficiaryDistributorId(), reversalCents, sourceStatus.name()));
         }
         if (!ledgerItems.isEmpty()) {
-            LocalDateTime reversedAt = input.refundedAt() == null ? LocalDateTime.now() : input.refundedAt();
             commissionOutboxSupport.publishReversed(new CommissionReversedPayload(
                     tenantId, reverseOrderId, input.reverseNo(), orderId, ledgerItems, reversedAt));
         }
@@ -160,13 +160,14 @@ public class ReverseOrderCommissionHandler {
         }
     }
 
-    private void applyReversalToRecord(CommissionRecordEntity record, long reversalCents) {
+    private void applyReversalToRecord(CommissionRecordEntity record, long reversalCents, LocalDateTime reversedAt) {
         long reversedBefore = record.getReversedAmount() == null ? 0L : record.getReversedAmount();
         long reversedAfter = Math.addExact(reversedBefore, reversalCents);
         record.setReversedAmount(reversedAfter);
         long commissionAmount = record.getCommissionAmount() == null ? 0L : record.getCommissionAmount();
         if (reversedAfter >= commissionAmount) {
             record.setStatus(CommissionStatus.FULLY_REVERSED);
+            record.setReversedAt(reversedAt);
         }
         commissionRecordMapper.updateById(record);
     }
