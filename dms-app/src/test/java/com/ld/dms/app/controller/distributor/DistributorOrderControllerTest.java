@@ -2,9 +2,11 @@ package com.ld.dms.app.controller.distributor;
 
 import com.ld.dms.common.page.PageResult;
 import com.ld.dms.order.application.query.DistributorOrderDetailView;
+import com.ld.dms.order.application.query.DistributorOrderItemListQuery;
 import com.ld.dms.order.application.query.DistributorOrderListQuery;
 import com.ld.dms.order.application.query.DistributorOrderQueryService;
 import com.ld.dms.order.application.query.DistributorOrderSummaryView;
+import com.ld.dms.order.application.query.OrderItemRowView;
 import com.ld.dms.order.application.query.OrderItemView;
 import com.ld.dms.order.application.query.ReverseOrderSummaryView;
 import com.ld.dms.order.domain.OrderStatus;
@@ -84,6 +86,77 @@ class DistributorOrderControllerTest {
                         .andExpect(jsonPath("$.data.pageNo").value(1))
                         .andExpect(jsonPath("$.data.pageSize").value(20)));
         verify(distributorOrderQueryService).listMyOrders(501L, expected);
+    }
+
+    @Test
+    void listMyOrdersMapsTimeFieldSortByAndSortDir() throws Exception {
+        DistributorOrderListQuery expected = new DistributorOrderListQuery(OrderStatus.PAID,
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "paidAt", "totalPaidAmount", "ASC", 1, 20);
+        when(distributorOrderQueryService.listMyOrders(501L, expected))
+                .thenReturn(new PageResult<>(List.of(), 0L, 1, 20));
+
+        DistributorControllerTestSupport.withLogin(501L,
+                () -> mockMvc.perform(get("/api/distributor/v1/orders")
+                                .param("orderStatus", "PAID")
+                                .param("from", "2026-01-01T00:00:00")
+                                .param("to", "2026-01-02T00:00:00")
+                                .param("timeField", "paidAt")
+                                .param("sortBy", "totalPaidAmount")
+                                .param("sortDir", "ASC"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.code").value(0)));
+        verify(distributorOrderQueryService).listMyOrders(501L, expected);
+    }
+
+    @Test
+    void listMyOrderItemsBindsCurrentDistributorAndQueryParams() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
+        OrderItemRowView row = new OrderItemRowView(4001L, 3001L, "I1", "SKU1", "CAT1", "商品A",
+                1, 10000L, 9500L, 0, 0L, "ORD3001", "EXT3001", "MALL", 501L,
+                OrderStatus.SETTLED, now.minusDays(1), now.minusHours(12), now.minusHours(6),
+                now.minusHours(1), now, now);
+        DistributorOrderItemListQuery expected = new DistributorOrderItemListQuery(OrderStatus.SETTLED,
+                "SKU1", "CAT1", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "settledAt", "commissionableAmount", "DESC", 2, 10);
+        when(distributorOrderQueryService.listMyOrderItems(501L, expected))
+                .thenReturn(new PageResult<>(List.of(row), 1L, 2, 10));
+
+        DistributorControllerTestSupport.withLogin(501L,
+                () -> mockMvc.perform(get("/api/distributor/v1/orders/items")
+                                .param("orderStatus", "SETTLED")
+                                .param("externalSkuId", "SKU1")
+                                .param("externalCategoryId", "CAT1")
+                                .param("from", "2026-01-01T00:00:00")
+                                .param("to", "2026-01-02T00:00:00")
+                                .param("timeField", "settledAt")
+                                .param("sortBy", "commissionableAmount")
+                                .param("sortDir", "DESC")
+                                .param("pageNo", "2")
+                                .param("pageSize", "10"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.code").value(0))
+                        .andExpect(jsonPath("$.data.total").value(1))
+                        .andExpect(jsonPath("$.data.pageNo").value(2))
+                        .andExpect(jsonPath("$.data.items[0].itemId").value(4001))
+                        .andExpect(jsonPath("$.data.items[0].orderNo").value("ORD3001"))
+                        .andExpect(jsonPath("$.data.items[0].distributorId").value(501)));
+        verify(distributorOrderQueryService).listMyOrderItems(501L, expected);
+    }
+
+    @Test
+    void listMyOrderItemsUsesDefaultPageQueryWhenParamsAbsent() throws Exception {
+        DistributorOrderItemListQuery expected = new DistributorOrderItemListQuery(
+                null, null, null, null, null, null, null, null, 1, 20);
+        when(distributorOrderQueryService.listMyOrderItems(501L, expected))
+                .thenReturn(new PageResult<>(List.of(), 0L, 1, 20));
+
+        DistributorControllerTestSupport.withLogin(501L,
+                () -> mockMvc.perform(get("/api/distributor/v1/orders/items"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.pageNo").value(1))
+                        .andExpect(jsonPath("$.data.pageSize").value(20)));
+        verify(distributorOrderQueryService).listMyOrderItems(501L, expected);
     }
 
     @Test

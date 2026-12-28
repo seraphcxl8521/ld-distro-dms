@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ld.dms.order.infrastructure.mapper.OrderItemMapper">
+
+    <sql id="itemTimeColumn">
+        <choose>
+            <when test="q.timeField == 'paidAt'">o.paid_at</when>
+            <when test="q.timeField == 'shippedAt'">o.shipped_at</when>
+            <when test="q.timeField == 'receivedAt'">o.received_at</when>
+            <when test="q.timeField == 'expectedSettleAt'">o.expected_settle_at</when>
+            <when test="q.timeField == 'settledAt'">o.settled_at</when>
+            <when test="q.timeField == 'closedAt'">o.closed_at</when>
+            <otherwise>o.created_at</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="itemSortColumn">
+        <choose>
+            <when test="q.sortBy == 'paidAt'">o.paid_at</when>
+            <when test="q.sortBy == 'shippedAt'">o.shipped_at</when>
+            <when test="q.sortBy == 'receivedAt'">o.received_at</when>
+            <when test="q.sortBy == 'expectedSettleAt'">o.expected_settle_at</when>
+            <when test="q.sortBy == 'settledAt'">o.settled_at</when>
+            <when test="q.sortBy == 'closedAt'">o.closed_at</when>
+            <when test="q.sortBy == 'paidAmount'">i.paid_amount</when>
+            <when test="q.sortBy == 'commissionableAmount'">i.commissionable_amount</when>
+            <otherwise>o.created_at</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="itemFromWhere">
+        FROM ord_order_item i
+        INNER JOIN ord_distribution_order o ON o.id = i.order_id
+        WHERE i.tenant_id = #{q.tenantId}
+          AND o.tenant_id = #{q.tenantId}
+        <if test="q.distributorId != null">
+            AND o.distributor_id = #{q.distributorId}
+        </if>
+        <if test="q.orderNo != null and q.orderNo != ''">
+            AND o.order_no LIKE CONCAT('%', #{q.orderNo}, '%')
+        </if>
+        <if test="q.externalOrderNo != null and q.externalOrderNo != ''">
+            AND o.external_order_no LIKE CONCAT('%', #{q.externalOrderNo}, '%')
+        </if>
+        <if test="q.orderStatus != null">
+            AND o.order_status = #{q.orderStatus}
+        </if>
+        <if test="q.settlementHold != null">
+            AND o.settlement_hold = #{q.settlementHold}
+        </if>
+        <if test="q.externalSkuId != null and q.externalSkuId != ''">
+            AND i.external_sku_id = #{q.externalSkuId}
+        </if>
+        <if test="q.externalCategoryId != null and q.externalCategoryId != ''">
+            AND i.external_category_id = #{q.externalCategoryId}
+        </if>
+        <if test="q.from != null">
+            AND <include refid="itemTimeColumn"/> &gt;= #{q.from}
+        </if>
+        <if test="q.to != null">
+            AND <include refid="itemTimeColumn"/> &lt; #{q.to}
+        </if>
+    </sql>
+
+    <select id="selectItemRows" resultType="com.ld.dms.order.infrastructure.mapper.OrderItemRowEntity">
+        SELECT i.id AS item_id,
+               i.order_id,
+               i.external_item_id,
+               i.external_sku_id,
+               i.external_category_id,
+               i.sku_name,
+               i.quantity,
+               i.paid_amount,
+               i.commissionable_amount,
+               i.refunded_quantity,
+               i.refunded_amount,
+               o.order_no,
+               o.external_order_no,
+               o.channel_code,
+               o.distributor_id,
+               o.order_status,
+               o.paid_at,
+               o.shipped_at,
+               o.received_at,
+               o.settled_at,
+               o.closed_at,
+               o.created_at AS order_created_at
+        <include refid="itemFromWhere"/>
+        ORDER BY <include refid="itemSortColumn"/>
+        <choose>
+            <when test="q.asc">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+        , i.id
+        <choose>
+            <when test="q.asc">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectItemCount" resultType="long">
+        SELECT COUNT(*)
+        <include refid="itemFromWhere"/>
+    </select>
+
+</mapper>

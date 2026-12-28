@@ -5,8 +5,10 @@ import com.ld.dms.common.page.PageQuery;
 import com.ld.dms.common.page.PageResult;
 import com.ld.dms.common.response.ApiResponse;
 import com.ld.dms.order.application.query.OrderDetailView;
+import com.ld.dms.order.application.query.OrderItemRowView;
 import com.ld.dms.order.application.query.OrderSummaryView;
 import com.ld.dms.order.application.query.ReverseOrderSummaryView;
+import com.ld.dms.order.application.query.TenantOrderItemListQuery;
 import com.ld.dms.order.application.query.TenantOrderListQuery;
 import com.ld.dms.order.application.query.TenantOrderQueryService;
 import com.ld.dms.order.application.query.TenantReverseOrderListQuery;
@@ -42,12 +44,39 @@ public class TenantOrderController {
             @RequestParam(required = false) Boolean settlementHold,
             @RequestParam(required = false) LocalDateTime from,
             @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return TenantControllerSupport.success(tenantOrderQueryService.listOrders(
                 new TenantOrderListQuery(orderNo, externalOrderNo, distributorId, orderStatus,
-                        settlementHold, from, to, page.pageNo(), page.pageSize())));
+                        settlementHold, from, to, timeField, sortBy, sortDir, page.pageNo(), page.pageSize())));
+    }
+
+    @SaCheckPermission(value = "order:read", type = IamStpKit.TYPE_TENANT)
+    @GetMapping("/orders/items")
+    public ApiResponse<PageResult<OrderItemRowView>> listOrderItems(
+            @RequestParam(required = false) String orderNo,
+            @RequestParam(required = false) String externalOrderNo,
+            @RequestParam(required = false) Long distributorId,
+            @RequestParam(required = false) OrderStatus orderStatus,
+            @RequestParam(required = false) Boolean settlementHold,
+            @RequestParam(required = false) String externalSkuId,
+            @RequestParam(required = false) String externalCategoryId,
+            @RequestParam(required = false) LocalDateTime from,
+            @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
+            @RequestParam(required = false) Integer pageNo,
+            @RequestParam(required = false) Integer pageSize) {
+        PageQuery page = PageQuery.of(pageNo, pageSize);
+        return TenantControllerSupport.success(tenantOrderQueryService.listOrderItems(
+                new TenantOrderItemListQuery(orderNo, externalOrderNo, distributorId, orderStatus,
+                        settlementHold, externalSkuId, externalCategoryId, from, to, timeField, sortBy, sortDir,
+                        page.pageNo(), page.pageSize())));
     }
 
     @SaCheckPermission(value = "order:read", type = IamStpKit.TYPE_TENANT)
@@ -66,11 +95,14 @@ public class TenantOrderController {
             @RequestParam(required = false) ReverseType reverseType,
             @RequestParam(required = false) LocalDateTime from,
             @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return TenantControllerSupport.success(tenantOrderQueryService.listReverseOrders(
                 new TenantReverseOrderListQuery(reverseNo, externalReverseNo, orderId, status,
-                        reverseType, from, to, page.pageNo(), page.pageSize())));
+                        reverseType, from, to, timeField, sortBy, sortDir, page.pageNo(), page.pageSize())));
     }
 }

@@ -7,6 +7,7 @@ import com.ld.dms.order.domain.AttributionSnapshotEntity;
 import com.ld.dms.order.domain.DistributionOrderEntity;
 import com.ld.dms.order.domain.OrderItemEntity;
 import com.ld.dms.order.domain.ReverseOrderEntity;
+import com.ld.dms.order.infrastructure.mapper.OrderItemRowEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +65,39 @@ final class OrderViewConverter {
                 entity.getSettledAt(),
                 entity.getClosedAt(),
                 entity.getCreatedAt());
+    }
+
+    static List<OrderItemRowView> toOrderItemRows(List<OrderItemRowEntity> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        return rows.stream().map(OrderViewConverter::toOrderItemRow).toList();
+    }
+
+    static OrderItemRowView toOrderItemRow(OrderItemRowEntity entity) {
+        return new OrderItemRowView(
+                longValue(entity.getItemId()),
+                longValue(entity.getOrderId()),
+                entity.getExternalItemId(),
+                entity.getExternalSkuId(),
+                entity.getExternalCategoryId(),
+                entity.getSkuName(),
+                intValue(entity.getQuantity()),
+                longValue(entity.getPaidAmount()),
+                longValue(entity.getCommissionableAmount()),
+                intValue(entity.getRefundedQuantity()),
+                longValue(entity.getRefundedAmount()),
+                entity.getOrderNo(),
+                entity.getExternalOrderNo(),
+                entity.getChannelCode(),
+                longValue(entity.getDistributorId()),
+                entity.getOrderStatus(),
+                entity.getPaidAt(),
+                entity.getShippedAt(),
+                entity.getReceivedAt(),
+                entity.getSettledAt(),
+                entity.getClosedAt(),
+                entity.getOrderCreatedAt());
     }
 
     static List<OrderItemView> toItems(List<OrderItemEntity> rows) {

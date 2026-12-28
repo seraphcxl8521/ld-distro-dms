@@ -6,7 +6,9 @@ import com.ld.dms.common.page.PageResult;
 import com.ld.dms.order.application.query.AttributionNodeView;
 import com.ld.dms.order.application.query.AttributionSnapshotView;
 import com.ld.dms.order.application.query.OrderDetailView;
+import com.ld.dms.order.application.query.OrderItemRowView;
 import com.ld.dms.order.application.query.OrderItemView;
+import com.ld.dms.order.application.query.TenantOrderItemListQuery;
 import com.ld.dms.order.application.query.OrderSummaryView;
 import com.ld.dms.order.application.query.ReverseOrderSummaryView;
 import com.ld.dms.order.application.query.TenantOrderListQuery;
@@ -153,8 +155,115 @@ class TenantOrderControllerTest {
     }
 
     @Test
+    void listOrdersMapsTimeFieldSortByAndSortDir() throws Exception {
+        TenantOrderListQuery expected = new TenantOrderListQuery("ORD3001", null, null, null, null,
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "paidAt", "totalPaidAmount", "ASC", 1, 20);
+        when(tenantOrderQueryService.listOrders(expected))
+                .thenReturn(new PageResult<>(List.of(), 0L, 1, 20));
+
+        mockMvc.perform(get("/api/tenant/v1/orders")
+                        .param("orderNo", "ORD3001")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
+                        .param("timeField", "paidAt")
+                        .param("sortBy", "totalPaidAmount")
+                        .param("sortDir", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+        verify(tenantOrderQueryService).listOrders(expected);
+    }
+
+    @Test
+    void listOrdersReturns400WhenTimeFieldInvalid() throws Exception {
+        TenantOrderListQuery expected = new TenantOrderListQuery(null, null, null, null, null,
+                null, null, "updatedAt", null, null, 1, 20);
+        when(tenantOrderQueryService.listOrders(expected))
+                .thenThrow(new com.ld.dms.common.error.BusinessException(
+                        com.ld.dms.common.error.ErrorCode.BAD_REQUEST, "timeField 非法"));
+
+        mockMvc.perform(get("/api/tenant/v1/orders").param("timeField", "updatedAt"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void listReverseOrdersMapsTimeFieldSortByAndSortDir() throws Exception {
+        TenantReverseOrderListQuery expected = new TenantReverseOrderListQuery(null, null, null, null, null,
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "appliedAt", "refundAmount", "asc", 1, 20);
+        when(tenantOrderQueryService.listReverseOrders(expected))
+                .thenReturn(new PageResult<>(List.of(), 0L, 1, 20));
+
+        mockMvc.perform(get("/api/tenant/v1/reverse-orders")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
+                        .param("timeField", "appliedAt")
+                        .param("sortBy", "refundAmount")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+        verify(tenantOrderQueryService).listReverseOrders(expected);
+    }
+
+    @Test
+    void listOrderItemsMapsFiltersAndReturnsRowView() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
+        OrderItemRowView row = new OrderItemRowView(4001L, 3001L, "I1", "SKU1", "CAT1", "商品A",
+                2, 5000L, 4000L, 0, 0L, "ORD3001", "EXT3001", "MALL", 2001L,
+                OrderStatus.PAID, now.minusDays(1), now.minusHours(12), now.minusHours(6),
+                now.minusHours(1), now, now);
+        TenantOrderItemListQuery expected = new TenantOrderItemListQuery("ORD3001", "EXT3001", 2001L,
+                OrderStatus.PAID, false, "SKU1", "CAT1",
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "paidAt", "paidAmount", "ASC", 2, 10);
+        when(tenantOrderQueryService.listOrderItems(expected))
+                .thenReturn(new PageResult<>(List.of(row), 1L, 2, 10));
+
+        mockMvc.perform(get("/api/tenant/v1/orders/items")
+                        .param("orderNo", "ORD3001")
+                        .param("externalOrderNo", "EXT3001")
+                        .param("distributorId", "2001")
+                        .param("orderStatus", "PAID")
+                        .param("settlementHold", "false")
+                        .param("externalSkuId", "SKU1")
+                        .param("externalCategoryId", "CAT1")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
+                        .param("timeField", "paidAt")
+                        .param("sortBy", "paidAmount")
+                        .param("sortDir", "ASC")
+                        .param("pageNo", "2")
+                        .param("pageSize", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.pageNo").value(2))
+                .andExpect(jsonPath("$.data.items[0].itemId").value(4001))
+                .andExpect(jsonPath("$.data.items[0].orderNo").value("ORD3001"))
+                .andExpect(jsonPath("$.data.items[0].externalSkuId").value("SKU1"))
+                .andExpect(jsonPath("$.data.items[0].paidAmount").value(5000));
+        verify(tenantOrderQueryService).listOrderItems(expected);
+    }
+
+    @Test
+    void listOrderItemsUsesDefaultPageQueryWhenParamsAbsent() throws Exception {
+        TenantOrderItemListQuery expected = new TenantOrderItemListQuery(
+                null, null, null, null, null, null, null, null, null, null, null, null, 1, 20);
+        when(tenantOrderQueryService.listOrderItems(expected))
+                .thenReturn(new PageResult<>(List.of(), 0L, 1, 20));
+
+        mockMvc.perform(get("/api/tenant/v1/orders/items"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pageNo").value(1))
+                .andExpect(jsonPath("$.data.pageSize").value(20));
+        verify(tenantOrderQueryService).listOrderItems(expected);
+    }
+
+    @Test
     void securedMethodsDeclareExpectedTenantPermissions() throws Exception {
         assertPermission("listOrders", "order:read");
+        assertPermission("listOrderItems", "order:read");
         assertPermission("getOrderDetail", "order:read");
         assertPermission("listReverseOrders", "order:read");
     }

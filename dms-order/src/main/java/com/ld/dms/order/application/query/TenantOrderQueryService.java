@@ -7,7 +7,13 @@ import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.page.PageQuery;
 import com.ld.dms.common.page.PageResult;
+import com.ld.dms.common.query.SortDir;
+import com.ld.dms.common.query.TimeRangeValidator;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.order.application.query.OrderQueryFields.OrderSortField;
+import com.ld.dms.order.application.query.OrderQueryFields.OrderTimeField;
+import com.ld.dms.order.application.query.OrderQueryFields.ReverseSortField;
+import com.ld.dms.order.application.query.OrderQueryFields.ReverseTimeField;
 import com.ld.dms.order.domain.AttributionSnapshotEntity;
 import com.ld.dms.order.domain.DistributionOrderEntity;
 import com.ld.dms.order.domain.OrderItemEntity;
@@ -15,10 +21,11 @@ import com.ld.dms.order.domain.ReverseOrderEntity;
 import com.ld.dms.order.infrastructure.mapper.AttributionSnapshotMapper;
 import com.ld.dms.order.infrastructure.mapper.DistributionOrderMapper;
 import com.ld.dms.order.infrastructure.mapper.OrderItemMapper;
+import com.ld.dms.order.infrastructure.mapper.OrderItemRowEntity;
+import com.ld.dms.order.infrastructure.mapper.OrderItemRowQuery;
 import com.ld.dms.order.infrastructure.mapper.ReverseOrderMapper;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -26,6 +33,11 @@ import java.util.List;
  */
 @Service
 public class TenantOrderQueryService {
+
+    private static final TenantOrderListQuery DEFAULT_ORDER_QUERY =
+            new TenantOrderListQuery(null, null, null, null, null, null, null, null, null, null, 1, 20);
+    private static final TenantReverseOrderListQuery DEFAULT_REVERSE_QUERY =
+            new TenantReverseOrderListQuery(null, null, null, null, null, null, null, null, null, null, 1, 20);
 
     private final DistributionOrderMapper distributionOrderMapper;
     private final OrderItemMapper orderItemMapper;
@@ -46,30 +58,64 @@ public class TenantOrderQueryService {
     }
 
     public PageResult<OrderSummaryView> listOrders(TenantOrderListQuery query) {
-        long tenantId = TenantContext.requireTenantId();
-        TenantOrderListQuery q = query == null
-                ? new TenantOrderListQuery(null, null, null, null, null, null, null, 1, 20) : query;
+        TenantOrderListQuery q = query == null ? DEFAULT_ORDER_QUERY : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.from(), q.to());
-
-        QueryWrapper<DistributionOrderEntity> pageWrapper = new QueryWrapper<DistributionOrderEntity>()
-                .eq("tenant_id", tenantId)
-                .like(notBlank(q.orderNo()), "order_no", trim(q.orderNo()))
-                .like(notBlank(q.externalOrderNo()), "external_order_no", trim(q.externalOrderNo()))
-                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
-                .eq(q.orderStatus() != null, "order_status", q.orderStatus())
-                .eq(q.settlementHold() != null, "settlement_hold", q.settlementHold())
-                .ge(q.from() != null, "created_at", q.from())
-                .lt(q.to() != null, "created_at", q.to())
-                .orderByDesc("created_at")
-                .orderByDesc("id");
+        long tenantId = TenantContext.requireTenantId();
+        QueryWrapper<DistributionOrderEntity> wrapper = orderWrapper(tenantId, q);
         Page<DistributionOrderEntity> pageResult = distributionOrderMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), pageWrapper);
+                new Page<>(page.pageNo(), page.pageSize()), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<DistributionOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
         List<OrderSummaryView> items = rows == null ? List.of()
                 : rows.stream().map(OrderViewConverter::toOrderSummary).toList();
         return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+    }
+
+    public long countOrders(TenantOrderListQuery query) {
+        TenantOrderListQuery q = query == null ? DEFAULT_ORDER_QUERY : query;
+        Long count = distributionOrderMapper.selectCount(orderWrapper(TenantContext.requireTenantId(), q));
+        return count == null ? 0L : count;
+    }
+
+    public List<OrderSummaryView> listOrdersBatch(TenantOrderListQuery query, int pageNo, int batchSize) {
+        TenantOrderListQuery q = query == null ? DEFAULT_ORDER_QUERY : query;
+        OrderQueryFields.validateBatch(pageNo, batchSize);
+        Page<DistributionOrderEntity> pageResult = distributionOrderMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), orderWrapper(TenantContext.requireTenantId(), q));
+        List<DistributionOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
+        return rows == null ? List.of() : rows.stream().map(OrderViewConverter::toOrderSummary).toList();
+    }
+
+    public PageResult<OrderItemRowView> listOrderItems(TenantOrderItemListQuery query) {
+        TenantOrderItemListQuery q = query == null
+                ? new TenantOrderItemListQuery(null, null, null, null, null, null, null,
+                        null, null, null, null, null, 1, 20)
+                : query;
+        PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
+        OrderItemRowQuery rowQuery = itemRowQuery(TenantContext.requireTenantId(), q);
+        Page<OrderItemRowEntity> pageResult = new Page<>(page.pageNo(), page.pageSize());
+        List<OrderItemRowEntity> rows = orderItemMapper.selectItemRows(pageResult, rowQuery);
+        return new PageResult<>(OrderViewConverter.toOrderItemRows(rows), pageResult.getTotal(),
+                page.pageNo(), page.pageSize());
+    }
+
+    public long countOrderItems(TenantOrderItemListQuery query) {
+        TenantOrderItemListQuery q = query == null
+                ? new TenantOrderItemListQuery(null, null, null, null, null, null, null,
+                        null, null, null, null, null, 1, 20)
+                : query;
+        return orderItemMapper.selectItemCount(itemRowQuery(TenantContext.requireTenantId(), q));
+    }
+
+    public List<OrderItemRowView> listOrderItemsBatch(TenantOrderItemListQuery query, int pageNo, int batchSize) {
+        TenantOrderItemListQuery q = query == null
+                ? new TenantOrderItemListQuery(null, null, null, null, null, null, null,
+                        null, null, null, null, null, 1, 20)
+                : query;
+        OrderQueryFields.validateBatch(pageNo, batchSize);
+        List<OrderItemRowEntity> rows = orderItemMapper.selectItemRows(
+                new Page<>(pageNo, batchSize, false), itemRowQuery(TenantContext.requireTenantId(), q));
+        return OrderViewConverter.toOrderItemRows(rows);
     }
 
     public OrderDetailView getOrderDetail(long orderId) {
@@ -101,35 +147,88 @@ public class TenantOrderQueryService {
     }
 
     public PageResult<ReverseOrderSummaryView> listReverseOrders(TenantReverseOrderListQuery query) {
-        long tenantId = TenantContext.requireTenantId();
-        TenantReverseOrderListQuery q = query == null
-                ? new TenantReverseOrderListQuery(null, null, null, null, null, null, null, 1, 20) : query;
+        TenantReverseOrderListQuery q = query == null ? DEFAULT_REVERSE_QUERY : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.from(), q.to());
+        Page<ReverseOrderEntity> pageResult = reverseOrderMapper.selectPage(
+                new Page<>(page.pageNo(), page.pageSize()),
+                reverseWrapper(TenantContext.requireTenantId(), q));
+        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
+        List<ReverseOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
+        return new PageResult<>(OrderViewConverter.toReverseSummaries(rows),
+                totalCount, page.pageNo(), page.pageSize());
+    }
 
-        QueryWrapper<ReverseOrderEntity> pageWrapper = new QueryWrapper<ReverseOrderEntity>()
+    public long countReverseOrders(TenantReverseOrderListQuery query) {
+        TenantReverseOrderListQuery q = query == null ? DEFAULT_REVERSE_QUERY : query;
+        Long count = reverseOrderMapper.selectCount(reverseWrapper(TenantContext.requireTenantId(), q));
+        return count == null ? 0L : count;
+    }
+
+    public List<ReverseOrderSummaryView> listReverseOrdersBatch(TenantReverseOrderListQuery query,
+                                                               int pageNo, int batchSize) {
+        TenantReverseOrderListQuery q = query == null ? DEFAULT_REVERSE_QUERY : query;
+        OrderQueryFields.validateBatch(pageNo, batchSize);
+        Page<ReverseOrderEntity> pageResult = reverseOrderMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), reverseWrapper(TenantContext.requireTenantId(), q));
+        List<ReverseOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
+        return OrderViewConverter.toReverseSummaries(rows);
+    }
+
+    private static QueryWrapper<DistributionOrderEntity> orderWrapper(long tenantId, TenantOrderListQuery q) {
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        OrderTimeField timeField = OrderTimeField.resolve(q.timeField());
+        OrderSortField sortField = OrderSortField.resolve(q.sortBy());
+        boolean asc = SortDir.parse(q.sortDir()) == SortDir.ASC;
+        return new QueryWrapper<DistributionOrderEntity>()
+                .eq("tenant_id", tenantId)
+                .like(notBlank(q.orderNo()), "order_no", trim(q.orderNo()))
+                .like(notBlank(q.externalOrderNo()), "external_order_no", trim(q.externalOrderNo()))
+                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
+                .eq(q.orderStatus() != null, "order_status", q.orderStatus())
+                .eq(q.settlementHold() != null, "settlement_hold", q.settlementHold())
+                .ge(q.from() != null, timeField.column(), q.from())
+                .lt(q.to() != null, timeField.column(), q.to())
+                .orderBy(true, asc, sortField.column())
+                .orderBy(true, asc, "id");
+    }
+
+    private static QueryWrapper<ReverseOrderEntity> reverseWrapper(long tenantId, TenantReverseOrderListQuery q) {
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        ReverseTimeField timeField = ReverseTimeField.resolve(q.timeField());
+        ReverseSortField sortField = ReverseSortField.resolve(q.sortBy());
+        boolean asc = SortDir.parse(q.sortDir()) == SortDir.ASC;
+        return new QueryWrapper<ReverseOrderEntity>()
                 .eq("tenant_id", tenantId)
                 .like(notBlank(q.reverseNo()), "reverse_no", trim(q.reverseNo()))
                 .like(notBlank(q.externalReverseNo()), "external_reverse_no", trim(q.externalReverseNo()))
                 .eq(q.orderId() != null, "order_id", q.orderId())
                 .eq(q.status() != null, "status", q.status())
                 .eq(q.reverseType() != null, "reverse_type", q.reverseType())
-                .ge(q.from() != null, "created_at", q.from())
-                .lt(q.to() != null, "created_at", q.to())
-                .orderByDesc("created_at")
-                .orderByDesc("id");
-        Page<ReverseOrderEntity> pageResult = reverseOrderMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), pageWrapper);
-        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
-        List<ReverseOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
-        List<ReverseOrderSummaryView> items = OrderViewConverter.toReverseSummaries(rows);
-        return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+                .ge(q.from() != null, timeField.column(), q.from())
+                .lt(q.to() != null, timeField.column(), q.to())
+                .orderBy(true, asc, sortField.column())
+                .orderBy(true, asc, "id");
     }
 
-    private static void validateRange(LocalDateTime from, LocalDateTime to) {
-        if (from != null && to != null && !from.isBefore(to)) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "时间范围必须满足 from < to");
-        }
+    private static OrderItemRowQuery itemRowQuery(long tenantId, TenantOrderItemListQuery q) {
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        OrderTimeField timeField = OrderTimeField.resolve(q.timeField());
+        OrderQueryFields.ItemSortField sortField = OrderQueryFields.ItemSortField.resolve(q.sortBy());
+        boolean asc = SortDir.parse(q.sortDir()) == SortDir.ASC;
+        return new OrderItemRowQuery(
+                tenantId,
+                q.distributorId(),
+                notBlank(q.orderNo()) ? trim(q.orderNo()) : null,
+                notBlank(q.externalOrderNo()) ? trim(q.externalOrderNo()) : null,
+                q.orderStatus(),
+                q.settlementHold(),
+                notBlank(q.externalSkuId()) ? trim(q.externalSkuId()) : null,
+                notBlank(q.externalCategoryId()) ? trim(q.externalCategoryId()) : null,
+                timeField.apiName(),
+                q.from(),
+                q.to(),
+                sortField.apiName(),
+                asc);
     }
 
     private static boolean notBlank(String value) {
