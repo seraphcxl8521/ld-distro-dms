@@ -14,6 +14,7 @@
   - `lane-commission`（阶段 2，T5a / T5b）
   - `lane-settlement`（阶段 2，T6a / T6b / T6c）
 - Draft PR：[PR #10](https://github.com/seraphcxl8521/ld-distro-dms/pull/10)
+- 子任务规格目录：`docs/exec-plans/active/2026-12-28-document-query-and-export-specs/`（含各子任务独立 spec）
 
 ## 目标
 
@@ -41,14 +42,14 @@
 
 ### 阶段 2：三大业务域并行
 
-- [ ] **T4a**（`claude`，难度 3，~6 分钟，子工作树 `lane-order`）：`dms-integration` & `dms-order` 开放回调可选时间扩展与 `paid_at`/`shipped_at`/`closed_at`/`applied_at` 落库 + 单测
+- [x] **T4a**（`claude`，难度 3，~6 分钟，子工作树 `lane-order`）：`dms-integration` & `dms-order` 开放回调可选时间扩展与 `paid_at`/`shipped_at`/`closed_at`/`applied_at` 落库 + 单测（117+74+338 通过，commit `41d1a80`）
 - [ ] **T4b**（`claude`，难度 3，~6 分钟，复用 `lane-order`）：`dms-order` 订单/逆向单 `timeField`/`sortBy`/`sortDir` 查询增强 + 租户/分销商订单行独立分页查询 + 单测
 - [ ] **T4c**（`pi`，难度 2，~5 分钟，复用 `lane-order`）：订单/订单行/逆向单流式 CSV 导出（租户 3 + 分销商 2）与 Controller 单测
-- [ ] **T5a**（`claude`，难度 3，~6 分钟，子工作树 `lane-commission`）：`dms-commission` 落库 `reversed_at` + 查询参数统一（`timeField`/`from`/`to`/`sortBy`/`sortDir`）+ 单测
-- [ ] **T5b**（`pi`，难度 2，~5 分钟，复用 `lane-commission`）：正向分润与冲正流水双端流式 CSV 导出（租户 2 + 分销商 2）与 Controller 单测
-- [ ] **T6a**（`pi`，难度 2，~5 分钟，子工作树 `lane-settlement`）：`dms-settlement` 提现 `paid_at`/`terminated_at` 与打款 `failed_at` 落库 + 单测
-- [ ] **T6b**（`claude`，难度 3，~6 分钟，复用 `lane-settlement`）：`dms-settlement` 流水/提现单 `timeField`/`sortBy`/`sortDir` 增强 + 租户端打款执行单独立分页查询 + 单测
-- [ ] **T6c**（`pi`，难度 2，~5 分钟，复用 `lane-settlement`）：资金流水/提现单/打款单流式 CSV 导出（租户 3 + 分销商 2）与 Controller 单测
+- [x] **T5a**（`claude`，难度 3，~6 分钟，子工作树 `lane-commission`）：`dms-commission` 落库 `reversed_at` + 查询参数统一（`timeField`/`from`/`to`/`sortBy`/`sortDir`）+ 单测（197+338 通过，commit `04a229f`）
+- [x] **T5b**（`pi`，难度 2，~5 分钟，复用 `lane-commission`）：正向分润与冲正流水双端流式 CSV 导出（租户 2 + 分销商 2）与 Controller 单测（40 项通过，commit `2be0f27`，泳道 B 已合入主分支）
+- [x] **T6a**（`pi`，难度 2，~5 分钟，子工作树 `lane-settlement`）：`dms-settlement` 提现 `paid_at`/`terminated_at` 与打款 `failed_at` 落库 + 单测（107/107 通过，commit `a4d87ae`）
+- [x] **T6b**（`claude`，难度 3，~6 分钟，复用 `lane-settlement`）：`dms-settlement` 流水/提现单 `timeField`/`sortBy`/`sortDir` 增强 + 租户端打款执行单独立分页查询 + 单测（62+34 通过，commit `bde7205`）
+- [x] **T6c**（`pi`，难度 2，~5 分钟，复用 `lane-settlement`）：资金流水/提现单/打款单流式 CSV 导出（租户 3 + 分销商 2）与 Controller 单测（40/40 通过，commit `03f3c09`，泳道 C 已合入主分支）
 
 ### 阶段 3：联调回归与收口
 
