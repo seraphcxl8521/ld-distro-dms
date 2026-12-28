@@ -1,7 +1,7 @@
 # Security
 
 > 职责：记录安全、隐私、权限、接口风控与数据保护约束；安全基线优先于实现便利。
-> 当前状态：系统级安全设计基线已确认（基线日期：2026-12-26）；实现与安全回归测试待随代码落地验证。
+> 当前状态：系统级安全设计基线已确认（基线日期：2026-12-26）；IAM、分销商、订单、结算与集成模块的安全红线和回归测试已随代码落地（实测证据见 [QUALITY_SCORE.md](QUALITY_SCORE.md)）。
 
 ## 1. 仓库级安全红线
 
@@ -17,7 +17,7 @@
 | `/api/platform/**` | 平台超级管理员 | Sa-Token 独立 `platform` 账号体系；跨租户查询须显式标注白名单 |
 | `/api/tenant/**` | 租户运营 / 财务 | Sa-Token 独立 `tenant` 账号体系 + RBAC 权限校验；强制绑定 `TenantContext` |
 | `/api/distributor/**` | 分销商（H5 / 小程序） | Sa-Token 独立 `distributor` 账号体系；账号被冻结/清退时立即踢下线失效 Token |
-| `/api/open/**` | 外部商城 / ERP 回调 | 自定义过滤器校验 `AppKey` + 请求体 HMAC 签名 + 时间戳防重放窗口 + `int_callback_log` 幂等去重 |
+| `/api/open/**` | 外部商城 / ERP 回调 | 自定义过滤器校验 `AppKey` + 请求体 HMAC 签名 + ±300s 时间窗 + Redis Nonce 防重放（Fail-Closed）+ `int_callback_log` 幂等去重（验签失败不落回调日志） |
 
 - **多租户防串读/串写**：MyBatis-Plus `TenantLineInnerInterceptor` 强制注入 `tenant_id`；所有 Outbox 异步事件消费者与定时任务必须显式恢复并清理 `TenantContext`。
 

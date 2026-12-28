@@ -506,7 +506,8 @@ CREATE TABLE int_channel_config (
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     extra_json JSON NULL COMMENT '预留扩展字段 JSON',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_tenant_channel (tenant_id, channel_type, channel_code, delete_token)
+    UNIQUE KEY uk_tenant_channel (tenant_id, channel_type, channel_code, delete_token),
+    UNIQUE KEY uk_channel_app_key (channel_type, app_key, delete_token)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='外部商城与打款通道配置表（支持软删除）';
 
 CREATE TABLE int_callback_log (

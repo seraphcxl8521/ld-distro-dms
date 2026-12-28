@@ -2,6 +2,10 @@ logging:
   level:
     root: INFO
     com.ld.dms: DEBUG
+    # 敏感字段 Mapper 的 SQL 参数日志必须保持在 INFO 及以上，避免打印密文/哈希参数
+    com.ld.dms.integration.infrastructure.mapper.ChannelConfigMapper: INFO
+    com.ld.dms.tenant.infrastructure.mapper.UserMapper: INFO
+    com.ld.dms.distributor.infrastructure.mapper.DistributorMapper: INFO
 
 dms:
   security:

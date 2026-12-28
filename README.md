@@ -77,7 +77,7 @@ make demo-up
 - **领域核心术语表**：[GLOSSARY.md](GLOSSARY.md)
 - **系统架构与模块边界**：[ARCHITECTURE.md](ARCHITECTURE.md)
 - **核心业务流程规格（含流程图）**：[docs/product-specs/core-business-flows.md](docs/product-specs/core-business-flows.md)
-- **架构决策记录（ADR 001~005）**：[docs/design-docs/index.md](docs/design-docs/index.md)
+- **架构决策记录（ADR 001~011）**：[docs/design-docs/index.md](docs/design-docs/index.md)
 - **数据库物理结构快照（自动生成）**：[docs/generated/db-schema.md](docs/generated/db-schema.md)
 - **前端工程约定**：[docs/FRONTEND.md](docs/FRONTEND.md)
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
