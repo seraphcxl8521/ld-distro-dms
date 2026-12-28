@@ -20,6 +20,7 @@
 | `/api/open/**` | 外部商城 / ERP 回调 | 自定义过滤器校验 `AppKey` + 请求体 HMAC 签名 + ±300s 时间窗 + Redis Nonce 防重放（Fail-Closed）+ `int_callback_log` 幂等去重（验签失败不落回调日志） |
 
 - **多租户防串读/串写**：MyBatis-Plus `TenantLineInnerInterceptor` 强制注入 `tenant_id`；所有 Outbox 异步事件消费者与定时任务必须显式恢复并清理 `TenantContext`。
+- **CORS 白名单**：全局 CORS 通过 `dms.cors.allowed-origin-patterns` 显式配置，默认仅放行本地开发来源 `http://localhost:*` / `http://127.0.0.1:*`；生产 profile 默认空白名单（拒绝全部跨域），仅允许通过环境变量配置可信域名，禁止 `*` 通配与携带凭证（`allowCredentials`）。预检 `OPTIONS` 不进入三通道鉴权与 `/api/open/**` 验签。
 
 ## 3. 数据分类、PII 加密与日志脱敏
 

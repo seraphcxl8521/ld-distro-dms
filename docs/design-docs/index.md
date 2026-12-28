@@ -23,6 +23,7 @@
 | [010-order-lifecycle-snapshot-and-reverse-flow.md](010-order-lifecycle-snapshot-and-reverse-flow.md) | Accepted | 正逆向分销订单生命周期、归因快照固化、逆向行分摊对齐、结算挂起与自包含 Outbox 事件设计 | 2026-12-28 |
 | [011-settlement-ledger-withdrawal-and-payout-flow.md](011-settlement-ledger-withdrawal-and-payout-flow.md) | Accepted | 结算账户四桶账本守恒、账户止付、提现审批、两阶段非事务打款编排、超时查单与人工核销设计 | 2026-12-28 |
 | [011-integration-acl-callback-and-payout-spi.md](011-integration-acl-callback-and-payout-spi.md) | Accepted | 外部集成防腐层（ACL）：开放回调验签防重放与幂等管道、渠道配置密钥治理及三态打款 SPI 设计 | 2026-12-28 |
+| [012-commission-rule-application-and-outbox-pipeline.md](012-commission-rule-application-and-outbox-pipeline.md) | Accepted | 分润规则应用层、Redis 规则缓存、双端只读与试算 API、事件乱序防护及全仓 Outbox 异步闭环设计 | 2026-12-28 |
 
 ## 状态约定
 

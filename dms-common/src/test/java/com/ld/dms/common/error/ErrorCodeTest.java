@@ -40,6 +40,7 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.USERNAME_EXISTS, 40902),
                 Map.entry(ErrorCode.ROLE_CODE_EXISTS, 40903),
                 Map.entry(ErrorCode.ORDER_IDEMPOTENCY_CONFLICT, 40904),
+                Map.entry(ErrorCode.COMMISSION_OVERRIDE_EXISTS, 40905),
                 Map.entry(ErrorCode.UNPROCESSABLE_ENTITY, 42200),
                 Map.entry(ErrorCode.ROLE_IMMUTABLE, 42201),
                 Map.entry(ErrorCode.LAST_ADMIN_PROTECTED, 42202),
@@ -57,6 +58,8 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.WITHDRAWAL_AMOUNT_INVALID, 42214),
                 Map.entry(ErrorCode.WITHDRAWAL_STATE_INVALID, 42215),
                 Map.entry(ErrorCode.SETTLEMENT_PENDING_WITHDRAW_BLOCKED, 42216),
+                Map.entry(ErrorCode.COMMISSION_RULE_INVALID, 42217),
+                Map.entry(ErrorCode.COMMISSION_RULE_ACTIVE_DELETE_FORBIDDEN, 42218),
                 Map.entry(ErrorCode.TOO_MANY_REQUESTS, 42900),
                 Map.entry(ErrorCode.INTERNAL_ERROR, 50000));
         assertThat(Arrays.stream(ErrorCode.values())

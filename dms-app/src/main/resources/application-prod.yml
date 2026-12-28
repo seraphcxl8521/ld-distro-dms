@@ -6,6 +6,9 @@ logging:
 # 生产环境所有密钥必须由外部环境变量或 KMS 注入，禁止使用开发默认值；
 # 启动时由 ProductionSecurityValidator 与 DemoSeedGuard 执行 Fail-Fast 校验。
 dms:
+  cors:
+    # 生产环境默认拒绝全部跨域来源，仅允许通过环境变量显式配置可信域名（逗号分隔）
+    allowed-origin-patterns: ${DMS_CORS_ALLOWED_ORIGIN_PATTERNS:}
   security:
     sa-token-secret: ${SA_TOKEN_SECRET}
     pii-aes-gcm-master-key: ${PII_AES_GCM_MASTER_KEY}
