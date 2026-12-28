@@ -1,22 +1,100 @@
 # Quality Score
 
 > 职责：给出可核查的质量基线、验证证据和已知缺口，不用主观打分掩盖未验证状态。
-> 当前状态：`dms-tenant-iam` 模块（含 `dms-common` 安全/分页基建、`dms-app` 三通道装配与 Fail-Closed 多租户隔离）、`dms-commission` 纯领域分润计算引擎、`dms-distributor` 模块与 `dms-order` 模块（含 `dms-app` 的 `MyBatisOutboxEventPublisher`，已清偿 `TD-001`）均已落地；2026-12-28 通过 `make verify`（680/680 后端测试 + 双端前端构建，0 漂移）与 `make verify-integration`（17/17 真实 MySQL 8.0.46 + Redis 7 集成测试，含 `OrderMysqlRedisIntegrationTest` 5/5）；`dms-distributor` 已通过 `codex` 独立 HTTP/DB 端到端验收（A1–A6，137/137 有效业务断言全绿、0 产品缺陷），`dms-tenant-iam` 已通过 R1–R4 HTTP 验收（78 项全绿）。`dms-order` 独立集成验收 A1–A10 捕获 D1–D4 后由 Claude 修复并补充回归测试（`make verify` 680/680 + `make verify-integration` 17/17），Codex 独立定向复测 R1–R5 全绿（0 代码修改）：独立 HTTP 黑盒累计 **132/132 PASS**（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），**0 遗留缺陷**，判定 **Passing**。其余业务域（结算、集成）、生产备份恢复演练与真实浏览器 E2E 尚未执行，仍为 `Not measured`。
+> 当前状态：`dms-tenant-iam` 模块（含 `dms-common` 安全/分页基建、`dms-app` 三通道装配与 Fail-Closed 多租户隔离）、`dms-commission` 纯领域分润计算引擎、`dms-distributor` 模块、`dms-order` 模块（含 `dms-app` 的 `MyBatisOutboxEventPublisher`，已清偿 `TD-001`）与 `dms-settlement` 模块（见 ADR `011-settlement-ledger-withdrawal-and-payout-flow.md`）均已落地；2026-12-28 通过 `make verify`（824/824 后端测试 + 双端前端构建，0 漂移）与 `make verify-integration`（25/25 真实 MySQL 8.0.46 + Redis 7 集成测试，含结算账本 4/4 与打款 4/4）；`dms-distributor` 已通过 `codex` 独立 HTTP/DB 端到端验收（A1–A6，137/137 有效业务断言全绿、0 产品缺陷），`dms-tenant-iam` 已通过 R1–R4 HTTP 验收（78 项全绿）。`dms-order` 独立集成验收 A1–A10 捕获 D1–D4 后由 Claude 修复并补充回归测试，Codex 独立定向复测 R1–R5 全绿（0 代码修改）：独立 HTTP 黑盒累计 **132/132 PASS**（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），**0 遗留缺陷**，判定 **Passing**。`dms-settlement` 已完成 A1–A10 独立集成验收并捕获 D1，修复后 Codex R1 定向复测全绿：独立 HTTP/DB 黑盒累计 **376/376 PASS**（A4 66/66 + A5 79/79 + A6 67/67 + A7 104/104 + A8 60/60）、`dms-settlement` 单测 107/107、`dms-app` 4 门禁 25/25、`make verify-integration` 25/25、全量后端测试 824/824，**0 遗留缺陷**，判定 **Passing**。其余业务域（`dms-integration`）、生产备份恢复演练与真实浏览器 E2E 尚未执行，仍为 `Not measured`。
 
 ## 当前基线
 
 | 维度 | 状态 | 当前证据 |
 | --- | --- | --- |
-| 产品验收 | Passing（IAM + distributor + dms-order 模块）/ Baseline（其余业务域） | `dms-tenant-iam` 已通过平台端/租户端/安全红线真实 HTTP 端到端独立验收（R1–R4 共 78 项断言全过）；`dms-distributor` 已通过 Codex A3–A6 真实 HTTP/DB 端到端验收（A3 29/29 + A4 35/35 + A5 43/46 + A6 30/30 = 137 项有效业务断言全绿，0 产品缺陷；A5 唯一 3 项差异为 `affectedSubtreeCount` 含被移节点本身，与代码/单测/接口注释一致）；`dms-order` 已完成 A1–A10 独立集成验收 -> D1–D4 修复 -> R1–R5 定向复测闭环：独立 HTTP 黑盒累计 **132/132 PASS**（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），**0 遗留缺陷**，判定 **Passing**，见下方验证记录；其余核心业务域仅完成规格批准（[core-business-flows.md](product-specs/core-business-flows.md)） |
-| 自动化测试 | Passing | 后端 JUnit 5：`dms-common` 38 项 + `dms-tenant-iam` 146 项 + `dms-distributor` 109 项 + `dms-order` 110 项 + `dms-commission` 98 项 + `dms-app` 179 项（含 `OrderMysqlRedisIntegrationTest` 默认排除、`OrderSettlementSchedulerTest` 7 项、`TenantOrderControllerTest` 5 项、`DistributorOrderControllerTest` 3 项、`MyBatisOutboxEventPublisherTest` 4 项、`DistributorSecurityRegressionTest` 7 项、`IamSecurityRegressionTest` 6 组、架构守卫 4 项、Schema 门禁 10 项及 D1–D4 回归测试），合计 **680/680 通过**（2026-12-28）；`make verify-integration` 真实 MySQL 8.0.46 + Redis 7 共 **17/17 通过**（2026-12-28：`OrderMysqlRedisIntegrationTest` 5/5 + `DistributorMysqlRedisIntegrationTest` 7/7 + `IamMysqlRedisIntegrationTest` 2/2 + `MysqlRuntimeIntegrationTest` 3/3） |
-| 构建与静态检查 | Passing | `make verify-backend`（Maven 8 模块编译 + 680 项测试）与 `make verify-frontend`（`frontend-admin` vue-tsc + vite build；`frontend-mobile` type-check + H5 + mp-weixin build）全部通过（2026-12-28） |
-| 数据与 schema 一致性 | Passing（静态 + 真实 MySQL 8.0.46 实测） | Flyway `V1__init_schema.sql` 共 26 张表，`make generate-db-schema` 生成 `docs/generated/db-schema.md` 无漂移（`sha256=5851481467b5c4f2e2334dbb19ad7870cac12e7ef34376106a257645374a3340`）；A1 在真实 MySQL 8.0.46 实测 26 张 InnoDB 用户表（含 `dst_distributor.password_hash varchar(128) NULL`、`cmn_event_consume_log` 及 `uk_tenant_consumer_event` 唯一键），连续两次 `make demo-up` 退出码 0，`demo_seed.sql` 二次幂等无报错且 `DEMO_TENANT` 中文名“演示品牌租户” `utf8mb4` 无乱码；`stl_account` 负余额 `CHECK` 约束此前已在真实 MySQL 8.0 实测通过 |
-| 安全与隐私 | Passing（IAM 三通道 + distributor 安全红线 + PII 加密/审计实测） | 三通道 Sa-Token 隔离、Fail-Closed `TenantContext`、防伪造 `X-Tenant-Id`、租户 `SUSPENDED` 即时拦截（`40302`）、RBAC 枚举权限、AES-256-GCM PII 加密与盲索引、明文解密 `SECURITY_AUDIT` 日志零明文泄露、5 次失败锁定（`40102`）与禁用/改密即时踢下线均已通过自动化回归与真实 HTTP 端到端实测；A6 实测 30/30 PASS：伪造 `X-Tenant-Id` 0 串租、三通道隔离 403、未登录白名单收紧 401、租户 `SUSPENDED` 即时 `40302` 与恢复 200；静态检查 0 处 `${}` SQL 拼接、0 处跨模块表/包引用、0 处明文 PII 日志；`/api/open/**` HMAC 回调验签与受控 CSV 导出随后续模块落地验证（`Not measured`） |
+| 产品验收 | Passing（IAM + distributor + dms-order + dms-settlement）/ Baseline（其余业务域） | `dms-tenant-iam` 已通过平台端/租户端/安全红线真实 HTTP 端到端独立验收（R1–R4 共 78 项断言全过）；`dms-distributor` 已通过 Codex A3–A6 真实 HTTP/DB 端到端验收（A3 29/29 + A4 35/35 + A5 43/46 + A6 30/30 = 137 项有效业务断言全绿，0 产品缺陷；A5 唯一 3 项差异为 `affectedSubtreeCount` 含被移节点本身，与代码/单测/接口注释一致）；`dms-order` 已完成 A1–A10 独立集成验收 -> D1–D4 修复 -> R1–R5 定向复测闭环：独立 HTTP 黑盒累计 **132/132 PASS**（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），**0 遗留缺陷**，判定 **Passing**，见下方验证记录；`dms-settlement` 已完成 A1–A10 独立集成验收 -> D1 修复 -> R1 定向复测闭环：独立 HTTP/DB 黑盒累计 **376/376 PASS**（A4 66/66 + A5 79/79 + A6 67/67 + A7 104/104 + A8 60/60）、`dms-settlement` 单测 107/107、`dms-app` 4 门禁 25/25、`make verify-integration` 25/25、全量后端测试 824/824，**0 遗留缺陷**，判定 **Passing**，见下方验证记录；`dms-integration` 仅完成规格批准（[core-business-flows.md](product-specs/core-business-flows.md)） |
+| 自动化测试 | Passing | 后端 JUnit 5：`dms-common` 38 项 + `dms-tenant-iam` 146 项 + `dms-distributor` 109 项 + `dms-order` 110 项 + `dms-commission` 98 项 + `dms-settlement` 107 项 + `dms-app` 216 项，合计 **824/824 通过**（2026-12-28，0 failures/errors/skipped）；其中 `dms-settlement` 107 项：`SettlementLedgerServiceTest` 15、`WithdrawalRequestServiceTest` 24、`PayoutExecutionServiceTest` 13（含 R1 新增 PII 防泄露回归 2 项）、`TenantSettlementQueryServiceTest` 11、`DistributorSettlementQueryServiceTest` 9、`SettlementAccountServiceTest` 11、`WithdrawalFeeCalculatorTest` 9、`PayeeInfoCodecTest` 6、`ManualClearanceServiceTest` 5、`SettlementAccountFacadeImplTest` 4；`dms-app` 新增：`TenantSettlementControllerTest` 16、`DistributorSettlementControllerTest` 8、`PayoutQuerySchedulerTest` 5、`PayoutChannelConfigTest` 6，`DistributorWiringConfigTest` 8，以及架构守卫 4 项、Schema 门禁 10 项；`make verify-integration` 真实 MySQL 8.0.46 + Redis 7 共 **25/25 通过**（2026-12-28：`OrderMysqlRedisIntegrationTest` 5/5 + `DistributorMysqlRedisIntegrationTest` 7/7 + `IamMysqlRedisIntegrationTest` 2/2 + `MysqlRuntimeIntegrationTest` 3/3 + `SettlementLedgerMysqlRedisIntegrationTest` 4/4 + `SettlementPayoutMysqlRedisIntegrationTest` 4/4） |
+| 构建与静态检查 | Passing | `make verify-backend`（Maven 8 模块编译 + 824 项测试）与 `make verify-frontend`（`frontend-admin` vue-tsc + vite build；`frontend-mobile` type-check + H5 + mp-weixin build）全部通过（2026-12-28） |
+| 数据与 schema 一致性 | Passing（静态 + 真实 MySQL 8.0.46 实测） | Flyway `V1__init_schema.sql` 共 26 张表，`make generate-db-schema` 生成 `docs/generated/db-schema.md` 无漂移（`sha256=cada59d940687334345aee3358bb92348ed8c0aff7f3e96ec12d482d1a32b422`，`stl_ledger_entry.biz_type` 注释追加 `MANUAL_CLEARANCE`）；A1 在真实 MySQL 8.0.46 实测 26 张 InnoDB 用户表（含 `dst_distributor.password_hash varchar(128) NULL`、`cmn_event_consume_log` 及 `uk_tenant_consumer_event` 唯一键），连续两次 `make demo-up` 退出码 0，`demo_seed.sql` 二次幂等无报错且 `DEMO_TENANT` 中文名“演示品牌租户” `utf8mb4` 无乱码；`stl_account` 负余额 `CHECK` 约束此前已在真实 MySQL 8.0 实测通过 |
+| 安全与隐私 | Passing（IAM 三通道 + distributor 安全红线 + distributor PII 加密/审计实测 + dms-settlement PII 防泄露回归） | 三通道 Sa-Token 隔离、Fail-Closed `TenantContext`、防伪造 `X-Tenant-Id`、租户 `SUSPENDED` 即时拦截（`40302`）、RBAC 枚举权限、AES-256-GCM PII 加密与盲索引、明文解密 `SECURITY_AUDIT` 日志零明文泄露、5 次失败锁定（`40102`）与禁用/改密即时踢下线均已通过自动化回归与真实 HTTP 端到端实测；`dms-settlement` 收款 PII 编解码/脱敏、`payee-plaintext` 权限与审计、资金并发锁与乐观锁冲突 `409` 已由单测与集成测试覆盖，A7 三渠道 PII 加密/脱敏/`PII_DECRYPT` 权限与日志审计 104/104 PASS（日志 5 条 `AUDIT payee_plaintext_viewed`，0 明文/Token 泄露）、A8 跨租户/伪造 `X-Tenant-Id`/跨通道/RBAC/停用冻结 60/60 PASS；D1 已修复并经 R1 定向复测关闭：`PayoutExecutionService.java` 全文 0 处 `ex.getMessage()`/`getLocalizedMessage()` 写入 WARN 日志、入库 `failMessage` 或返回响应体，`PayoutExecutionServiceTest` 13 项（含新增 PII 防泄露回归覆盖 submitPayout/queryPayout/reconcileSingleCandidate 三条异常路径）与 `dms-settlement` 107/107 单测 PASS；A6 实测 30/30 PASS：伪造 `X-Tenant-Id` 0 串租、三通道隔离 403、未登录白名单收紧 401、租户 `SUSPENDED` 即时 `40302` 与恢复 200；静态检查 0 处 `${}` SQL 拼接、0 处跨模块表/包引用、0 处明文 PII 日志；`/api/open/**` HMAC 回调验签与受控 CSV 导出随后续模块落地验证（`Not measured`） |
 | 可靠性与运维 | Baseline（本地仿真已通） | 本地 Colima + `docker-compose.demo.yml` + `make demo-up` 已实测连续两次退出码 0，MySQL 8.0.46（healthy）+ Redis 7（PONG）就绪，`/internal/health/*`、`/actuator/health` 探针已实测通过；生产部署配置与备份恢复演练为 `Not measured` |
 | 体验与无障碍 | Baseline | 双端 Vue 3 基础布局/欢迎页骨架已可构建（`frontend-admin` Ant Design Vue；`frontend-mobile` uni-app + Wot Design Uni），真实浏览器无障碍验证为 `Not measured` |
-| 文档完整性 | Passing | 术语表（含 IAM 平台超管/租户运营账号/权限点及分润术语）、架构、10 份 ADR（`001`~`010`，含 `008` IAM 认证授权与 Fail-Closed 租户上下文、`009` 分销商认证/层级治理/归因快照与自动晋升设计、`010` 订单生命周期/归因快照/逆向分摊/自包含 Outbox 设计）、核心业务流程、安全与可靠性文档已全部对齐无冲突；`dms-order` 验收计划已归档至 `docs/exec-plans/completed/2026-12-28-dms-order-acceptance.md` |
+| 文档完整性 | Passing | 术语表（含 IAM 平台超管/租户运营账号/权限点及分润/结算术语）、架构、11 份 ADR（`001`~`011`，含 `008` IAM 认证授权与 Fail-Closed 租户上下文、`009` 分销商认证/层级治理/归因快照与自动晋升设计、`010` 订单生命周期/归因快照/逆向分摊/自包含 Outbox 设计、`011` 结算账户四桶账本/提现审批/两阶段非事务打款/超时查单与人工核销设计）、核心业务流程、安全与可靠性文档已全部对齐无冲突；`dms-order` 与 `dms-settlement` 实现计划均已归档至 `docs/exec-plans/completed/` |
 
 ## 验证记录
+
+```text
+Date: 2026-12-28
+Commit: working tree (dms-settlement D1 修复 + Codex R1 独立定向复测 PASS)
+Checks:
+- D1 源码与回归测试复审（PASS）
+  -> PayoutExecutionService.java 全文 0 处 ex.getMessage()/getLocalizedMessage() 写入 WARN 日志、入库 failMessage 或响应体；原 192–193 行仅记录 errorType=ex.getClass().getSimpleName()，原 272、307 行改为固定安全文案「打款通道调用异常」/「打款查单调用异常」
+  -> PayoutExecutionServiceTest 13 项（新增 PII 防泄露回归覆盖 submitPayout、queryPayout、reconcileSingleCandidate 三条异常路径，含日志与落库 failMessage 零明文卡号/openId/姓名断言）
+- 独立复跑验证命令（JDK 21，0 代码修改）
+  -> JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" mvn -pl dms-settlement test：107/107 PASS（0 failures/errors/skipped）
+  -> JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" mvn -pl dms-app -Dtest=SourceArchitectureGuardTest,SchemaGateTest,PayoutChannelConfigTest,PayoutQuerySchedulerTest test：25/25 PASS（PayoutChannelConfigTest 6 + PayoutQuerySchedulerTest 5 + SourceArchitectureGuardTest 4 + SchemaGateTest 10）
+  -> 加载主仓库 /Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/.env 复跑 make verify-integration：25/25 PASS（Order 5 + Distributor 7 + Iam 2 + MysqlRuntime 3 + SettlementLedger 4 + SettlementPayout 4）
+  -> 全量 mvn test：824/824 PASS（dms-common 38 + dms-tenant-iam 146 + dms-distributor 109 + dms-order 110 + dms-commission 98 + dms-settlement 107 + dms-app 216，0 failures/errors/skipped）
+- 独立 HTTP 黑盒累计：376/376 PASS（A4 66 + A5 79 + A6 67 + A7 104 + A8 60）
+Result: 全部通过（PASS，0 遗留缺陷，判定 Passing）
+Scope:
+- dms-settlement 模块（D1 修复后的 PayoutExecutionService、PayoutExecutionServiceTest、dms-app 门禁、真实 MySQL/Redis 集成测试与全量后端测试）
+Unverified / failing:
+- 无遗留 dms-settlement 缺陷；dms-integration（含 /api/open/** 验签与受控 CSV 导出）、生产备份恢复演练与真实浏览器 E2E 验收仍为 Not measured
+```
+
+```text
+Date: 2026-12-28
+Commit: working tree (dms-settlement A1–A10 独立集成验收)
+Checks:
+- A1 环境/Schema/JAR 与健康冒烟（PASS）
+  -> MySQL 8.0.46 healthy + Redis 7.4.12 PONG；26 张 InnoDB 表 0 漂移；65.6M 可执行 JAR
+  -> 本地测试库修复 V1 checksum=175290441 后 :18300 /actuator/health 返回 UP 并释端口
+- A2 真实 MySQL/Redis 集成基线（PASS）
+  -> make verify-integration：25/25 PASS（0 flakes）；dms-settlement 单测 105/105 PASS
+- A3 源码静态合规与 011 契约审计（FAIL，7/8 PASS，4 门禁测试 25/25 PASS）
+  -> 捕获 D1：PayoutExecutionService.java:192-193,272,307 将三方通道异常原始 ex.getMessage() 直接写入 WARN 日志与 failMessage（落库并返回响应），未做 PII 脱敏/清洗，存在明文卡号/账号/姓名/openId 透传泄露风险
+- A4 租户端账户/流水/止付/人工核销/清退守卫 HTTP + DB 黑盒（PASS，66/66，端口 18311）
+  -> 0 缺陷，进程已停、MySQL/Redis 零残留
+- A5 提现审批/打款三态重试（attempt_no=2）/驳回/终止状态机 HTTP + DB 黑盒（PASS，79/79，端口 18312）
+  -> 0 缺陷，进程已停、MySQL/Redis 零残留
+- A6 分销商端/自动免审/单笔在途/默认 Fail-Closed HTTP + DB 黑盒（PASS，67/67，端口 18313）
+  -> 0 缺陷，进程已停、MySQL/Redis 零残留
+- A7 三渠道 PII 加密/脱敏/PII_DECRYPT 权限与日志审计 HTTP + DB 黑盒（PASS，104/104，端口 18314）
+  -> 0 缺陷；日志 5 条 AUDIT payee_plaintext_viewed，0 明文/Token 泄露；进程已停、零残留
+- A8 跨租户隔离/伪造 X-Tenant-Id/跨通道/RBAC 矩阵/停用冻结/参数边界 HTTP 黑盒（PASS，60/60，端口 18315）
+  -> 0 缺陷，进程已停、MySQL/Redis 零残留
+- A9 资金边界与并发/调度对抗复验（PASS，4/4 维度）
+  -> 26 单测 + 5 调度单测 + 8 集成测试全绿，0 阻断缺陷
+- A10 汇总判定与清理（PASS）
+  -> /tmp/dms-settlement-acceptance.jar 已删除；端口 18300/18311/18312/18313/18314/18315 lsof 均无残留监听
+- 独立 HTTP 黑盒累计：376/376 PASS（A4 66 + A5 79 + A6 67 + A7 104 + A8 60），0 FAIL
+Result: Failing（D1 修复后由 R1 定向复测升级为 Passing，见上方 R1 记录）
+Scope:
+- dms-settlement 模块（账户/四桶账本/提现审批/两阶段打款/查询 Facade、dms-app 双端结算 Controller、默认打款通道配置、PayoutQueryScheduler、清退守卫）独立集成验收 A1–A10
+Unverified / failing:
+- D1（高危，PII 泄露）：PayoutExecutionService.java:192-193,272,307 将三方通道异常原始 ex.getMessage() 直接写入 WARN 日志与 failMessage，未做 PII 脱敏/清洗
+- dms-integration（含 /api/open/** 验签与受控 CSV 导出）、生产备份恢复演练与真实浏览器 E2E 验收仍为 Not measured
+```
+
+```text
+Date: 2026-12-28
+Commit: working tree (dms-settlement 模块实现 + 真实 MySQL/Redis 集成测试；后续 D1 修复增补 2 项 PII 回归后最终为 dms-settlement 107 项单测 / 全量 824 项测试，见上方 R1 记录)
+Checks:
+- make verify (JDK 21, exit code 0)
+  -> JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" make verify
+  -> generate-db-schema: 26 tables (sha256=cada59d940687334345aee3358bb92348ed8c0aff7f3e96ec12d482d1a32b422), 0 drift
+  -> verify-backend: dms-common 38 + dms-tenant-iam 146 + dms-distributor 109 + dms-order 110 + dms-commission 98 + dms-settlement 105 + dms-app 216 = 822 tests, 0 failures/errors/skipped
+     dms-settlement 分布：SettlementLedgerServiceTest 15、WithdrawalRequestServiceTest 24、PayoutExecutionServiceTest 11、TenantSettlementQueryServiceTest 11、DistributorSettlementQueryServiceTest 9、SettlementAccountServiceTest 11、WithdrawalFeeCalculatorTest 9、PayeeInfoCodecTest 6、ManualClearanceServiceTest 5、SettlementAccountFacadeImplTest 4（合计 105）
+     dms-app 含：TenantSettlementControllerTest 16、DistributorSettlementControllerTest 8、PayoutQuerySchedulerTest 5、PayoutChannelConfigTest 6、DistributorWiringConfigTest 8、SourceArchitectureGuardTest 4、SchemaGateTest 10、DistributorSecurityRegressionTest 7、IamSecurityRegressionTest 6、OrderMysqlRedisIntegrationTest 默认排除
+     BUILD SUCCESS (9 reactor modules incl. parent)
+  -> verify-frontend: frontend-admin (vue-tsc + vite build, 3266 modules, built in 2.17s) 与 frontend-mobile (type-check + build:h5 + build:mp-weixin) 全部通过
+- make verify-integration (JDK 21 + 本地真实 MySQL 8.0.46 + Redis 7, exit code 0)
+  -> set -a && . /Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/.env && set +a && JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" make verify-integration
+  -> 25/25 passed: OrderMysqlRedisIntegrationTest 5/5 + IamMysqlRedisIntegrationTest 2/2 + DistributorMysqlRedisIntegrationTest 7/7 + MysqlRuntimeIntegrationTest 3/3 + SettlementPayoutMysqlRedisIntegrationTest 4/4 + SettlementLedgerMysqlRedisIntegrationTest 4/4
+  -> dms-settlement 相关集成测试 8/8：四桶账本/逆向冲正/人工核销/账户止付与提现审批/两阶段非事务打款编排/超时与滞留 INIT 查单收敛/收款 PII 落库与脱敏
+  -> BUILD SUCCESS
+Result: 全部通过（make verify PASS + make verify-integration PASS；独立 HTTP 黑盒验收随后由 A1–A10/R1 完成并判定 Passing，见上方记录）
+Scope:
+- dms-settlement 模块（账户/四桶账本/逆向冲正/人工核销/提现/打款编排/查询 Facade，105 项单测）、dms-common 结算错误码 42210–42216、dms-app 双端结算 Controller、默认 PayoutChannelPort 装配、PayoutQueryScheduler（ShedLock）与 2 套真实 MySQL/Redis 集成测试
+Unverified / failing:
+- 本记录时点 dms-settlement 独立 HTTP 黑盒端到端验收尚未执行，随后已由 A1–A10/R1 验收覆盖（376/376 PASS，判定 Passing）；dms-integration（含 /api/open/** 验签与受控 CSV 导出）、生产备份恢复演练与真实浏览器 E2E 验收为 Not measured
+```
 
 ```text
 Date: 2026-12-28
@@ -99,7 +177,7 @@ Checks:
   -> 17/17 passed: OrderMysqlRedisIntegrationTest 5/5 + DistributorMysqlRedisIntegrationTest 7/7 + IamMysqlRedisIntegrationTest 2/2 + MysqlRuntimeIntegrationTest 3/3
   -> OrderMysqlRedisIntegrationTest 真实 MySQL 验证：正向落单 + 归因快照 + cmn_outbox_event 持久化、履约节点推进/T+N 结算与挂起、逆向三态与尾差分摊、ShedLock 定时扫描、双端跨租户只读隔离
   -> BUILD SUCCESS
-Result: 全部通过（make verify PASS + make verify-integration PASS）
+Result: 全部通过（make verify PASS + make verify-integration PASS；独立 HTTP 黑盒验收随后由 A1–A10/R1 完成并判定 Passing，见上方记录）
 Scope:
 - dms-order 模块（领域实体/Mapper/正逆向服务/查询 Facade + 107 项单测）、dms-app MyBatisOutboxEventPublisher（4 项单测 + 集成落库验证，TD-001 Resolved）、租户/分销商只读订单 Controller、OrderSettlementScheduler（ShedLock）、OrderMysqlRedisIntegrationTest 5 项
 Unverified / failing:

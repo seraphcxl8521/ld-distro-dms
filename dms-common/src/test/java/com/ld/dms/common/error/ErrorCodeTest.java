@@ -50,6 +50,13 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.ORDER_STATE_INVALID, 42207),
                 Map.entry(ErrorCode.REVERSE_AMOUNT_EXCEEDED, 42208),
                 Map.entry(ErrorCode.REVERSE_QUANTITY_EXCEEDED, 42209),
+                Map.entry(ErrorCode.SETTLEMENT_ACCOUNT_FROZEN, 42210),
+                Map.entry(ErrorCode.SETTLEMENT_HAS_ARREARS, 42211),
+                Map.entry(ErrorCode.SETTLEMENT_INSUFFICIENT_BALANCE, 42212),
+                Map.entry(ErrorCode.WITHDRAWAL_IN_PROGRESS_EXISTS, 42213),
+                Map.entry(ErrorCode.WITHDRAWAL_AMOUNT_INVALID, 42214),
+                Map.entry(ErrorCode.WITHDRAWAL_STATE_INVALID, 42215),
+                Map.entry(ErrorCode.SETTLEMENT_PENDING_WITHDRAW_BLOCKED, 42216),
                 Map.entry(ErrorCode.TOO_MANY_REQUESTS, 42900),
                 Map.entry(ErrorCode.INTERNAL_ERROR, 50000));
         assertThat(Arrays.stream(ErrorCode.values())
