@@ -43,8 +43,8 @@
 ### 阶段 2：三大业务域并行
 
 - [x] **T4a**（`claude`，难度 3，~6 分钟，子工作树 `lane-order`）：`dms-integration` & `dms-order` 开放回调可选时间扩展与 `paid_at`/`shipped_at`/`closed_at`/`applied_at` 落库 + 单测（117+74+338 通过，commit `41d1a80`）
-- [ ] **T4b**（`claude`，难度 3，~6 分钟，复用 `lane-order`）：`dms-order` 订单/逆向单 `timeField`/`sortBy`/`sortDir` 查询增强 + 租户/分销商订单行独立分页查询 + 单测
-- [ ] **T4c**（`pi`，难度 2，~5 分钟，复用 `lane-order`）：订单/订单行/逆向单流式 CSV 导出（租户 3 + 分销商 2）与 Controller 单测
+- [x] **T4b**（`claude`，难度 3，~6 分钟，复用 `lane-order`）：`dms-order` 订单/逆向单 `timeField`/`sortBy`/`sortDir` 查询增强 + 租户/分销商订单行独立分页查询 + 单测（105+36 通过，commit `b4e5b47`）
+- [x] **T4c**（`pi`，难度 2，~5 分钟，复用 `lane-order`）：订单/订单行/逆向单流式 CSV 导出（租户 3 + 分销商 2）与 Controller 单测（176 项通过，commit `6181616`，泳道 A 已合入主分支）
 - [x] **T5a**（`claude`，难度 3，~6 分钟，子工作树 `lane-commission`）：`dms-commission` 落库 `reversed_at` + 查询参数统一（`timeField`/`from`/`to`/`sortBy`/`sortDir`）+ 单测（197+338 通过，commit `04a229f`）
 - [x] **T5b**（`pi`，难度 2，~5 分钟，复用 `lane-commission`）：正向分润与冲正流水双端流式 CSV 导出（租户 2 + 分销商 2）与 Controller 单测（40 项通过，commit `2be0f27`，泳道 B 已合入主分支）
 - [x] **T6a**（`pi`，难度 2，~5 分钟，子工作树 `lane-settlement`）：`dms-settlement` 提现 `paid_at`/`terminated_at` 与打款 `failed_at` 落库 + 单测（107/107 通过，commit `a4d87ae`）
