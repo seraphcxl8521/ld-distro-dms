@@ -53,7 +53,8 @@
 
 ### 阶段 3：联调回归与收口
 
-- [ ] **T7**（`claude`，难度 3，~7 分钟，主工作树）：真实 MySQL + Redis 端到端集成测试（8 类单据时间链路、权限矩阵、超限 `422`、限流 `429` + `Retry-After`、RFC-4180 防公式注入、脱敏与隔离）
+- [x] **T7a**（`pi`，难度 2，~4 分钟，主工作树；原 T7 超时熔断拆细，交接见 `handoff-t7.md`）：落地分销商 `ACTIVE` 状态准入拦截与单测，并确保本地 MySQL/Redis 已按最新 Schema 就绪（35+7 通过，commit `67d4485`）
+- [ ] **T7b**（`claude`，难度 3，~6 分钟，主工作树；原 T7 拆细）：编写并运行 `DocumentQueryExportMysqlRedisIntegrationTest` 真实 MySQL + Redis 端到端集成测试
 - [ ] **T8**（`pi`，难度 2，~5 分钟，主工作树）：运行 `make verify-backend` 与 `make verify-integration`，更新 `QUALITY_SCORE.md` / `AGENTS.md`，归档计划并更新 Draft PR
 
 ## 验证
