@@ -75,6 +75,7 @@ public class OrderFulfillmentService {
         OrderStatus status = order.getOrderStatus();
         if (status == OrderStatus.PAID) {
             order.setOrderStatus(OrderStatus.SHIPPED);
+            order.setShippedAt(command.shippedAt() == null ? LocalDateTime.now(clock) : command.shippedAt());
             distributionOrderMapper.updateById(order);
             return result(order, false);
         }
@@ -87,11 +88,12 @@ public class OrderFulfillmentService {
         DistributionOrderEntity order = lockByExternalOrderNo(command.channelCode(), command.externalOrderNo());
         OrderStatus status = order.getOrderStatus();
         if (status == OrderStatus.PAID || status == OrderStatus.SHIPPED) {
-            LocalDateTime now = LocalDateTime.now(clock);
+            LocalDateTime receivedAt = command.receivedAt() == null
+                    ? LocalDateTime.now(clock) : command.receivedAt();
             int windowDays = tenantQueryFacade.settlementWindowDays(TenantContext.requireTenantId());
             order.setOrderStatus(OrderStatus.RECEIVED);
-            order.setReceivedAt(now);
-            order.setExpectedSettleAt(now.plusDays(windowDays));
+            order.setReceivedAt(receivedAt);
+            order.setExpectedSettleAt(receivedAt.plusDays(windowDays));
             distributionOrderMapper.updateById(order);
             return result(order, false);
         }
@@ -107,12 +109,13 @@ public class OrderFulfillmentService {
             return result(order, true);
         }
         LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime receivedAt = command.receivedAt() == null ? now : command.receivedAt();
         if (hasProcessingReverse(order.getId())) {
             if (status == OrderStatus.PAID || status == OrderStatus.SHIPPED) {
                 order.setOrderStatus(OrderStatus.RECEIVED);
             }
             if (order.getReceivedAt() == null) {
-                order.setReceivedAt(now);
+                order.setReceivedAt(receivedAt);
             }
             order.setExpectedSettleAt(now);
             order.setSettlementHold(true);
@@ -120,7 +123,7 @@ public class OrderFulfillmentService {
             return result(order, false);
         }
         if (order.getReceivedAt() == null) {
-            order.setReceivedAt(now);
+            order.setReceivedAt(receivedAt);
         }
         if (order.getExpectedSettleAt() == null) {
             order.setExpectedSettleAt(now);

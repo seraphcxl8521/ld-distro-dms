@@ -4,6 +4,7 @@ import com.ld.dms.order.domain.OrderStatus;
 import com.ld.dms.order.domain.ReverseOrderStatus;
 import com.ld.dms.order.domain.ReverseType;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -26,7 +27,8 @@ public interface OrderCommandFacade {
     ReverseOrderCommandResult closeReverseOrder(CloseReverseOrderCommand command);
 
     /**
-     * 正向支付落单命令：isSelfPurchase 为空时按 false 处理；commissionableAmount 为空时默认等于 paidAmount。
+     * 正向支付落单命令：isSelfPurchase 为空时按 false 处理；commissionableAmount 为空时默认等于 paidAmount；
+     * paidAt 为空时回退服务端当前时间。
      */
     record CreatePaidOrderCommand(String channelCode,
                                   String externalOrderNo,
@@ -35,7 +37,20 @@ public interface OrderCommandFacade {
                                   Boolean isSelfPurchase,
                                   long totalPaidAmount,
                                   long freightAmount,
-                                  List<ItemInput> items) {
+                                  List<ItemInput> items,
+                                  LocalDateTime paidAt) {
+
+        public CreatePaidOrderCommand(String channelCode,
+                                      String externalOrderNo,
+                                      long directDistributorId,
+                                      String buyerExternalId,
+                                      Boolean isSelfPurchase,
+                                      long totalPaidAmount,
+                                      long freightAmount,
+                                      List<ItemInput> items) {
+            this(channelCode, externalOrderNo, directDistributorId, buyerExternalId, isSelfPurchase,
+                    totalPaidAmount, freightAmount, items, null);
+        }
     }
 
     record ItemInput(String externalItemId,
@@ -47,13 +62,25 @@ public interface OrderCommandFacade {
                      Long commissionableAmount) {
     }
 
-    record MarkOrderShippedCommand(String channelCode, String externalOrderNo) {
+    record MarkOrderShippedCommand(String channelCode, String externalOrderNo, LocalDateTime shippedAt) {
+
+        public MarkOrderShippedCommand(String channelCode, String externalOrderNo) {
+            this(channelCode, externalOrderNo, null);
+        }
     }
 
-    record MarkOrderReceivedCommand(String channelCode, String externalOrderNo) {
+    record MarkOrderReceivedCommand(String channelCode, String externalOrderNo, LocalDateTime receivedAt) {
+
+        public MarkOrderReceivedCommand(String channelCode, String externalOrderNo) {
+            this(channelCode, externalOrderNo, null);
+        }
     }
 
-    record MarkOrderCompletedCommand(String channelCode, String externalOrderNo) {
+    record MarkOrderCompletedCommand(String channelCode, String externalOrderNo, LocalDateTime receivedAt) {
+
+        public MarkOrderCompletedCommand(String channelCode, String externalOrderNo) {
+            this(channelCode, externalOrderNo, null);
+        }
     }
 
     /**
@@ -70,7 +97,17 @@ public interface OrderCommandFacade {
                                     String externalReverseNo,
                                     ReverseType reverseType,
                                     long refundAmount,
-                                    List<ReverseItemInput> items) {
+                                    List<ReverseItemInput> items,
+                                    LocalDateTime appliedAt) {
+
+        public ApplyReverseOrderCommand(String channelCode,
+                                        String externalOrderNo,
+                                        String externalReverseNo,
+                                        ReverseType reverseType,
+                                        long refundAmount,
+                                        List<ReverseItemInput> items) {
+            this(channelCode, externalOrderNo, externalReverseNo, reverseType, refundAmount, items, null);
+        }
     }
 
     record RefundReverseOrderCommand(String channelCode,
@@ -78,12 +115,29 @@ public interface OrderCommandFacade {
                                      String externalReverseNo,
                                      ReverseType reverseType,
                                      long refundAmount,
-                                     List<ReverseItemInput> items) {
+                                     List<ReverseItemInput> items,
+                                     LocalDateTime refundedAt) {
+
+        public RefundReverseOrderCommand(String channelCode,
+                                         String externalOrderNo,
+                                         String externalReverseNo,
+                                         ReverseType reverseType,
+                                         long refundAmount,
+                                         List<ReverseItemInput> items) {
+            this(channelCode, externalOrderNo, externalReverseNo, reverseType, refundAmount, items, null);
+        }
     }
 
     record CloseReverseOrderCommand(String channelCode,
                                     String externalOrderNo,
-                                    String externalReverseNo) {
+                                    String externalReverseNo,
+                                    LocalDateTime closedAt) {
+
+        public CloseReverseOrderCommand(String channelCode,
+                                        String externalOrderNo,
+                                        String externalReverseNo) {
+            this(channelCode, externalOrderNo, externalReverseNo, null);
+        }
     }
 
     record OrderCommandResult(long orderId,

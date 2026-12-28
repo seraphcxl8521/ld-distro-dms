@@ -18,6 +18,8 @@ import com.ld.dms.order.domain.ReverseType;
 import com.ld.dms.order.infrastructure.mapper.AttributionSnapshotMapper;
 import com.ld.dms.order.infrastructure.mapper.DistributionOrderMapper;
 import com.ld.dms.order.infrastructure.mapper.OrderItemMapper;
+import com.ld.dms.order.infrastructure.mapper.OrderItemRowEntity;
+import com.ld.dms.order.infrastructure.mapper.OrderItemRowQuery;
 import com.ld.dms.order.infrastructure.mapper.ReverseOrderMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -132,6 +134,12 @@ class OrderQueryServiceTest {
         assertThat(view.buyerExternalId()).isEqualTo("BUYER-1001");
         assertThat(view.orderStatus()).isEqualTo(OrderStatus.PAID);
         assertThat(view.settlementHold()).isFalse();
+        assertThat(view.paidAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.shippedAt()).isEqualTo(NOW.minusHours(12));
+        assertThat(view.receivedAt()).isEqualTo(NOW.minusHours(6));
+        assertThat(view.expectedSettleAt()).isEqualTo(NOW.plusDays(7));
+        assertThat(view.settledAt()).isEqualTo(NOW.minusHours(1));
+        assertThat(view.closedAt()).isEqualTo(NOW);
 
         ArgumentCaptor<Page<DistributionOrderEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
         ArgumentCaptor<Wrapper<DistributionOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
@@ -242,6 +250,9 @@ class OrderQueryServiceTest {
         assertThat(view.reverseType()).isEqualTo(ReverseType.RETURN_REFUND);
         assertThat(view.status()).isEqualTo(ReverseOrderStatus.PROCESSING);
         assertThat(view.hasItemDetail()).isTrue();
+        assertThat(view.appliedAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.refundedAt()).isEqualTo(NOW);
+        assertThat(view.closedAt()).isEqualTo(NOW.plusHours(1));
 
         ArgumentCaptor<Page<ReverseOrderEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
         ArgumentCaptor<Wrapper<ReverseOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
@@ -289,6 +300,9 @@ class OrderQueryServiceTest {
         DistributorOrderSummaryView view = page.items().get(0);
         assertThat(view.orderId()).isEqualTo(ORDER_ID);
         assertThat(view.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
+        assertThat(view.paidAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.shippedAt()).isEqualTo(NOW.minusHours(12));
+        assertThat(view.closedAt()).isEqualTo(NOW);
         assertThat(componentNames(DistributorOrderSummaryView.class))
                 .doesNotContain("buyerExternalId", "attributionChain", "attributionSnapshot");
 
@@ -387,6 +401,311 @@ class OrderQueryServiceTest {
         verify(distributionOrderMapper, times(1)).selectCount(any(Wrapper.class));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void listOrdersSupportsTimeFieldSortByAndSortDirWhitelist() {
+        when(distributionOrderMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<DistributionOrderEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of());
+            pageArg.setTotal(0L);
+            return pageArg;
+        });
+
+        tenantOrderQueryService.listOrders(new TenantOrderListQuery(null, null, null, null, null,
+                FROM, TO, "paidAt", "totalPaidAmount", "ASC", 1, 20));
+
+        ArgumentCaptor<Wrapper<DistributionOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(distributionOrderMapper).selectPage(any(Page.class), wrapperCaptor.capture());
+        QueryWrapper<DistributionOrderEntity> wrapper =
+                (QueryWrapper<DistributionOrderEntity>) wrapperCaptor.getValue();
+        assertThat(wrapper.getSqlSegment())
+                .contains("paid_at >= #{").contains("paid_at < #{")
+                .contains("ORDER BY total_paid_amount ASC,id ASC");
+    }
+
+    @Test
+    void listOrdersRejectsUnknownTimeFieldSortByAndSortDir() {
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrders(new TenantOrderListQuery(
+                null, null, null, null, null, null, null, "updatedAt", null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrders(new TenantOrderListQuery(
+                null, null, null, null, null, null, null, null, "created_at", null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrders(new TenantOrderListQuery(
+                null, null, null, null, null, null, null, null, null, "UP", 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        verifyNoInteractions(distributionOrderMapper);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listReverseOrdersSupportsTimeFieldSortByAndRejectsInvalid() {
+        when(reverseOrderMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<ReverseOrderEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of());
+            pageArg.setTotal(0L);
+            return pageArg;
+        });
+
+        tenantOrderQueryService.listReverseOrders(new TenantReverseOrderListQuery(null, null, null,
+                null, null, FROM, TO, "appliedAt", "refundAmount", "asc", 1, 20));
+
+        ArgumentCaptor<Wrapper<ReverseOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(reverseOrderMapper).selectPage(any(Page.class), wrapperCaptor.capture());
+        QueryWrapper<ReverseOrderEntity> wrapper = (QueryWrapper<ReverseOrderEntity>) wrapperCaptor.getValue();
+        assertThat(wrapper.getSqlSegment())
+                .contains("applied_at >= #{").contains("applied_at < #{")
+                .contains("ORDER BY refund_amount ASC,id ASC");
+
+        assertThatThrownBy(() -> tenantOrderQueryService.listReverseOrders(new TenantReverseOrderListQuery(
+                null, null, null, null, null, null, null, "paidAt", null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> tenantOrderQueryService.listReverseOrders(new TenantReverseOrderListQuery(
+                null, null, null, null, null, null, null, null, "totalPaidAmount", null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listMyOrdersSupportsTimeFieldSortByAndRejectsInvalid() {
+        when(distributionOrderMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<DistributionOrderEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of());
+            pageArg.setTotal(0L);
+            return pageArg;
+        });
+
+        distributorOrderQueryService.listMyOrders(MY_DISTRIBUTOR_ID, new DistributorOrderListQuery(
+                null, FROM, TO, "settledAt", "commissionableAmount", "ASC", 1, 20));
+
+        ArgumentCaptor<Wrapper<DistributionOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(distributionOrderMapper).selectPage(any(Page.class), wrapperCaptor.capture());
+        QueryWrapper<DistributionOrderEntity> wrapper =
+                (QueryWrapper<DistributionOrderEntity>) wrapperCaptor.getValue();
+        assertThat(wrapper.getSqlSegment())
+                .contains("settled_at >= #{").contains("settled_at < #{")
+                .contains("ORDER BY commissionable_amount ASC,id ASC");
+
+        assertThatThrownBy(() -> distributorOrderQueryService.listMyOrders(MY_DISTRIBUTOR_ID,
+                new DistributorOrderListQuery(null, null, null, "closedAt", "bogus", null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void countAndBatchQueriesReuseOrderFiltersAndValidateBatchSize() {
+        when(distributionOrderMapper.selectCount(any(Wrapper.class))).thenReturn(3L);
+        when(reverseOrderMapper.selectCount(any(Wrapper.class))).thenReturn(2L);
+        when(distributionOrderMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<DistributionOrderEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of(order(ORDER_ID, MY_DISTRIBUTOR_ID, OrderStatus.PAID)));
+            return pageArg;
+        });
+        when(reverseOrderMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<ReverseOrderEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of(reverse(REVERSE_ID, ORDER_ID, ReverseOrderStatus.REFUNDED)));
+            return pageArg;
+        });
+
+        TenantOrderListQuery orderQuery = new TenantOrderListQuery("ORD", null, MY_DISTRIBUTOR_ID,
+                OrderStatus.PAID, false, FROM, TO, "shippedAt", "paidAt", "ASC", 1, 20);
+        assertThat(tenantOrderQueryService.countOrders(orderQuery)).isEqualTo(3L);
+        assertThat(tenantOrderQueryService.listOrdersBatch(orderQuery, 2, 1000))
+                .extracting(OrderSummaryView::orderId).containsExactly(ORDER_ID);
+
+        TenantReverseOrderListQuery reverseQuery = new TenantReverseOrderListQuery(null, null, null,
+                ReverseOrderStatus.REFUNDED, null, FROM, TO, "refundedAt", "closedAt", "DESC", 1, 20);
+        assertThat(tenantOrderQueryService.countReverseOrders(reverseQuery)).isEqualTo(2L);
+        assertThat(tenantOrderQueryService.listReverseOrdersBatch(reverseQuery, 1, 500))
+                .extracting(ReverseOrderSummaryView::reverseOrderId).containsExactly(REVERSE_ID);
+
+        ArgumentCaptor<Page<DistributionOrderEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
+        ArgumentCaptor<Wrapper<DistributionOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(distributionOrderMapper).selectPage(pageCaptor.capture(), wrapperCaptor.capture());
+        assertThat(pageCaptor.getValue().getCurrent()).isEqualTo(2);
+        assertThat(pageCaptor.getValue().getSize()).isEqualTo(1000);
+        QueryWrapper<DistributionOrderEntity> batchWrapper =
+                (QueryWrapper<DistributionOrderEntity>) wrapperCaptor.getValue();
+        assertThat(batchWrapper.getSqlSegment())
+                .contains("shipped_at >= #{").contains("shipped_at < #{")
+                .contains("ORDER BY paid_at ASC,id ASC");
+        assertThat(batchWrapper.getParamNameValuePairs().values())
+                .contains(TENANT_ID, "%ORD%", MY_DISTRIBUTOR_ID, OrderStatus.PAID, false, FROM, TO);
+
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrdersBatch(orderQuery, 1, 1001))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> tenantOrderQueryService.listReverseOrdersBatch(reverseQuery, 0, 100))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    void listOrderItemsAppliesFiltersAndMapsRowView() {
+        when(orderItemMapper.selectItemRows(any(Page.class), any(OrderItemRowQuery.class)))
+                .thenAnswer(invocation -> {
+                    Page<OrderItemRowEntity> pageArg = invocation.getArgument(0);
+                    pageArg.setTotal(1L);
+                    return List.of(itemRowEntity(3001L, ORDER_ID));
+                });
+        when(orderItemMapper.selectItemCount(any(OrderItemRowQuery.class))).thenReturn(1L);
+
+        TenantOrderItemListQuery query = new TenantOrderItemListQuery("ORD", "EXT", MY_DISTRIBUTOR_ID,
+                OrderStatus.PAID, false, "SKU-3001", "CAT-1", FROM, TO,
+                "paidAt", "paidAmount", "ASC", 2, 10);
+        PageResult<OrderItemRowView> page = tenantOrderQueryService.listOrderItems(query);
+
+        assertThat(page.total()).isEqualTo(1L);
+        assertThat(page.pageNo()).isEqualTo(2);
+        OrderItemRowView view = page.items().get(0);
+        assertThat(view.itemId()).isEqualTo(3001L);
+        assertThat(view.orderId()).isEqualTo(ORDER_ID);
+        assertThat(view.externalItemId()).isEqualTo("EXT-ITEM-3001");
+        assertThat(view.externalSkuId()).isEqualTo("SKU-3001");
+        assertThat(view.externalCategoryId()).isEqualTo("CAT-1");
+        assertThat(view.skuName()).isEqualTo("SKU-A");
+        assertThat(view.quantity()).isEqualTo(2);
+        assertThat(view.paidAmount()).isEqualTo(5000L);
+        assertThat(view.commissionableAmount()).isEqualTo(4000L);
+        assertThat(view.refundedQuantity()).isZero();
+        assertThat(view.refundedAmount()).isZero();
+        assertThat(view.orderNo()).isEqualTo("ORD-" + ORDER_ID);
+        assertThat(view.externalOrderNo()).isEqualTo("EXT-" + ORDER_ID);
+        assertThat(view.channelCode()).isEqualTo("MALL");
+        assertThat(view.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
+        assertThat(view.orderStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(view.paidAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.shippedAt()).isEqualTo(NOW.minusHours(12));
+        assertThat(view.receivedAt()).isEqualTo(NOW.minusHours(6));
+        assertThat(view.settledAt()).isEqualTo(NOW.minusHours(1));
+        assertThat(view.closedAt()).isEqualTo(NOW);
+        assertThat(view.orderCreatedAt()).isEqualTo(NOW);
+
+        ArgumentCaptor<OrderItemRowQuery> rowQueryCaptor = ArgumentCaptor.forClass(OrderItemRowQuery.class);
+        verify(orderItemMapper).selectItemRows(any(Page.class), rowQueryCaptor.capture());
+        OrderItemRowQuery rowQuery = rowQueryCaptor.getValue();
+        assertThat(rowQuery.tenantId()).isEqualTo(TENANT_ID);
+        assertThat(rowQuery.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
+        assertThat(rowQuery.orderNo()).isEqualTo("ORD");
+        assertThat(rowQuery.externalOrderNo()).isEqualTo("EXT");
+        assertThat(rowQuery.orderStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(rowQuery.settlementHold()).isFalse();
+        assertThat(rowQuery.externalSkuId()).isEqualTo("SKU-3001");
+        assertThat(rowQuery.externalCategoryId()).isEqualTo("CAT-1");
+        assertThat(rowQuery.timeField()).isEqualTo("paidAt");
+        assertThat(rowQuery.from()).isEqualTo(FROM);
+        assertThat(rowQuery.to()).isEqualTo(TO);
+        assertThat(rowQuery.sortBy()).isEqualTo("paidAmount");
+        assertThat(rowQuery.asc()).isTrue();
+
+        assertThat(tenantOrderQueryService.countOrderItems(query)).isEqualTo(1L);
+        assertThat(tenantOrderQueryService.listOrderItemsBatch(query, 1, 1000)).hasSize(1);
+    }
+
+    @Test
+    void listOrderItemsRejectsInvalidTimeFieldSortByAndBatchSize() {
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrderItems(new TenantOrderItemListQuery(
+                null, null, null, null, null, null, null, null, null, "updatedAt", null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrderItems(new TenantOrderItemListQuery(
+                null, null, null, null, null, null, null, null, null, null, "totalPaidAmount", null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> tenantOrderQueryService.listOrderItemsBatch(
+                new TenantOrderItemListQuery(null, null, null, null, null, null, null,
+                        null, null, null, null, null, 1, 20), 1, 1001))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        verifyNoInteractions(orderItemMapper);
+    }
+
+    @Test
+    void listMyOrderItemsBindsDistributorAndSupportsCountAndBatch() {
+        when(orderItemMapper.selectItemRows(any(Page.class), any(OrderItemRowQuery.class)))
+                .thenAnswer(invocation -> {
+                    Page<OrderItemRowEntity> pageArg = invocation.getArgument(0);
+                    pageArg.setTotal(1L);
+                    return List.of(itemRowEntity(3001L, ORDER_ID));
+                });
+        when(orderItemMapper.selectItemCount(any(OrderItemRowQuery.class))).thenReturn(1L);
+
+        DistributorOrderItemListQuery query = new DistributorOrderItemListQuery(OrderStatus.SETTLED,
+                "SKU-3001", null, FROM, TO, "settledAt", "commissionableAmount", "DESC", 1, 20);
+        PageResult<OrderItemRowView> page = distributorOrderQueryService.listMyOrderItems(MY_DISTRIBUTOR_ID, query);
+        assertThat(page.items()).hasSize(1);
+        assertThat(page.items().get(0).distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
+        assertThat(distributorOrderQueryService.countMyOrderItems(MY_DISTRIBUTOR_ID, query)).isEqualTo(1L);
+        assertThat(distributorOrderQueryService.listMyOrderItemsBatch(MY_DISTRIBUTOR_ID, query, 1, 1000))
+                .hasSize(1);
+
+        ArgumentCaptor<OrderItemRowQuery> rowQueryCaptor = ArgumentCaptor.forClass(OrderItemRowQuery.class);
+        verify(orderItemMapper, times(2)).selectItemRows(any(Page.class), rowQueryCaptor.capture());
+        OrderItemRowQuery rowQuery = rowQueryCaptor.getAllValues().get(0);
+        assertThat(rowQuery.tenantId()).isEqualTo(TENANT_ID);
+        assertThat(rowQuery.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
+        assertThat(rowQuery.orderNo()).isNull();
+        assertThat(rowQuery.externalOrderNo()).isNull();
+        assertThat(rowQuery.orderStatus()).isEqualTo(OrderStatus.SETTLED);
+        assertThat(rowQuery.settlementHold()).isNull();
+        assertThat(rowQuery.externalSkuId()).isEqualTo("SKU-3001");
+        assertThat(rowQuery.externalCategoryId()).isNull();
+        assertThat(rowQuery.timeField()).isEqualTo("settledAt");
+        assertThat(rowQuery.sortBy()).isEqualTo("commissionableAmount");
+        assertThat(rowQuery.asc()).isFalse();
+
+        assertThatThrownBy(() -> distributorOrderQueryService.listMyOrderItems(MY_DISTRIBUTOR_ID,
+                new DistributorOrderItemListQuery(null, null, null, null, null, null, "totalPaidAmount",
+                        null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+    }
+
+    private static OrderItemRowEntity itemRowEntity(long itemId, long orderId) {
+        OrderItemRowEntity entity = new OrderItemRowEntity();
+        entity.setItemId(itemId);
+        entity.setOrderId(orderId);
+        entity.setExternalItemId("EXT-ITEM-" + itemId);
+        entity.setExternalSkuId("SKU-" + itemId);
+        entity.setExternalCategoryId("CAT-1");
+        entity.setSkuName("SKU-A");
+        entity.setQuantity(2);
+        entity.setPaidAmount(5000L);
+        entity.setCommissionableAmount(4000L);
+        entity.setRefundedQuantity(0);
+        entity.setRefundedAmount(0L);
+        entity.setOrderNo("ORD-" + orderId);
+        entity.setExternalOrderNo("EXT-" + orderId);
+        entity.setChannelCode("MALL");
+        entity.setDistributorId(MY_DISTRIBUTOR_ID);
+        entity.setOrderStatus(OrderStatus.PAID);
+        entity.setPaidAt(NOW.minusDays(1));
+        entity.setShippedAt(NOW.minusHours(12));
+        entity.setReceivedAt(NOW.minusHours(6));
+        entity.setSettledAt(NOW.minusHours(1));
+        entity.setClosedAt(NOW);
+        entity.setOrderCreatedAt(NOW);
+        return entity;
+    }
+
     private static List<String> componentNames(Class<?> type) {
         return Arrays.stream(type.getRecordComponents()).map(RecordComponent::getName).toList();
     }
@@ -407,6 +726,12 @@ class OrderQueryServiceTest {
         entity.setRefundedAmount(0L);
         entity.setOrderStatus(status);
         entity.setSettlementHold(false);
+        entity.setPaidAt(NOW.minusDays(1));
+        entity.setShippedAt(NOW.minusHours(12));
+        entity.setReceivedAt(NOW.minusHours(6));
+        entity.setExpectedSettleAt(NOW.plusDays(7));
+        entity.setSettledAt(NOW.minusHours(1));
+        entity.setClosedAt(NOW);
         entity.setCreatedAt(NOW);
         return entity;
     }
@@ -440,7 +765,9 @@ class OrderQueryServiceTest {
         entity.setStatus(status);
         entity.setRefundAmount(500L);
         entity.setHasItemDetail(true);
+        entity.setAppliedAt(NOW.minusDays(1));
         entity.setRefundedAt(NOW);
+        entity.setClosedAt(NOW.plusHours(1));
         entity.setCreatedAt(NOW);
         return entity;
     }

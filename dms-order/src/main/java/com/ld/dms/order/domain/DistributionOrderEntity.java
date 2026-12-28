@@ -24,9 +24,12 @@ public class DistributionOrderEntity extends BaseEntity {
     private Long refundedAmount;
     private OrderStatus orderStatus;
     private Boolean settlementHold;
+    private LocalDateTime paidAt;
+    private LocalDateTime shippedAt;
     private LocalDateTime receivedAt;
     private LocalDateTime expectedSettleAt;
     private LocalDateTime settledAt;
+    private LocalDateTime closedAt;
 
     public Long getTenantId() {
         return tenantId;
@@ -132,6 +135,22 @@ public class DistributionOrderEntity extends BaseEntity {
         this.settlementHold = settlementHold;
     }
 
+    public LocalDateTime getPaidAt() {
+        return paidAt;
+    }
+
+    public void setPaidAt(LocalDateTime paidAt) {
+        this.paidAt = paidAt;
+    }
+
+    public LocalDateTime getShippedAt() {
+        return shippedAt;
+    }
+
+    public void setShippedAt(LocalDateTime shippedAt) {
+        this.shippedAt = shippedAt;
+    }
+
     public LocalDateTime getReceivedAt() {
         return receivedAt;
     }
@@ -154,5 +173,13 @@ public class DistributionOrderEntity extends BaseEntity {
 
     public void setSettledAt(LocalDateTime settledAt) {
         this.settledAt = settledAt;
+    }
+
+    public LocalDateTime getClosedAt() {
+        return closedAt;
+    }
+
+    public void setClosedAt(LocalDateTime closedAt) {
+        this.closedAt = closedAt;
     }
 }

@@ -54,6 +54,7 @@ class OpenOrderCallbackServiceTest {
     private static final String SANITIZED_JSON =
             "{\"externalOrderNo\":\"SO-1\",\"channelCode\":\"FAKE_CHANNEL\",\"mobile\":\"***\"}";
     private static final long LOG_ID = 9001L;
+    private static final java.time.LocalDateTime PAID_AT = java.time.LocalDateTime.of(2026, 12, 20, 9, 30, 0);
 
     private OpenCallbackPrincipal principal;
     private CallbackPayloadSanitizer payloadSanitizer;
@@ -82,7 +83,8 @@ class OpenOrderCallbackServiceTest {
                 .thenReturn(new OrderCommandResult(1001L, "ORD2026", OrderStatus.PAID, false));
         OpenOrderPaidPayload payload = new OpenOrderPaidPayload("SO-1", 55L, "buyer-1", true,
                 10000L, 500L,
-                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 2, 9500L, 9000L)));
+                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 2, 9500L, 9000L)),
+                PAID_AT);
 
         OpenCallbackResult result = service.handleOrderPaid(principal, payload, RAW_JSON);
 
@@ -98,6 +100,7 @@ class OpenOrderCallbackServiceTest {
         assertThat(command.freightAmount()).isEqualTo(500L);
         assertThat(command.items()).containsExactly(
                 new OrderCommandFacade.ItemInput("item-1", "sku-1", "cat-1", "商品A", 2, 9500L, 9000L));
+        assertThat(command.paidAt()).isEqualTo(PAID_AT);
 
         OpenCallbackResult expected = new OpenCallbackResult(
                 EVENT_ID, "ORDER_PAID", 1001L, "ORD2026", null, null, "PAID", null, false);
@@ -115,13 +118,16 @@ class OpenOrderCallbackServiceTest {
         return Stream.of(
                 Arguments.of(CallbackEventType.ORDER_SHIPPED, OrderStatus.SHIPPED,
                         (Function<OpenOrderCallbackService, OpenCallbackResult>) s ->
-                                s.handleOrderShipped(principal(), new OpenOrderFulfillmentPayload("SO-1"), RAW_JSON)),
+                                s.handleOrderShipped(principal(),
+                                        new OpenOrderFulfillmentPayload("SO-1", PAID_AT, null), RAW_JSON)),
                 Arguments.of(CallbackEventType.ORDER_RECEIVED, OrderStatus.RECEIVED,
                         (Function<OpenOrderCallbackService, OpenCallbackResult>) s ->
-                                s.handleOrderReceived(principal(), new OpenOrderFulfillmentPayload("SO-1"), RAW_JSON)),
+                                s.handleOrderReceived(principal(),
+                                        new OpenOrderFulfillmentPayload("SO-1", null, PAID_AT), RAW_JSON)),
                 Arguments.of(CallbackEventType.ORDER_COMPLETED, OrderStatus.SETTLED,
                         (Function<OpenOrderCallbackService, OpenCallbackResult>) s ->
-                                s.handleOrderCompleted(principal(), new OpenOrderFulfillmentPayload("SO-1"), RAW_JSON)));
+                                s.handleOrderCompleted(principal(),
+                                        new OpenOrderFulfillmentPayload("SO-1", null, PAID_AT), RAW_JSON)));
     }
 
     private static OpenCallbackPrincipal principal() {
@@ -155,18 +161,21 @@ class OpenOrderCallbackServiceTest {
                 verify(orderCommandFacade).markShipped(captor.capture());
                 code = captor.getValue().channelCode();
                 assertThat(captor.getValue().externalOrderNo()).isEqualTo("SO-1");
+                assertThat(captor.getValue().shippedAt()).isEqualTo(PAID_AT);
             }
             case ORDER_RECEIVED -> {
                 ArgumentCaptor<MarkOrderReceivedCommand> captor = ArgumentCaptor.forClass(MarkOrderReceivedCommand.class);
                 verify(orderCommandFacade).markReceived(captor.capture());
                 code = captor.getValue().channelCode();
                 assertThat(captor.getValue().externalOrderNo()).isEqualTo("SO-1");
+                assertThat(captor.getValue().receivedAt()).isEqualTo(PAID_AT);
             }
             case ORDER_COMPLETED -> {
                 ArgumentCaptor<MarkOrderCompletedCommand> captor = ArgumentCaptor.forClass(MarkOrderCompletedCommand.class);
                 verify(orderCommandFacade).markCompleted(captor.capture());
                 code = captor.getValue().channelCode();
                 assertThat(captor.getValue().externalOrderNo()).isEqualTo("SO-1");
+                assertThat(captor.getValue().receivedAt()).isEqualTo(PAID_AT);
             }
             default -> throw new IllegalArgumentException(eventType.name());
         }
@@ -201,6 +210,7 @@ class OpenOrderCallbackServiceTest {
         assertThat(command.refundAmount()).isEqualTo(3000L);
         assertThat(command.items()).containsExactly(
                 new OrderCommandFacade.ReverseItemInput("item-1", 88L, 3000L, 1));
+        assertThat(command.appliedAt()).isEqualTo(PAID_AT);
 
         OpenCallbackResult expected = new OpenCallbackResult(
                 EVENT_ID, "REVERSE_APPLIED", 1001L, "ORD2026", 2001L, "REV2026",
@@ -232,6 +242,7 @@ class OpenOrderCallbackServiceTest {
         assertThat(command.refundAmount()).isEqualTo(3000L);
         assertThat(command.items()).containsExactly(
                 new OrderCommandFacade.ReverseItemInput("item-1", 88L, 3000L, 1));
+        assertThat(command.refundedAt()).isEqualTo(PAID_AT);
 
         OpenCallbackResult expected = new OpenCallbackResult(
                 EVENT_ID, "REVERSE_REFUNDED", 1001L, "ORD2026", 2001L, "REV2026",
@@ -249,7 +260,7 @@ class OpenOrderCallbackServiceTest {
         givenProceed(CallbackEventType.REVERSE_CLOSED);
         when(orderCommandFacade.closeReverseOrder(any())).thenReturn(new ReverseOrderCommandResult(
                 2001L, "REV2026", ReverseOrderStatus.CLOSED, 1001L, "ORD2026", OrderStatus.RECEIVED, false));
-        OpenReverseClosePayload payload = new OpenReverseClosePayload("SO-1", "RV-1");
+        OpenReverseClosePayload payload = new OpenReverseClosePayload("SO-1", "RV-1", PAID_AT);
 
         OpenCallbackResult result = service.handleReverseClose(principal, payload, RAW_JSON);
 
@@ -259,6 +270,7 @@ class OpenOrderCallbackServiceTest {
         assertThat(command.channelCode()).isEqualTo(CHANNEL_CODE);
         assertThat(command.externalOrderNo()).isEqualTo("SO-1");
         assertThat(command.externalReverseNo()).isEqualTo("RV-1");
+        assertThat(command.closedAt()).isEqualTo(PAID_AT);
 
         OpenCallbackResult expected = new OpenCallbackResult(
                 EVENT_ID, "REVERSE_CLOSED", 1001L, "ORD2026", 2001L, "REV2026",
@@ -272,6 +284,31 @@ class OpenOrderCallbackServiceTest {
     }
 
     @Test
+    void absentOptionalTimesPassNullToFacadeForServerSideFallback() {
+        givenProceed(CallbackEventType.ORDER_PAID);
+        when(orderCommandFacade.createPaidOrder(any()))
+                .thenReturn(new OrderCommandResult(1001L, "ORD2026", OrderStatus.PAID, false));
+        OpenOrderPaidPayload paid = new OpenOrderPaidPayload("SO-1", 55L, "buyer-1", false,
+                10000L, 0L,
+                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 1, 10000L, null)),
+                null);
+
+        service.handleOrderPaid(principal, paid, RAW_JSON);
+
+        ArgumentCaptor<CreatePaidOrderCommand> captor = ArgumentCaptor.forClass(CreatePaidOrderCommand.class);
+        verify(orderCommandFacade).createPaidOrder(captor.capture());
+        assertThat(captor.getValue().paidAt()).isNull();
+
+        givenProceed(CallbackEventType.ORDER_SHIPPED);
+        when(orderCommandFacade.markShipped(any()))
+                .thenReturn(new OrderCommandResult(1001L, "ORD2026", OrderStatus.SHIPPED, false));
+        service.handleOrderShipped(principal, new OpenOrderFulfillmentPayload("SO-1", null, null), RAW_JSON);
+        ArgumentCaptor<MarkOrderShippedCommand> shippedCaptor = ArgumentCaptor.forClass(MarkOrderShippedCommand.class);
+        verify(orderCommandFacade).markShipped(shippedCaptor.capture());
+        assertThat(shippedCaptor.getValue().shippedAt()).isNull();
+    }
+
+    @Test
     void replayProcessedSkipsFacadeAndReturnsCachedResultMarkedReplay() throws Exception {
         OpenCallbackResult cached = new OpenCallbackResult(
                 EVENT_ID, "ORDER_SHIPPED", 1001L, "ORD2026", null, null, "SHIPPED", null, false);
@@ -280,7 +317,7 @@ class OpenOrderCallbackServiceTest {
                 .thenReturn(CallbackClaimResult.replay(LOG_ID, objectMapper.writeValueAsString(cached)));
 
         OpenCallbackResult result = service.handleOrderShipped(
-                principal, new OpenOrderFulfillmentPayload("SO-1"), RAW_JSON);
+                principal, new OpenOrderFulfillmentPayload("SO-1", null, null), RAW_JSON);
 
         assertThat(result).isEqualTo(new OpenCallbackResult(
                 EVENT_ID, "ORDER_SHIPPED", 1001L, "ORD2026", null, null, "SHIPPED", null, true));
@@ -296,7 +333,7 @@ class OpenOrderCallbackServiceTest {
                 .thenReturn(CallbackClaimResult.replay(LOG_ID, null));
 
         OpenCallbackResult result = service.handleReverseClose(
-                principal, new OpenReverseClosePayload("SO-1", "RV-1"), RAW_JSON);
+                principal, new OpenReverseClosePayload("SO-1", "RV-1", null), RAW_JSON);
 
         assertThat(result).isEqualTo(new OpenCallbackResult(
                 EVENT_ID, "REVERSE_CLOSED", null, null, null, null, null, null, true));
@@ -313,7 +350,8 @@ class OpenOrderCallbackServiceTest {
         when(orderCommandFacade.createPaidOrder(any())).thenThrow(failure);
         OpenOrderPaidPayload payload = new OpenOrderPaidPayload("SO-1", 55L, "buyer-1", false,
                 10000L, 0L,
-                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 1, 10000L, null)));
+                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 1, 10000L, null)),
+                null);
 
         assertThatThrownBy(() -> service.handleOrderPaid(principal, payload, RAW_JSON))
                 .isSameAs(failure);
@@ -347,7 +385,8 @@ class OpenOrderCallbackServiceTest {
         String raw = "{\"externalOrderNo\":\"SO-1\",\"mobile\":\"13800000000\",\"buyer\":{\"idCard\":\"110101\"}}";
         OpenOrderPaidPayload payload = new OpenOrderPaidPayload("SO-1", 55L, "buyer-1", false,
                 10000L, 0L,
-                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 1, 10000L, null)));
+                List.of(new OpenOrderPaidPayload.ItemPayload("item-1", "sku-1", "cat-1", "商品A", 1, 10000L, null)),
+                null);
 
         service.handleOrderPaid(principal, payload, raw);
 
@@ -369,6 +408,7 @@ class OpenOrderCallbackServiceTest {
 
     private static OpenReverseActionPayload reversePayload() {
         return new OpenReverseActionPayload("SO-1", "RV-1", ReverseType.RETURN_REFUND, 3000L,
-                List.of(new OpenReverseActionPayload.ReverseItemPayload("item-1", 88L, 3000L, 1)));
+                List.of(new OpenReverseActionPayload.ReverseItemPayload("item-1", 88L, 3000L, 1)),
+                PAID_AT, PAID_AT);
     }
 }
