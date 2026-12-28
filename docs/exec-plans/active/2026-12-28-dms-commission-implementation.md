@@ -73,7 +73,7 @@ Wave 3 (收口):                 T09 (MySQL/Redis E2E 集成测试) ──▶ T1
 ### Wave 1：核心业务与 Outbox 引擎（最多 4 路并行）
 
 - [x] **T03a**（`pi`｜难度 2｜预估 6m｜依赖：T02）：实现 `CommissionRuleCommandService`（规则/覆盖 CRUD、唯一默认切换、原地递增 `version`、停用/删除保护、级联软删覆盖、写时 `maxCommissionDepth` 强校验）及 `CommissionSimulateService`（纯内存试算）+ 单测。
-- [ ] **T03b**（`pi`｜难度 2｜预估 5m｜依赖：T03a）：实现 `ActiveRuleCacheService`（`dms:commission:active-rule:{tenantId}` 整包缓存 10m、无规则 60s 空占位、`afterCommit` 主动淘汰、Redis 异常降级直查 DB）并接入规则服务 + 单测。
+- [x] **T03b**（`pi`｜难度 2｜预估 5m｜依赖：T03a）：实现 `ActiveRuleCacheService`（`dms:commission:active-rule:{tenantId}` 整包缓存 10m、无规则 60s 空占位、`afterCommit` 主动淘汰、Redis 异常降级直查 DB）并接入规则服务 + 单测。
 - [x] **T04a**（`claude`｜难度 3｜预估 5m｜依赖：T02）：定义 `CommissionOutboxEvents` 契约；实现 `OrderCreatedCommissionHandler`（订单锁、幂等抢占、无规则 0 分润降级、调用 `CommissionCalculator`、落库 `cms_commission_record` + 写聚合 `CommissionCalculated`）+ 单测。
 - [x] **T04b**（`claude`｜难度 3｜预估 5m｜依赖：T02）：实现 `OrderSettledCommissionHandler`（订单锁、查 `isConsumed` 区分乱序重试 vs 0 分润跳过、计算净额 `commission - reversed`、置 `SETTLED` + 写聚合 `CommissionSettled`）+ 单测。
 - [ ] **T04c**（`claude`｜难度 3｜预估 6m｜依赖：T02）：实现 `ReverseOrderCommissionHandler`（订单锁、乱序检测、调用 `CommissionReversalCalculator` 严禁回读规则、以 `record.status` 判定 `source_status`、落 `cms_commission_reversal` + 更新 `reversed_amount` + 写聚合 `CommissionReversed`）+ 单测。
