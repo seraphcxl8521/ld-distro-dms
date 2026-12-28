@@ -1,5 +1,6 @@
 package com.ld.dms.distributor.infrastructure.idempotency;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.ld.dms.common.outbox.EventConsumeIdempotencyPort;
 import com.ld.dms.common.outbox.EventConsumeLogEntity;
 import com.ld.dms.distributor.infrastructure.mapper.EventConsumeLogMapper;
@@ -18,6 +19,15 @@ public class MyBatisEventConsumeIdempotencyAdapter implements EventConsumeIdempo
 
     public MyBatisEventConsumeIdempotencyAdapter(EventConsumeLogMapper mapper) {
         this.mapper = mapper;
+    }
+
+    @Override
+    public boolean isConsumed(long tenantId, String consumerGroup, String eventKey) {
+        Long count = mapper.selectCount(new LambdaQueryWrapper<EventConsumeLogEntity>()
+                .eq(EventConsumeLogEntity::getTenantId, tenantId)
+                .eq(EventConsumeLogEntity::getConsumerGroup, consumerGroup)
+                .eq(EventConsumeLogEntity::getEventKey, eventKey));
+        return count != null && count > 0;
     }
 
     @Override

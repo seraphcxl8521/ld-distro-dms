@@ -6,4 +6,6 @@ package com.ld.dms.common.outbox;
 public interface EventConsumeIdempotencyPort {
 
     boolean tryAcquire(long tenantId, String consumerGroup, String eventKey);
+
+    boolean isConsumed(long tenantId, String consumerGroup, String eventKey);
 }

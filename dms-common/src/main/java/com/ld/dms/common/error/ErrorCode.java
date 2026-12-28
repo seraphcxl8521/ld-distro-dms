@@ -22,6 +22,7 @@ public enum ErrorCode {
     USERNAME_EXISTS(40902, 409, "用户名已存在"),
     ROLE_CODE_EXISTS(40903, 409, "角色编码已存在"),
     ORDER_IDEMPOTENCY_CONFLICT(40904, 409, "外部订单号重复且核心信息不一致"),
+    COMMISSION_OVERRIDE_EXISTS(40905, 409, "同一分润规则下已存在相同维度与目标的覆盖配置"),
     UNPROCESSABLE_ENTITY(42200, 422, "业务规则校验未通过"),
     ROLE_IMMUTABLE(42201, 422, "内置角色不可修改或删除"),
     LAST_ADMIN_PROTECTED(42202, 422, "至少需保留一名启用态管理员"),
@@ -39,6 +40,8 @@ public enum ErrorCode {
     WITHDRAWAL_AMOUNT_INVALID(42214, 422, "提现金额低于门槛或实到金额不足1分"),
     WITHDRAWAL_STATE_INVALID(42215, 422, "提现单当前状态不允许该操作"),
     SETTLEMENT_PENDING_WITHDRAW_BLOCKED(42216, 422, "账户存在打款在途金额，禁止核销或清退"),
+    COMMISSION_RULE_INVALID(42217, 422, "分润规则或覆盖配置校验未通过"),
+    COMMISSION_RULE_ACTIVE_DELETE_FORBIDDEN(42218, 422, "启用态分润规则禁止直接删除，请先停用"),
     TOO_MANY_REQUESTS(42900, 429, "请求过于频繁"),
     INTERNAL_ERROR(50000, 500, "服务内部错误");
 
