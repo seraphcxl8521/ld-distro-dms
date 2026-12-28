@@ -1,6 +1,6 @@
 # 业务单据时间字段补齐、统一查询与双通道受控导出独立集成验收计划
 
-- 状态：Active
+- 状态：Completed
 - 负责人：协调智能体（主智能体独占管理测试环境，全部验收任务委派 `codex` 独立执行）
 - 开始日期：2026-12-28
 - 关联 Issue：[GitHub Issue #9](https://github.com/seraphcxl8521/ld-distro-dms/issues/9)
@@ -31,13 +31,13 @@
 
 ## 验收任务与并行编排
 
-- [ ] **E0**（阶段 0｜**主智能体**｜~3m）：启动 MySQL/Redis、核验 `V1__init_schema.sql` 迁移、打包 `/tmp/dms-export-accept.jar`、启动 `:18501` / `:18502` / `:18503` 并验证 `/actuator/health` 全 `UP`
-- [ ] **A1**（阶段 1 并行｜`codex`｜难度 2｜~4m｜spec: `a1-spec.md`）：静态合规、Schema 门禁 SHA-256 零漂移与 OpenAPI 契约审计（无服务改动，只读源码 + `:18501/v3/api-docs`）
-- [ ] **A2**（阶段 1 并行｜`codex`｜难度 3｜~6m｜spec: `a2-spec.md`）：业务时间落库链路黑盒验收（`:18503` 独占 Outbox + MySQL：订单/逆向回调时间、缺省回退、`expected_settle_at`、分润 `reversed_at`、提现 `paid_at`/`terminated_at`、打款 `failed_at`）
-- [ ] **A3**（阶段 1 并行｜`codex`｜难度 2｜~5m｜spec: `a3-spec.md`）：全仓统一查询与排序白名单黑盒验收（`:18501` + MySQL：8 类单据代表性 `timeField` `[from, to)`、`sortBy`/`sortDir`、`id` 稳定排序、订单行 & 打款单独立分页、非法参数 `400`）
-- [ ] **A4**（阶段 1 并行｜`codex`｜难度 3｜~5m｜spec: `a4-spec.md`）：受控导出权限矩阵、隔离与限流黑盒验收（`:18501` + MySQL/Redis：缺 `export:execute` `403`、跨租户隔离、分销商仅本人、冻结 `40305`、越权通道 `403/404`、缺时间窗/超 93 天 `400`、真实 Redis 限流 `429 + Retry-After`）
-- [ ] **A5**（阶段 1 并行｜`codex`｜难度 2｜~5m｜spec: `a5-spec.md`）：超限预检与 CSV 格式/防注入黑盒验收（`:18502` 小上限 `max-rows=2` + MySQL/Redis：超限 `422(42219)` JSON 无残缺 CSV、UTF-8 BOM、中文表头、金额元含负数、百分比、脱敏无明文 PII、RFC-4180、公式注入前置 `'` 与结构化审计日志）
-- [ ] **A6**（阶段 2 收口｜**主智能体**｜~3m）：汇总 A1–A5 断言与缺陷（`Passing`/`Failing`），按专属 PID 停服 3 实例、删临时 JAR/日志、核查端口与数据 0 残留，登记 `docs/QUALITY_SCORE.md`，归档计划并评论 Draft PR #10
+- [x] **E0**（阶段 0｜**主智能体**｜~3m）：启动 MySQL/Redis、核验 `V1__init_schema.sql` 迁移、打包 `/tmp/dms-export-accept.jar`（63M）、启动 `:18501`（PID `64685`）/ `:18502`（PID `64686`）/ `:18503`（PID `64687`）并验证 `/actuator/health` 全 `UP`
+- [x] **A1**（阶段 1 并行｜`codex`｜难度 2｜~4m｜spec: `a1-spec.md`）：静态合规、Schema 门禁 SHA-256 零漂移与 OpenAPI 契约审计（**PASS**：9 个 `DATETIME(3)` 列齐、0 `${...}`、0 `.last(`、0 跨模块直查、租户 8/8 双权限 AND、14/14 无 PII、OpenAPI 116 路径 / 28/28 参数统一；附 2 项历史范围外观察项）
+- [x] **A2**（阶段 1 并行｜`codex`｜难度 3｜~6m｜spec: `a2-spec.md`）：业务时间落库链路黑盒验收（**PASS 45/45**：开放回调显式时间与缺省回退、`expected_settle_at` 偏移 7 天、2 条分润 `FULLY_REVERSED` 且 `reversed_at` 精准落库、提现 `terminated_at` 与打款 `failed_at` 落库；观察项：`:18503` 未启用 mock payout 按 Fail-Closed 拒绝，`paid_at` 成功路径未在此实例黑盒触发）
+- [x] **A3**（阶段 1 并行｜`codex`｜难度 2｜~5m｜spec: `a3-spec.md`）：全仓统一查询与排序白名单黑盒验收（**PASS 58/58**：8 类单据代表性 `timeField` `[from, to)`、`sortBy`/`sortDir`、订单行与打款单独立分页、分销商订单行隔离与非法参数 `400`，0 缺陷、0 堆栈、0 残留）
+- [x] **A4**（阶段 1 并行｜`codex`｜难度 3｜~5m｜spec: `a4-spec.md`）：受控导出权限矩阵、隔离与限流黑盒验收（**PASS 52/52**：匿名 `401`、`OPERATOR` `403(40300)`、伪造 `X-Tenant-Id` 隔离、分销商仅本人/越权 `403`/冻结 `40305`、不存在路径 `404`、缺时间窗/超 93 天 `400`、真实 Redis 限流 `429(42900)+Retry-After(9/59)`，0 缺陷、0 残留）
+- [x] **A5**（阶段 1 并行｜`codex`｜难度 2｜~5m｜spec: `a5-spec.md`）：超限预检与 CSV 格式/防注入黑盒验收（**PASS 42/42**：租户/分销商超限均 `422(42219)` JSON 无 BOM/CSV 流出；订单行/提现/流水/分润/订单导出通过 BOM、中文表头、RFC-4180、公式注入防护、脱敏、负数金额与百分比；8 条 `SECURITY_AUDIT` 日志完整无 PII，0 缺陷、0 残留）
+- [x] **A6**（阶段 2 收口｜**主智能体**｜~3m）：汇总 A1–A5 断言与缺陷（判定 **Passing**），按专属 PID 停服 3 实例、删临时 JAR/日志/凭据文件、清理临时平台账号与 2 条 A3 残余 Outbox 事件，核查端口与数据 0 残留，登记 `docs/QUALITY_SCORE.md` / `AGENTS.md`，归档计划并评论 Draft PR #10
 
 ## 子任务断点记录区（如遇 30 分钟超时熔断时登记）
 
@@ -50,6 +50,14 @@
 
 ## 结果（完成时填写）
 
-- 实际结果：待补充
-- 验证证据：待补充
-- 缺陷与观察项：待补充
+- 实际结果：**最终判定 Passing（0 阻断/高危/中危缺陷；3 项低危/环境观察项）。** 累计独立黑盒 HTTP/DB/Redis 断言 **197/197 PASS**（A2 45 + A3 58 + A4 52 + A5 42），A1 静态合规/Schema 零漂移/OpenAPI 契约审计全项 PASS。
+- 验证证据：
+  - **A1 PASS**：Schema SHA-256 与快照一致（`c196515b...`，9 个新增业务时间列均为 `DATETIME(3)`）；6 个模块 `src/main` 中 `${...}` 为 0、`.last(` 为 0、无跨模块直查；租户 8/8 导出均具域读权限 `AND export:execute`，提现仅输出 `payeeInfoMasked`，14/14 `filterSummary` 无 PII；OpenAPI 116 路径，3 个新增列表、租户 8 导出、分销商 6 导出齐全，无分销商逆向/打款导出，28/28 端点参数统一且旧参数 0 处。
+  - **A2 PASS（45/45，`:18503` 独占 Outbox）**：订单 `paid_at`/`shipped_at`/`received_at`/`expected_settle_at`（+7 天）、逆向 `applied_at`/`refunded_at`/`closed_at`、缺省回调回退非空、2 条分润 `FULLY_REVERSED` 且 `reversed_at` 准确落库、提现 `terminated_at` 与打款 `failed_at` 落库；日志尾部无未捕获异常。
+  - **A3 PASS（58/58，`:18501`）**：8 类单据代表性 `timeField` `[from, to)` 左闭右开、`sortBy`/`sortDir`、订单行与打款单独立分页、分销商订单行本人隔离及非法参数 `400` 全部通过；0 缺陷、0 异常堆栈。
+  - **A4 PASS（52/52，`:18501`）**：匿名 `401`、`OPERATOR` 无 `export:execute` 三路径 `403(40300)`、租户管理员导出 `200`、伪造 `X-Tenant-Id` 跨租户隔离、分销商仅本人/越权 `403`/冻结 `40305`、不存在路径 `404`、缺时间窗/超 93 天 `400`、真实 Redis 限流 `429(42900)+Retry-After(9/59)` 全部通过。
+  - **A5 PASS（42/42，`:18502` 小上限 `max-rows=2`）**：租户与分销商超限均返回 `422(42219)` JSON 且无 BOM/CSV 流出；订单行/提现/流水/分润/订单导出均通过 UTF-8 BOM、中文表头、RFC-4180 转义、防公式注入、脱敏无明文 PII、负数金额 `-5.00` 与百分比格式校验；8 条 `SECURITY_AUDIT` 日志完整无 PII。
+  - **A6 清理核查**：3 个隔离实例（PID `64685`/`64686`/`64687`）已按 PID 停服且端口 `18501`–`18503` 无监听；`/tmp/dms-export-accept.jar`、日志、PID、临时凭据与验收脚本已删除；MySQL `tnt_tenant` 0 行、`cmn_outbox_event` 0 行（清理 2 条 A3 残余 `SENT` 事件）、临时平台管理员 `acc_platform_admin` 已删除；Redis `dms:export:rl:*` 0 个。
+- 缺陷与观察项（0 阻断缺陷）：
+  1. （A1 历史观察）`dms-app/OrderSettlementScheduler.java:4` 历史提交 `5db3e17` 存在对 `DistributionOrderMapper.SettlementCandidate` 的纯类型引用（无 Mapper 调用），以及范围外 `dms-tenant-iam`/`dms-distributor` 存在 9 处历史 `.last(`；
+  2. （A2 环境观察）`:18503` 未启用 mock payout，真实调用外部打款通道按 Fail-Closed 返回 `CHANNEL_NOT_CONFIGURED`，故提现 `paid_at` 成功路径未在该实例黑盒触发（已由 `DocumentTimeQueryMysqlRedisIntegrationTest` 与 `PayoutExecutionServiceTest` 覆盖验证）。
