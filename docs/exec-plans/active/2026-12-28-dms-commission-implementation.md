@@ -79,7 +79,7 @@ Wave 3 (收口):                 T09 (MySQL/Redis E2E 集成测试) ──▶ T1
 - [x] **T04c**（`claude`｜难度 3｜预估 6m｜依赖：T02）：实现 `ReverseOrderCommissionHandler`（订单锁、乱序检测、调用 `CommissionReversalCalculator` 严禁回读规则、以 `record.status` 判定 `source_status`、落 `cms_commission_reversal` + 更新 `reversed_amount` + 写聚合 `CommissionReversed`）+ 单测。
 - [x] **T05**（`pi`｜难度 2｜预估 5m｜依赖：T02）：实现 `CommissionQueryService`（租户/分销商分页查明细与冲正流水、分销商汇总统计、排序白名单与 `pageSize<=100`）并实现 `CommissionQueryFacade` + 单测。
 - [x] **T06a**（`claude`｜难度 3｜预估 6m｜依赖：T01）：在 `dms-app` 定义 `OutboxEventConsumer` 接口，扩展 `OutboxEventMapper`，实现 `OutboxEventDispatcher`（ShedLock 每 2s 拉取 100 条 `id ASC`、多消费者广播、全成功置 `SENT`、5 次指数退避 `10s/30s/2m/10m/30m` 转 `FAILED`）+ 单测。
-- [ ] **T06b**（`claude`｜难度 3｜预估 5m｜依赖：T04a, T04b, T04c, T06a）：在 `dms-app` 装配 `Order*` → `dms-commission` / `DistributorUpgradeFacade`，以及 `Commission*` → `SettlementLedgerService`（`COMM_CALC:`/`COMM_SETTLE:`/`COMM_REV:` 明细级 `bizKey` 幂等）+ 单测。
+- [x] **T06b**（`claude`｜难度 3｜预估 5m｜依赖：T04a, T04b, T04c, T06a）：在 `dms-app` 装配 `Order*` → `dms-commission` / `DistributorUpgradeFacade`，以及 `Commission*` → `SettlementLedgerService`（`COMM_CALC:`/`COMM_SETTLE:`/`COMM_REV:` 明细级 `bizKey` 幂等）+ 单测。
 
 ### Wave 2：双端 HTTP Controller（2 路并行）
 
