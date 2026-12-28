@@ -1,6 +1,6 @@
 # dms-commission 应用层、双端 API 与全仓 Outbox 异步闭环实现计划
 
-- 状态：Active
+- 状态：Completed
 - 负责人：主控编排 Agent（Orca 多智能体并行协同：`antigravity` / `claude` / `pi`）
 - 开始日期：2026-12-28
 - 关联规格/设计/Issue：[007-commission-calculation-boundary.md](../../design-docs/007-commission-calculation-boundary.md)、[012-commission-rule-application-and-outbox-pipeline.md](../../design-docs/012-commission-rule-application-and-outbox-pipeline.md)、[006-api-contract-and-auth.md](../../design-docs/006-api-contract-and-auth.md)、[010-order-lifecycle-snapshot-and-reverse-flow.md](../../design-docs/010-order-lifecycle-snapshot-and-reverse-flow.md)、[011-settlement-ledger-withdrawal-and-payout-flow.md](../../design-docs/011-settlement-ledger-withdrawal-and-payout-flow.md)
@@ -89,7 +89,7 @@ Wave 3 (收口):                 T09 (MySQL/Redis E2E 集成测试) ──▶ T1
 ### Wave 3：端到端集成测试、全量门禁与文档收口
 
 - [x] **T09**（`claude`｜难度 3｜预估 8m｜依赖：T06b, T07, T08）：编写 `CommissionOutboxMysqlRedisIntegrationTest`（真实 MySQL + Redis 端到端闭环：开放回调落单 → Outbox 算佣 → 冻结入账 → 结算解冻与自动晋升 → 逆向冲正/欠款 → 乱序自愈 → 规则缓存淘汰 → 多租户隔离）。
-- [ ] **T10**（`pi`｜难度 1｜预估 5m｜依赖：T09）：运行 `make verify-backend` 与 `make verify-integration`；同步更新 `006-api-contract-and-auth.md`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/QUALITY_SCORE.md`，并将本计划归档至 `docs/exec-plans/completed/`。
+- [x] **T10**（`pi`｜难度 1｜预估 5m｜依赖：T09）：运行 `make verify-backend` 与 `make verify-integration`；同步更新 `006-api-contract-and-auth.md`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/QUALITY_SCORE.md`、`docs/PLANS.md`，并将本计划归档至 `docs/exec-plans/completed/`。
 
 ## 验证
 
@@ -110,7 +110,10 @@ Wave 3 (收口):                 T09 (MySQL/Redis E2E 集成测试) ──▶ T1
 
 ## 结果（完成时填写）
 
-- 实际结果：待执行
-- 验证证据：待执行
-- 与计划的偏差：无
-- 遗留技术债：无
+- 实际结果：已完成 `dms-commission` 应用层、规则/覆盖管理与 Redis 规则缓存、纯内存试算、订单事件消费与逆向冲正、双端只读/试算 API，以及 `dms-app` 通用 `OutboxEventDispatcher` 与全链路事件消费者桥接；权威文档已同步并归档本计划。
+- 验证证据：
+  - `make generate-db-schema`：26 tables（`sha256=2fd2c852098c3d3095d32a18e6e992bb2b8c1138d12e0bd9ea6391803221d404`），`git diff docs/generated/db-schema.md` 无漂移；
+  - `make verify-backend`：1090/1090 PASS（`dms-common` 38 + `dms-tenant-iam` 146 + `dms-distributor` 110 + `dms-order` 110 + `dms-commission` 189 + `dms-settlement` 107 + `dms-integration` 73 + `dms-app` 317），0 failures/errors/skipped；
+  - `make verify-integration`（本地 `.env` + 真实 MySQL 8.0.46 + Redis 7）：34/34 PASS（Order 5 + Iam 2 + Distributor 7 + MysqlRuntime 3 + SettlementPayout 4 + CommissionOutbox 4 + SettlementLedger 4 + Integration 5），0 failures/errors/skipped。
+- 与计划的偏差：无功能范围偏差；T10 额外同步了 `docs/PLANS.md` 的已归档计划列表。
+- 遗留技术债：无新增；`dms-commission` 独立 HTTP 黑盒验收、受控 CSV 导出、生产备份恢复演练与真实浏览器 E2E 仍为 `Not measured`。
