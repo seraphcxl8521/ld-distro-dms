@@ -12,9 +12,11 @@ import com.ld.dms.settlement.application.clearance.ManualClearanceService;
 import com.ld.dms.settlement.application.payout.PayoutExecutionResult;
 import com.ld.dms.settlement.application.payout.PayoutExecutionService;
 import com.ld.dms.settlement.application.query.LedgerEntryView;
+import com.ld.dms.settlement.application.query.PayoutOrderView;
 import com.ld.dms.settlement.application.query.SettlementAccountView;
 import com.ld.dms.settlement.application.query.TenantAccountListQuery;
 import com.ld.dms.settlement.application.query.TenantLedgerListQuery;
+import com.ld.dms.settlement.application.query.TenantPayoutListQuery;
 import com.ld.dms.settlement.application.query.TenantSettlementQueryService;
 import com.ld.dms.settlement.application.query.TenantWithdrawalListQuery;
 import com.ld.dms.settlement.application.query.WithdrawalDetailView;
@@ -24,6 +26,7 @@ import com.ld.dms.settlement.application.withdrawal.WithdrawalOperationResult;
 import com.ld.dms.settlement.application.withdrawal.WithdrawalRequestService;
 import com.ld.dms.settlement.domain.LedgerBizType;
 import com.ld.dms.settlement.domain.PayoutChannel;
+import com.ld.dms.settlement.domain.PayoutOrderStatus;
 import com.ld.dms.settlement.domain.SettlementAccountStatus;
 import com.ld.dms.settlement.domain.SettlementBucket;
 import com.ld.dms.settlement.domain.WithdrawalStatus;
@@ -112,14 +115,17 @@ public class TenantSettlementController {
             @RequestParam(required = false) LedgerBizType bizType,
             @RequestParam(required = false) SettlementBucket bucket,
             @RequestParam(required = false) String bizNo,
+            @RequestParam(required = false) String timeField,
             @RequestParam(required = false) LocalDateTime from,
             @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return TenantControllerSupport.success(tenantSettlementQueryService.listLedger(
                 currentTenantId(), new TenantLedgerListQuery(distributorId, bizType, bucket, bizNo,
-                        from, to, page.pageNo(), page.pageSize())));
+                        timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
     }
 
     @SaCheckPermission(value = "settlement:read", type = IamStpKit.TYPE_TENANT)
@@ -129,14 +135,38 @@ public class TenantSettlementController {
             @RequestParam(required = false) WithdrawalStatus status,
             @RequestParam(required = false) PayoutChannel payoutChannel,
             @RequestParam(required = false) String withdrawNo,
+            @RequestParam(required = false) String timeField,
             @RequestParam(required = false) LocalDateTime from,
             @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return TenantControllerSupport.success(tenantSettlementQueryService.listWithdrawals(
                 currentTenantId(), new TenantWithdrawalListQuery(distributorId, status, payoutChannel,
-                        withdrawNo, from, to, page.pageNo(), page.pageSize())));
+                        withdrawNo, timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
+    }
+
+    @SaCheckPermission(value = "settlement:read", type = IamStpKit.TYPE_TENANT)
+    @GetMapping("/payouts")
+    public ApiResponse<PageResult<PayoutOrderView>> listPayouts(
+            @RequestParam(required = false) String payoutNo,
+            @RequestParam(required = false) Long withdrawalId,
+            @RequestParam(required = false) PayoutChannel payoutChannel,
+            @RequestParam(required = false) PayoutOrderStatus status,
+            @RequestParam(required = false) String channelTradeNo,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) LocalDateTime from,
+            @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
+            @RequestParam(required = false) Integer pageNo,
+            @RequestParam(required = false) Integer pageSize) {
+        PageQuery page = PageQuery.of(pageNo, pageSize);
+        return TenantControllerSupport.success(tenantSettlementQueryService.listPayouts(
+                currentTenantId(), new TenantPayoutListQuery(payoutNo, withdrawalId, payoutChannel, status,
+                        channelTradeNo, timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
     }
 
     @SaCheckPermission(value = "settlement:read", type = IamStpKit.TYPE_TENANT)

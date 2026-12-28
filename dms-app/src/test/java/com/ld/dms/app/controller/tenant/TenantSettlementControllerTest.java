@@ -18,6 +18,7 @@ import com.ld.dms.settlement.application.query.PayoutOrderView;
 import com.ld.dms.settlement.application.query.SettlementAccountView;
 import com.ld.dms.settlement.application.query.TenantAccountListQuery;
 import com.ld.dms.settlement.application.query.TenantLedgerListQuery;
+import com.ld.dms.settlement.application.query.TenantPayoutListQuery;
 import com.ld.dms.settlement.application.query.TenantSettlementQueryService;
 import com.ld.dms.settlement.application.query.TenantWithdrawalListQuery;
 import com.ld.dms.settlement.application.query.WithdrawalDetailView;
@@ -201,7 +202,8 @@ class TenantSettlementControllerTest {
                 500L, 1500L, 2000L, now);
         TenantLedgerListQuery expected = new TenantLedgerListQuery(2001L,
                 LedgerBizType.COMM_SETTLE, SettlementBucket.WITHDRAWABLE, "BIZ9001",
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0), 1, 5);
+                "createdAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "deltaAmount", "asc", 1, 5);
         when(queryService.listLedger(TENANT_ID, expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 1, 5));
 
@@ -210,8 +212,11 @@ class TenantSettlementControllerTest {
                         .param("bizType", "COMM_SETTLE")
                         .param("bucket", "WITHDRAWABLE")
                         .param("bizNo", "BIZ9001")
+                        .param("timeField", "createdAt")
                         .param("from", "2026-01-01T00:00:00")
                         .param("to", "2026-01-02T00:00:00")
+                        .param("sortBy", "deltaAmount")
+                        .param("sortDir", "asc")
                         .param("pageSize", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].bizType").value("COMM_SETTLE"))
@@ -221,12 +226,61 @@ class TenantSettlementControllerTest {
     }
 
     @Test
+    void listLedgerRejectsIllegalTimeFieldAndRangeWith400() throws Exception {
+        TenantSettlementQueryService realService = new TenantSettlementQueryService(
+                mock(com.ld.dms.settlement.infrastructure.mapper.SettlementAccountMapper.class),
+                mock(com.ld.dms.settlement.infrastructure.mapper.LedgerEntryMapper.class),
+                mock(com.ld.dms.settlement.infrastructure.mapper.WithdrawalRequestMapper.class),
+                mock(com.ld.dms.settlement.infrastructure.mapper.PayoutOrderMapper.class));
+        MockMvc realMvc = TenantControllerTestSupport.mockMvc(
+                new TenantSettlementController(realService, accountService, clearanceService,
+                        withdrawalService, payoutService));
+
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/ledger")
+                        .param("timeField", "updatedAt"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/ledger")
+                        .param("from", "2026-01-02T00:00:00")
+                        .param("to", "2026-01-01T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/ledger")
+                        .param("sortBy", "balanceAfter")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/withdrawals")
+                        .param("timeField", "applyAmount"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/withdrawals")
+                        .param("sortDir", "sideways"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/payouts")
+                        .param("timeField", "reviewedAt"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/payouts")
+                        .param("sortBy", "attemptNo"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/payouts")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-01T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+    }
+
+    @Test
     void listWithdrawalsMapsQueryParamsAndReturnsMaskedPayee() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         WithdrawalSummaryView view = summaryView(WithdrawalStatus.PENDING_REVIEW, now);
         TenantWithdrawalListQuery expected = new TenantWithdrawalListQuery(2001L,
                 WithdrawalStatus.PENDING_REVIEW, PayoutChannel.WECHAT, "WD7001",
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0), 1, 10);
+                "paidAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "actualAmount", "desc", 1, 10);
         when(queryService.listWithdrawals(TENANT_ID, expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 1, 10));
 
@@ -235,8 +289,11 @@ class TenantSettlementControllerTest {
                         .param("status", "PENDING_REVIEW")
                         .param("payoutChannel", "WECHAT")
                         .param("withdrawNo", "WD7001")
+                        .param("timeField", "paidAt")
                         .param("from", "2026-01-01T00:00:00")
                         .param("to", "2026-01-02T00:00:00")
+                        .param("sortBy", "actualAmount")
+                        .param("sortDir", "desc")
                         .param("pageSize", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].withdrawNo").value("WD7001"))
@@ -247,12 +304,52 @@ class TenantSettlementControllerTest {
     }
 
     @Test
+    void listPayoutsMapsMultiFiltersAndReturnsFullView() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
+        PayoutOrderView view = new PayoutOrderView(7101L, "PO7101", 7001L, 2,
+                PayoutChannel.WECHAT, 990L, "TRADE7101", PayoutOrderStatus.PAID,
+                null, null, null, now, null, now);
+        TenantPayoutListQuery expected = new TenantPayoutListQuery("PO7101", 7001L,
+                PayoutChannel.WECHAT, PayoutOrderStatus.PAID, "TRADE7101",
+                "paidAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "amount", "asc", 2, 10);
+        when(queryService.listPayouts(TENANT_ID, expected))
+                .thenReturn(new PageResult<>(List.of(view), 1L, 2, 10));
+
+        withTenantLogin(() -> mockMvc.perform(get("/api/tenant/v1/settlement/payouts")
+                        .param("payoutNo", "PO7101")
+                        .param("withdrawalId", "7001")
+                        .param("payoutChannel", "WECHAT")
+                        .param("status", "PAID")
+                        .param("channelTradeNo", "TRADE7101")
+                        .param("timeField", "paidAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
+                        .param("sortBy", "amount")
+                        .param("sortDir", "asc")
+                        .param("pageNo", "2")
+                        .param("pageSize", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.pageNo").value(2))
+                .andExpect(jsonPath("$.data.items[0].payoutNo").value("PO7101"))
+                .andExpect(jsonPath("$.data.items[0].withdrawalId").value(7001))
+                .andExpect(jsonPath("$.data.items[0].payoutChannel").value("WECHAT"))
+                .andExpect(jsonPath("$.data.items[0].status").value("PAID"))
+                .andExpect(jsonPath("$.data.items[0].channelTradeNo").value("TRADE7101"))
+                .andExpect(jsonPath("$.data.items[0].paidAt").exists())
+                .andExpect(jsonPath("$.data.items[0].failedAt").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].createdAt").exists()));
+        verify(queryService).listPayouts(TENANT_ID, expected);
+    }
+
+    @Test
     void getWithdrawalDetailReturnsMaskedSummaryAndAttempts() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         WithdrawalSummaryView summary = summaryView(WithdrawalStatus.PAID, now);
         PayoutOrderView attempt = new PayoutOrderView(7101L, "PO7101", 7001L, 1,
                 PayoutChannel.WECHAT, 990L, "TRADE7101", PayoutOrderStatus.PAID,
-                null, null, null, now, now);
+                null, null, null, now, null, now);
         when(queryService.getWithdrawalDetail(TENANT_ID, 7001L))
                 .thenReturn(new WithdrawalDetailView(summary, List.of(attempt)));
 
@@ -390,6 +487,7 @@ class TenantSettlementControllerTest {
         assertPermission("clearAccount", "withdrawal:approve");
         assertPermission("listLedger", "settlement:read");
         assertPermission("listWithdrawals", "settlement:read");
+        assertPermission("listPayouts", "settlement:read");
         assertPermission("getWithdrawalDetail", "settlement:read");
         assertPermission("getPayeePlaintext", "pii:decrypt");
         assertPermission("approveWithdrawal", "withdrawal:approve");
@@ -410,7 +508,7 @@ class TenantSettlementControllerTest {
     private static WithdrawalSummaryView summaryView(WithdrawalStatus status, LocalDateTime now) {
         return new WithdrawalSummaryView(7001L, "WD7001", 2001L, 8001L,
                 1000L, 10L, 990L, PayoutChannel.WECHAT, "张*三", status,
-                null, null, null, now, now);
+                null, null, null, null, null, now, now);
     }
 
     private static void assertPermission(String methodName, String... permissions) throws Exception {

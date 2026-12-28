@@ -111,8 +111,9 @@ class DistributorSettlementControllerTest {
                 LedgerBizType.COMM_SETTLE, "ORD3001", SettlementBucket.WITHDRAWABLE,
                 5000L, 1000L, 6000L, now);
         DistributorLedgerListQuery expected = new DistributorLedgerListQuery(
-                LedgerBizType.COMM_SETTLE, SettlementBucket.WITHDRAWABLE,
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0), 2, 10);
+                LedgerBizType.COMM_SETTLE, SettlementBucket.WITHDRAWABLE, "createdAt",
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "deltaAmount", "asc", 2, 10);
         when(distributorSettlementQueryService.listMyLedger(TENANT_ID, DISTRIBUTOR_ID, expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 2, 10));
 
@@ -120,8 +121,11 @@ class DistributorSettlementControllerTest {
                 () -> mockMvc.perform(get("/api/distributor/v1/settlement/ledger")
                                 .param("bizType", "COMM_SETTLE")
                                 .param("bucket", "WITHDRAWABLE")
+                                .param("timeField", "createdAt")
                                 .param("from", "2026-01-01T00:00:00")
                                 .param("to", "2026-01-02T00:00:00")
+                                .param("sortBy", "deltaAmount")
+                                .param("sortDir", "asc")
                                 .param("pageNo", "2")
                                 .param("pageSize", "10"))
                         .andExpect(status().isOk())
@@ -132,6 +136,47 @@ class DistributorSettlementControllerTest {
                         .andExpect(jsonPath("$.data.items[0].bucket").value("WITHDRAWABLE"))
                         .andExpect(jsonPath("$.data.items[0].deltaAmount").value(5000)));
         verify(distributorSettlementQueryService).listMyLedger(TENANT_ID, DISTRIBUTOR_ID, expected);
+    }
+
+    @Test
+    void listMyLedgerAndWithdrawalsRejectIllegalWhitelistWith400() throws Exception {
+        DistributorSettlementQueryService realService = new DistributorSettlementQueryService(
+                mock(com.ld.dms.settlement.infrastructure.mapper.SettlementAccountMapper.class),
+                mock(com.ld.dms.settlement.infrastructure.mapper.LedgerEntryMapper.class),
+                mock(com.ld.dms.settlement.infrastructure.mapper.WithdrawalRequestMapper.class),
+                mock(com.ld.dms.settlement.infrastructure.mapper.PayoutOrderMapper.class));
+        MockMvc realMvc = DistributorControllerTestSupport.mockMvc(
+                new DistributorSettlementController(realService, withdrawalRequestService,
+                        payoutExecutionService));
+
+        withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
+                        get("/api/distributor/v1/settlement/ledger").param("timeField", "paidAt"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
+                        get("/api/distributor/v1/settlement/ledger").param("sortBy", "balanceAfter"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
+                        get("/api/distributor/v1/settlement/ledger").param("sortDir", "up"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
+                        get("/api/distributor/v1/settlement/withdrawals")
+                                .param("timeField", "applyAmount"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
+                        get("/api/distributor/v1/settlement/withdrawals")
+                                .param("sortBy", "feeAmount"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
+        withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
+                        get("/api/distributor/v1/settlement/withdrawals")
+                                .param("from", "2026-01-02T00:00:00")
+                                .param("to", "2026-01-01T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000)));
     }
 
     @Test
@@ -196,18 +241,22 @@ class DistributorSettlementControllerTest {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         WithdrawalSummaryView view = new WithdrawalSummaryView(71L, "WD71", DISTRIBUTOR_ID, 701L,
                 10000L, 100L, 9900L, PayoutChannel.WECHAT, "wx-o****3456 (张*)",
-                WithdrawalStatus.PENDING_REVIEW, null, null, null, now, now);
+                WithdrawalStatus.PENDING_REVIEW, null, null, null, null, null, now, now);
         DistributorWithdrawalListQuery expected = new DistributorWithdrawalListQuery(
-                WithdrawalStatus.PENDING_REVIEW,
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0), 3, 5);
+                WithdrawalStatus.PENDING_REVIEW, "reviewedAt",
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "applyAmount", "asc", 3, 5);
         when(distributorSettlementQueryService.listMyWithdrawals(TENANT_ID, DISTRIBUTOR_ID, expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 3, 5));
 
         withLogin(TENANT_ID, DISTRIBUTOR_ID,
                 () -> mockMvc.perform(get("/api/distributor/v1/settlement/withdrawals")
                                 .param("status", "PENDING_REVIEW")
+                                .param("timeField", "reviewedAt")
                                 .param("from", "2026-01-01T00:00:00")
                                 .param("to", "2026-01-02T00:00:00")
+                                .param("sortBy", "applyAmount")
+                                .param("sortDir", "asc")
                                 .param("pageNo", "3")
                                 .param("pageSize", "5"))
                         .andExpect(status().isOk())
@@ -225,10 +274,10 @@ class DistributorSettlementControllerTest {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         WithdrawalSummaryView summary = new WithdrawalSummaryView(71L, "WD71", DISTRIBUTOR_ID, 701L,
                 10000L, 100L, 9900L, PayoutChannel.WECHAT, "wx-o****3456 (张*)",
-                WithdrawalStatus.PAY_FAILED, null, null, null, now, now);
+                WithdrawalStatus.PAY_FAILED, null, null, null, null, null, now, now);
         PayoutOrderView attempt = new PayoutOrderView(82L, "PO82", 71L, 1, PayoutChannel.WECHAT,
                 9900L, null, PayoutOrderStatus.PAY_FAILED, "CHANNEL_UNAVAILABLE", "打款通道未配置",
-                null, null, now);
+                null, null, now, now);
         WithdrawalDetailView detail = new WithdrawalDetailView(summary, List.of(attempt));
         when(distributorSettlementQueryService.getMyWithdrawalDetail(TENANT_ID, DISTRIBUTOR_ID, 71L))
                 .thenReturn(detail);

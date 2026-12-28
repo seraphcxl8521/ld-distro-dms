@@ -6,6 +6,8 @@ import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.page.PageQuery;
 import com.ld.dms.common.page.PageResult;
+import com.ld.dms.common.query.SortDir;
+import com.ld.dms.common.query.TimeRangeValidator;
 import com.ld.dms.settlement.domain.LedgerEntryEntity;
 import com.ld.dms.settlement.domain.PayoutOrderEntity;
 import com.ld.dms.settlement.domain.SettlementAccountEntity;
@@ -16,7 +18,6 @@ import com.ld.dms.settlement.infrastructure.mapper.SettlementAccountMapper;
 import com.ld.dms.settlement.infrastructure.mapper.WithdrawalRequestMapper;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -53,19 +54,9 @@ public class DistributorSettlementQueryService {
     public PageResult<LedgerEntryView> listMyLedger(long tenantId, long distributorId,
                                                     DistributorLedgerListQuery query) {
         DistributorLedgerListQuery q = query == null
-                ? new DistributorLedgerListQuery(null, null, null, null, 1, 20) : query;
+                ? new DistributorLedgerListQuery(null, null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.from(), q.to());
-
-        QueryWrapper<LedgerEntryEntity> wrapper = new QueryWrapper<LedgerEntryEntity>()
-                .eq("tenant_id", tenantId)
-                .eq("distributor_id", distributorId)
-                .eq(q.bizType() != null, "biz_type", q.bizType())
-                .eq(q.bucket() != null, "bucket", q.bucket())
-                .ge(q.from() != null, "created_at", q.from())
-                .lt(q.to() != null, "created_at", q.to())
-                .orderByDesc("created_at")
-                .orderByDesc("id");
+        QueryWrapper<LedgerEntryEntity> wrapper = ledgerWrapper(tenantId, distributorId, q);
         Page<LedgerEntryEntity> pageResult = ledgerEntryMapper.selectPage(
                 new Page<>(page.pageNo(), page.pageSize()), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
@@ -74,27 +65,46 @@ public class DistributorSettlementQueryService {
                 totalCount, page.pageNo(), page.pageSize());
     }
 
+    public long countMyLedger(long tenantId, long distributorId, DistributorLedgerListQuery query) {
+        Long total = ledgerEntryMapper.selectCount(ledgerWrapper(tenantId, distributorId, query));
+        return total == null ? 0L : total;
+    }
+
+    public List<LedgerEntryView> listMyLedgerBatch(long tenantId, long distributorId,
+                                                   DistributorLedgerListQuery query,
+                                                   int pageNo, int batchSize) {
+        SettlementQuerySupport.validateBatch(pageNo, batchSize);
+        Page<LedgerEntryEntity> pageResult = ledgerEntryMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), ledgerWrapper(tenantId, distributorId, query));
+        return SettlementViewConverter.toLedgerEntries(pageResult == null ? null : pageResult.getRecords());
+    }
+
     public PageResult<WithdrawalSummaryView> listMyWithdrawals(long tenantId, long distributorId,
                                                                 DistributorWithdrawalListQuery query) {
         DistributorWithdrawalListQuery q = query == null
-                ? new DistributorWithdrawalListQuery(null, null, null, 1, 20) : query;
+                ? new DistributorWithdrawalListQuery(null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.from(), q.to());
-
-        QueryWrapper<WithdrawalRequestEntity> wrapper = new QueryWrapper<WithdrawalRequestEntity>()
-                .eq("tenant_id", tenantId)
-                .eq("distributor_id", distributorId)
-                .eq(q.status() != null, "status", q.status())
-                .ge(q.from() != null, "created_at", q.from())
-                .lt(q.to() != null, "created_at", q.to())
-                .orderByDesc("created_at")
-                .orderByDesc("id");
+        QueryWrapper<WithdrawalRequestEntity> wrapper = withdrawalWrapper(tenantId, distributorId, q);
         Page<WithdrawalRequestEntity> pageResult = withdrawalRequestMapper.selectPage(
                 new Page<>(page.pageNo(), page.pageSize()), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<WithdrawalRequestEntity> rows = pageResult == null ? null : pageResult.getRecords();
         return new PageResult<>(SettlementViewConverter.toWithdrawalSummaries(rows),
                 totalCount, page.pageNo(), page.pageSize());
+    }
+
+    public long countMyWithdrawals(long tenantId, long distributorId, DistributorWithdrawalListQuery query) {
+        Long total = withdrawalRequestMapper.selectCount(withdrawalWrapper(tenantId, distributorId, query));
+        return total == null ? 0L : total;
+    }
+
+    public List<WithdrawalSummaryView> listMyWithdrawalsBatch(long tenantId, long distributorId,
+                                                              DistributorWithdrawalListQuery query,
+                                                              int pageNo, int batchSize) {
+        SettlementQuerySupport.validateBatch(pageNo, batchSize);
+        Page<WithdrawalRequestEntity> pageResult = withdrawalRequestMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), withdrawalWrapper(tenantId, distributorId, query));
+        return SettlementViewConverter.toWithdrawalSummaries(pageResult == null ? null : pageResult.getRecords());
     }
 
     public WithdrawalDetailView getMyWithdrawalDetail(long tenantId, long distributorId,
@@ -119,9 +129,40 @@ public class DistributorSettlementQueryService {
                 SettlementViewConverter.toPayoutOrders(attempts));
     }
 
-    private static void validateRange(LocalDateTime from, LocalDateTime to) {
-        if (from != null && to != null && !from.isBefore(to)) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "时间范围必须满足 from < to");
-        }
+    private static QueryWrapper<LedgerEntryEntity> ledgerWrapper(long tenantId, long distributorId,
+                                                                 DistributorLedgerListQuery q) {
+        String timeColumn = SettlementQuerySupport.resolveTimeField(
+                q.timeField(), SettlementQuerySupport.LedgerField.values());
+        String sortColumn = SettlementQuerySupport.resolveSortBy(
+                q.sortBy(), SettlementQuerySupport.LedgerField.values());
+        SortDir sortDir = SortDir.parse(q.sortDir());
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new QueryWrapper<LedgerEntryEntity>()
+                .eq("tenant_id", tenantId)
+                .eq("distributor_id", distributorId)
+                .eq(q.bizType() != null, "biz_type", q.bizType())
+                .eq(q.bucket() != null, "bucket", q.bucket())
+                .ge(q.from() != null, timeColumn, q.from())
+                .lt(q.to() != null, timeColumn, q.to())
+                .orderBy(true, sortDir == SortDir.ASC, sortColumn)
+                .orderBy(true, sortDir == SortDir.ASC, "id");
+    }
+
+    private static QueryWrapper<WithdrawalRequestEntity> withdrawalWrapper(long tenantId, long distributorId,
+                                                                           DistributorWithdrawalListQuery q) {
+        String timeColumn = SettlementQuerySupport.resolveTimeField(
+                q.timeField(), SettlementQuerySupport.WithdrawalField.values());
+        String sortColumn = SettlementQuerySupport.resolveSortBy(
+                q.sortBy(), SettlementQuerySupport.WithdrawalField.values());
+        SortDir sortDir = SortDir.parse(q.sortDir());
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new QueryWrapper<WithdrawalRequestEntity>()
+                .eq("tenant_id", tenantId)
+                .eq("distributor_id", distributorId)
+                .eq(q.status() != null, "status", q.status())
+                .ge(q.from() != null, timeColumn, q.from())
+                .lt(q.to() != null, timeColumn, q.to())
+                .orderBy(true, sortDir == SortDir.ASC, sortColumn)
+                .orderBy(true, sortDir == SortDir.ASC, "id");
     }
 }

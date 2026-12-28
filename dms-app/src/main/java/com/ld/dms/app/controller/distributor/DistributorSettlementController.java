@@ -60,15 +60,19 @@ public class DistributorSettlementController {
     public ApiResponse<PageResult<LedgerEntryView>> listMyLedger(
             @RequestParam(required = false) LedgerBizType bizType,
             @RequestParam(required = false) SettlementBucket bucket,
+            @RequestParam(required = false) String timeField,
             @RequestParam(required = false) LocalDateTime from,
             @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize) {
         SessionContext session = currentSession();
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return DistributorControllerSupport.success(distributorSettlementQueryService.listMyLedger(
                 session.tenantId(), session.distributorId(),
-                new DistributorLedgerListQuery(bizType, bucket, from, to, page.pageNo(), page.pageSize())));
+                new DistributorLedgerListQuery(bizType, bucket, timeField, from, to,
+                        sortBy, sortDir, page.pageNo(), page.pageSize())));
     }
 
     @PostMapping("/withdrawals")
@@ -95,15 +99,19 @@ public class DistributorSettlementController {
     @GetMapping("/withdrawals")
     public ApiResponse<PageResult<WithdrawalSummaryView>> listMyWithdrawals(
             @RequestParam(required = false) WithdrawalStatus status,
+            @RequestParam(required = false) String timeField,
             @RequestParam(required = false) LocalDateTime from,
             @RequestParam(required = false) LocalDateTime to,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize) {
         SessionContext session = currentSession();
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return DistributorControllerSupport.success(distributorSettlementQueryService.listMyWithdrawals(
                 session.tenantId(), session.distributorId(),
-                new DistributorWithdrawalListQuery(status, from, to, page.pageNo(), page.pageSize())));
+                new DistributorWithdrawalListQuery(status, timeField, from, to,
+                        sortBy, sortDir, page.pageNo(), page.pageSize())));
     }
 
     @GetMapping("/withdrawals/{id}")
