@@ -205,8 +205,25 @@ class ReverseOrderServiceTest {
         assertThat(saved.getStatus()).isEqualTo(ReverseOrderStatus.PROCESSING);
         assertThat(saved.getRefundAmount()).isEqualTo(2000L);
         assertThat(saved.getHasItemDetail()).isFalse();
+        assertThat(saved.getAppliedAt()).isEqualTo(NOW);
+        assertThat(saved.getClosedAt()).isNull();
         verify(distributionOrderMapper).updateById(order);
         verify(outboxEventPublisher, never()).publish(any());
+    }
+
+    @Test
+    void applyPersistsProvidedAppliedAt() {
+        DistributionOrderEntity order = order(OrderStatus.PAID, 8000L);
+        stubOrder(order);
+        when(reverseOrderMapper.selectOne(any(QueryWrapper.class))).thenReturn(null);
+        LocalDateTime customAppliedAt = LocalDateTime.of(2026, 12, 15, 14, 0, 0);
+
+        service.applyReverseOrder(new ApplyReverseOrderCommand(
+                CHANNEL, EXT_ORDER_NO, EXT_REVERSE_NO, ReverseType.REFUND_ONLY, 2000L, null, customAppliedAt));
+
+        ArgumentCaptor<ReverseOrderEntity> captor = ArgumentCaptor.forClass(ReverseOrderEntity.class);
+        verify(reverseOrderMapper).insert(captor.capture());
+        assertThat(captor.getValue().getAppliedAt()).isEqualTo(customAppliedAt);
     }
 
     @Test
@@ -363,6 +380,8 @@ class ReverseOrderServiceTest {
         assertThat(saved.getRefundAmount()).isEqualTo(3333L);
         assertThat(saved.getHasItemDetail()).isFalse();
         assertThat(saved.getRefundedAt()).isEqualTo(NOW);
+        assertThat(saved.getAppliedAt()).isEqualTo(NOW);
+        assertThat(saved.getClosedAt()).isNull();
         JsonNode itemsJson = objectMapper.readTree(saved.getItemsJson());
         assertThat(itemsJson).hasSize(2);
         assertThat(itemsJson.get(0).get("orderItemId").asLong()).isEqualTo(2001L);
@@ -389,6 +408,25 @@ class ReverseOrderServiceTest {
         assertThat(payload.get("orderWasSettled").asBoolean()).isFalse();
         assertThat(payload.get("itemAllocations")).hasSize(2);
         assertThat(payload.get("refundedAt").asText()).isEqualTo("2026-12-28T10:00:00");
+    }
+
+    @Test
+    void refundPersistsProvidedRefundedAtAndReplayDoesNotOverwrite() {
+        DistributionOrderEntity order = order(OrderStatus.PAID, 10000L);
+        stubOrder(order);
+        OrderItemEntity item1 = item(2001L, "ITEM-1", 2, 10000L);
+        when(orderItemMapper.selectList(any(QueryWrapper.class))).thenReturn(List.of(item1));
+        when(reverseOrderMapper.selectOne(any(QueryWrapper.class))).thenReturn(null);
+        when(reverseOrderMapper.selectCount(any(QueryWrapper.class))).thenReturn(0L);
+        LocalDateTime customRefundedAt = LocalDateTime.of(2026, 12, 22, 16, 45, 0);
+
+        service.refundReverseOrder(new RefundReverseOrderCommand(
+                CHANNEL, EXT_ORDER_NO, EXT_REVERSE_NO, ReverseType.REFUND_ONLY, 1000L, null, customRefundedAt));
+
+        ArgumentCaptor<ReverseOrderEntity> captor = ArgumentCaptor.forClass(ReverseOrderEntity.class);
+        verify(reverseOrderMapper).insert(captor.capture());
+        assertThat(captor.getValue().getRefundedAt()).isEqualTo(customRefundedAt);
+        assertThat(captor.getValue().getAppliedAt()).isEqualTo(NOW);
     }
 
     @Test
@@ -471,6 +509,7 @@ class ReverseOrderServiceTest {
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.CLOSED);
         assertThat(order.getSettlementHold()).isFalse();
         assertThat(order.getSettledAt()).isNull();
+        assertThat(order.getClosedAt()).isEqualTo(NOW);
         assertThat(order.getRefundedAmount()).isEqualTo(8000L);
 
         ArgumentCaptor<OutboxEvent> eventCaptor = ArgumentCaptor.forClass(OutboxEvent.class);
@@ -666,6 +705,7 @@ class ReverseOrderServiceTest {
         assertThat(result.idempotentReplay()).isFalse();
         assertThat(result.orderStatus()).isEqualTo(OrderStatus.SETTLED);
         assertThat(existing.getStatus()).isEqualTo(ReverseOrderStatus.CLOSED);
+        assertThat(existing.getClosedAt()).isEqualTo(NOW);
         assertThat(order.getSettlementHold()).isFalse();
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.SETTLED);
         assertThat(order.getSettledAt()).isEqualTo(NOW);
@@ -680,6 +720,32 @@ class ReverseOrderServiceTest {
         assertThat(payload.get("commissionableAmount").asLong()).isEqualTo(8000L);
         assertThat(payload.get("refundedAmount").asLong()).isEqualTo(2000L);
         assertThat(payload.get("netSettledAmount").asLong()).isEqualTo(6000L);
+    }
+
+    @Test
+    void closePersistsProvidedClosedAtAndReplayKeepsOriginal() {
+        DistributionOrderEntity order = order(OrderStatus.RECEIVED, 8000L);
+        order.setSettlementHold(true);
+        order.setExpectedSettleAt(NOW.plusSeconds(1));
+        stubOrder(order);
+        ReverseOrderEntity existing = reverse(ORDER_ID, ReverseOrderStatus.PROCESSING, ReverseType.REFUND_ONLY);
+        when(reverseOrderMapper.selectOne(any(QueryWrapper.class))).thenReturn(existing);
+        when(reverseOrderMapper.selectCount(any(QueryWrapper.class))).thenReturn(0L);
+        LocalDateTime customClosedAt = LocalDateTime.of(2026, 12, 25, 11, 30, 0);
+
+        service.closeReverseOrder(
+                new CloseReverseOrderCommand(CHANNEL, EXT_ORDER_NO, EXT_REVERSE_NO, customClosedAt));
+
+        assertThat(existing.getStatus()).isEqualTo(ReverseOrderStatus.CLOSED);
+        assertThat(existing.getClosedAt()).isEqualTo(customClosedAt);
+        verify(reverseOrderMapper).updateById(existing);
+
+        when(reverseOrderMapper.selectOne(any(QueryWrapper.class))).thenReturn(existing);
+        LocalDateTime laterClosedAt = LocalDateTime.of(2026, 12, 26, 8, 0, 0);
+        ReverseOrderCommandResult replay = service.closeReverseOrder(
+                new CloseReverseOrderCommand(CHANNEL, EXT_ORDER_NO, EXT_REVERSE_NO, laterClosedAt));
+        assertThat(replay.idempotentReplay()).isTrue();
+        assertThat(existing.getClosedAt()).isEqualTo(customClosedAt);
     }
 
     @Test

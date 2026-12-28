@@ -100,6 +100,7 @@ public class OrderCreationService {
         order.setRefundedAmount(0L);
         order.setOrderStatus(OrderStatus.PAID);
         order.setSettlementHold(false);
+        order.setPaidAt(command.paidAt() == null ? now : command.paidAt());
         order.setCreatedAt(now);
         order.setUpdatedAt(now);
         try {

@@ -59,31 +59,32 @@ public class OpenOrderCallbackService {
                         payload.isSelfPurchase(),
                         payload.totalPaidAmount(),
                         payload.freightAmount(),
-                        toItemInputs(payload.items()))));
+                        toItemInputs(payload.items()),
+                        payload.paidAt())));
     }
 
     public OpenCallbackResult handleOrderShipped(OpenCallbackPrincipal principal,
                                                  OpenOrderFulfillmentPayload payload,
                                                  String rawPayloadJson) {
         return executeForward(principal, CallbackEventType.ORDER_SHIPPED, rawPayloadJson,
-                channelCode -> orderCommandFacade.markShipped(
-                        new MarkOrderShippedCommand(channelCode, payload.externalOrderNo())));
+                channelCode -> orderCommandFacade.markShipped(new MarkOrderShippedCommand(
+                        channelCode, payload.externalOrderNo(), payload.shippedAt())));
     }
 
     public OpenCallbackResult handleOrderReceived(OpenCallbackPrincipal principal,
                                                   OpenOrderFulfillmentPayload payload,
                                                   String rawPayloadJson) {
         return executeForward(principal, CallbackEventType.ORDER_RECEIVED, rawPayloadJson,
-                channelCode -> orderCommandFacade.markReceived(
-                        new MarkOrderReceivedCommand(channelCode, payload.externalOrderNo())));
+                channelCode -> orderCommandFacade.markReceived(new MarkOrderReceivedCommand(
+                        channelCode, payload.externalOrderNo(), payload.receivedAt())));
     }
 
     public OpenCallbackResult handleOrderCompleted(OpenCallbackPrincipal principal,
                                                    OpenOrderFulfillmentPayload payload,
                                                    String rawPayloadJson) {
         return executeForward(principal, CallbackEventType.ORDER_COMPLETED, rawPayloadJson,
-                channelCode -> orderCommandFacade.markCompleted(
-                        new MarkOrderCompletedCommand(channelCode, payload.externalOrderNo())));
+                channelCode -> orderCommandFacade.markCompleted(new MarkOrderCompletedCommand(
+                        channelCode, payload.externalOrderNo(), payload.receivedAt())));
     }
 
     public OpenCallbackResult handleReverseApply(OpenCallbackPrincipal principal,
@@ -96,7 +97,8 @@ public class OpenOrderCallbackService {
                         payload.externalReverseNo(),
                         payload.reverseType(),
                         payload.refundAmount(),
-                        toReverseItemInputs(payload.items()))));
+                        toReverseItemInputs(payload.items()),
+                        payload.appliedAt())));
     }
 
     public OpenCallbackResult handleReverseRefund(OpenCallbackPrincipal principal,
@@ -109,15 +111,16 @@ public class OpenOrderCallbackService {
                         payload.externalReverseNo(),
                         payload.reverseType(),
                         payload.refundAmount(),
-                        toReverseItemInputs(payload.items()))));
+                        toReverseItemInputs(payload.items()),
+                        payload.refundedAt())));
     }
 
     public OpenCallbackResult handleReverseClose(OpenCallbackPrincipal principal,
                                                  OpenReverseClosePayload payload,
                                                  String rawPayloadJson) {
         return executeReverse(principal, CallbackEventType.REVERSE_CLOSED, rawPayloadJson,
-                channelCode -> orderCommandFacade.closeReverseOrder(
-                        new CloseReverseOrderCommand(channelCode, payload.externalOrderNo(), payload.externalReverseNo())));
+                channelCode -> orderCommandFacade.closeReverseOrder(new CloseReverseOrderCommand(
+                        channelCode, payload.externalOrderNo(), payload.externalReverseNo(), payload.closedAt())));
     }
 
     private OpenCallbackResult executeForward(OpenCallbackPrincipal principal,

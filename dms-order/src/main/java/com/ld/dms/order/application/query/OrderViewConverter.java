@@ -34,9 +34,12 @@ final class OrderViewConverter {
                 longValue(entity.getRefundedAmount()),
                 entity.getOrderStatus(),
                 entity.getSettlementHold(),
+                entity.getPaidAt(),
+                entity.getShippedAt(),
                 entity.getReceivedAt(),
                 entity.getExpectedSettleAt(),
                 entity.getSettledAt(),
+                entity.getClosedAt(),
                 entity.getCreatedAt());
     }
 
@@ -54,9 +57,12 @@ final class OrderViewConverter {
                 longValue(entity.getRefundedAmount()),
                 entity.getOrderStatus(),
                 entity.getSettlementHold(),
+                entity.getPaidAt(),
+                entity.getShippedAt(),
                 entity.getReceivedAt(),
                 entity.getExpectedSettleAt(),
                 entity.getSettledAt(),
+                entity.getClosedAt(),
                 entity.getCreatedAt());
     }
 
@@ -100,7 +106,9 @@ final class OrderViewConverter {
                 entity.getStatus(),
                 longValue(entity.getRefundAmount()),
                 Boolean.TRUE.equals(entity.getHasItemDetail()),
+                entity.getAppliedAt(),
                 entity.getRefundedAt(),
+                entity.getClosedAt(),
                 entity.getCreatedAt());
     }
 

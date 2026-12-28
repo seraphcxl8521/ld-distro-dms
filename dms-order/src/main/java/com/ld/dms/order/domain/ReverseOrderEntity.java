@@ -20,7 +20,9 @@ public class ReverseOrderEntity extends BaseEntity {
     private Long refundAmount;
     private Boolean hasItemDetail;
     private String itemsJson;
+    private LocalDateTime appliedAt;
     private LocalDateTime refundedAt;
+    private LocalDateTime closedAt;
 
     public Long getTenantId() {
         return tenantId;
@@ -94,11 +96,27 @@ public class ReverseOrderEntity extends BaseEntity {
         this.itemsJson = itemsJson;
     }
 
+    public LocalDateTime getAppliedAt() {
+        return appliedAt;
+    }
+
+    public void setAppliedAt(LocalDateTime appliedAt) {
+        this.appliedAt = appliedAt;
+    }
+
     public LocalDateTime getRefundedAt() {
         return refundedAt;
     }
 
     public void setRefundedAt(LocalDateTime refundedAt) {
         this.refundedAt = refundedAt;
+    }
+
+    public LocalDateTime getClosedAt() {
+        return closedAt;
+    }
+
+    public void setClosedAt(LocalDateTime closedAt) {
+        this.closedAt = closedAt;
     }
 }

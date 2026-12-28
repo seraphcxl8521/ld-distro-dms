@@ -123,6 +123,7 @@ public class ReverseOrderService {
         reverse.setRefundAmount(command.refundAmount());
         reverse.setHasItemDetail(hasItemDetail);
         reverse.setItemsJson(hasItemDetail ? serialize(requested, "逆向单行明细") : null);
+        reverse.setAppliedAt(command.appliedAt() == null ? now : command.appliedAt());
         reverse.setCreatedAt(now);
         reverse.setUpdatedAt(now);
         reverseOrderMapper.insert(reverse);
@@ -201,6 +202,7 @@ public class ReverseOrderService {
         order.setRefundedAmount(nz(order.getRefundedAmount()) + command.refundAmount());
 
         LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime refundedAt = command.refundedAt() == null ? now : command.refundedAt();
         String itemsJson = serialize(allocationPayloads, "逆向单分摊结果");
         ReverseType reverseType = existing != null && existing.getReverseType() != null
                 ? existing.getReverseType() : command.reverseType();
@@ -211,7 +213,7 @@ public class ReverseOrderService {
             reverse.setRefundAmount(command.refundAmount());
             reverse.setHasItemDetail(hasItemDetail);
             reverse.setItemsJson(itemsJson);
-            reverse.setRefundedAt(now);
+            reverse.setRefundedAt(refundedAt);
             reverseOrderMapper.updateById(reverse);
         } else {
             reverse = new ReverseOrderEntity();
@@ -224,7 +226,8 @@ public class ReverseOrderService {
             reverse.setRefundAmount(command.refundAmount());
             reverse.setHasItemDetail(hasItemDetail);
             reverse.setItemsJson(itemsJson);
-            reverse.setRefundedAt(now);
+            reverse.setAppliedAt(now);
+            reverse.setRefundedAt(refundedAt);
             reverse.setCreatedAt(now);
             reverse.setUpdatedAt(now);
             reverseOrderMapper.insert(reverse);
@@ -242,11 +245,11 @@ public class ReverseOrderService {
                 hasItemDetail,
                 orderWasSettled,
                 allocationPayloads,
-                now));
+                refundedAt));
 
         if (remainingProcessing(order.getId()) == 0) {
             order.setSettlementHold(false);
-            advanceAfterHoldRelease(order, now);
+            advanceAfterHoldRelease(order, now, refundedAt);
         }
         distributionOrderMapper.updateById(order);
         return reverseResult(reverse, order, false);
@@ -277,11 +280,13 @@ public class ReverseOrderService {
         }
 
         LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime closedAt = command.closedAt() == null ? now : command.closedAt();
         reverse.setStatus(ReverseOrderStatus.CLOSED);
+        reverse.setClosedAt(closedAt);
         reverseOrderMapper.updateById(reverse);
         if (remainingProcessing(order.getId()) == 0) {
             order.setSettlementHold(false);
-            advanceAfterHoldRelease(order, now);
+            advanceAfterHoldRelease(order, now, closedAt);
             distributionOrderMapper.updateById(order);
         }
         return reverseResult(reverse, order, false);
@@ -354,13 +359,14 @@ public class ReverseOrderService {
     /**
      * 挂起解除后的订单推进：未结算全退转 CLOSED（不发结算事件）；已 RECEIVED 且到期则立即结算并发布净额事件。
      */
-    private void advanceAfterHoldRelease(DistributionOrderEntity order, LocalDateTime now) {
+    private void advanceAfterHoldRelease(DistributionOrderEntity order, LocalDateTime now, LocalDateTime closedAt) {
         OrderStatus status = order.getOrderStatus();
         if (status == OrderStatus.SETTLED || status == OrderStatus.CLOSED) {
             return;
         }
         if (nz(order.getRefundedAmount()) == nz(order.getCommissionableAmount())) {
             order.setOrderStatus(OrderStatus.CLOSED);
+            order.setClosedAt(closedAt);
             return;
         }
         if (status == OrderStatus.RECEIVED

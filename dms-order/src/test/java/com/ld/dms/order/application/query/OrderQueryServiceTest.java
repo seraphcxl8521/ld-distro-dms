@@ -132,6 +132,12 @@ class OrderQueryServiceTest {
         assertThat(view.buyerExternalId()).isEqualTo("BUYER-1001");
         assertThat(view.orderStatus()).isEqualTo(OrderStatus.PAID);
         assertThat(view.settlementHold()).isFalse();
+        assertThat(view.paidAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.shippedAt()).isEqualTo(NOW.minusHours(12));
+        assertThat(view.receivedAt()).isEqualTo(NOW.minusHours(6));
+        assertThat(view.expectedSettleAt()).isEqualTo(NOW.plusDays(7));
+        assertThat(view.settledAt()).isEqualTo(NOW.minusHours(1));
+        assertThat(view.closedAt()).isEqualTo(NOW);
 
         ArgumentCaptor<Page<DistributionOrderEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
         ArgumentCaptor<Wrapper<DistributionOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
@@ -242,6 +248,9 @@ class OrderQueryServiceTest {
         assertThat(view.reverseType()).isEqualTo(ReverseType.RETURN_REFUND);
         assertThat(view.status()).isEqualTo(ReverseOrderStatus.PROCESSING);
         assertThat(view.hasItemDetail()).isTrue();
+        assertThat(view.appliedAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.refundedAt()).isEqualTo(NOW);
+        assertThat(view.closedAt()).isEqualTo(NOW.plusHours(1));
 
         ArgumentCaptor<Page<ReverseOrderEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
         ArgumentCaptor<Wrapper<ReverseOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
@@ -289,6 +298,9 @@ class OrderQueryServiceTest {
         DistributorOrderSummaryView view = page.items().get(0);
         assertThat(view.orderId()).isEqualTo(ORDER_ID);
         assertThat(view.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
+        assertThat(view.paidAt()).isEqualTo(NOW.minusDays(1));
+        assertThat(view.shippedAt()).isEqualTo(NOW.minusHours(12));
+        assertThat(view.closedAt()).isEqualTo(NOW);
         assertThat(componentNames(DistributorOrderSummaryView.class))
                 .doesNotContain("buyerExternalId", "attributionChain", "attributionSnapshot");
 
@@ -407,6 +419,12 @@ class OrderQueryServiceTest {
         entity.setRefundedAmount(0L);
         entity.setOrderStatus(status);
         entity.setSettlementHold(false);
+        entity.setPaidAt(NOW.minusDays(1));
+        entity.setShippedAt(NOW.minusHours(12));
+        entity.setReceivedAt(NOW.minusHours(6));
+        entity.setExpectedSettleAt(NOW.plusDays(7));
+        entity.setSettledAt(NOW.minusHours(1));
+        entity.setClosedAt(NOW);
         entity.setCreatedAt(NOW);
         return entity;
     }
@@ -440,7 +458,9 @@ class OrderQueryServiceTest {
         entity.setStatus(status);
         entity.setRefundAmount(500L);
         entity.setHasItemDetail(true);
+        entity.setAppliedAt(NOW.minusDays(1));
         entity.setRefundedAt(NOW);
+        entity.setClosedAt(NOW.plusHours(1));
         entity.setCreatedAt(NOW);
         return entity;
     }

@@ -130,6 +130,35 @@ class OrderFulfillmentServiceTest {
         assertThat(result.orderStatus()).isEqualTo(OrderStatus.SHIPPED);
         assertThat(result.idempotentReplay()).isFalse();
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(order.getShippedAt()).isEqualTo(NOW);
+        verify(distributionOrderMapper).updateById(order);
+    }
+
+    @Test
+    void markShippedPersistsProvidedShippedAt() {
+        DistributionOrderEntity order = order(OrderStatus.PAID);
+        when(distributionOrderMapper.selectByExternalOrderNoForUpdate(CHANNEL, EXT_ORDER_NO)).thenReturn(order);
+        LocalDateTime customShippedAt = LocalDateTime.of(2026, 12, 20, 9, 15, 0);
+
+        service.markShipped(new MarkOrderShippedCommand(CHANNEL, EXT_ORDER_NO, customShippedAt));
+
+        assertThat(order.getShippedAt()).isEqualTo(customShippedAt);
+        verify(distributionOrderMapper).updateById(order);
+    }
+
+    @Test
+    void markReceivedUsesProvidedReceivedAtForExpectedSettleAt() {
+        DistributionOrderEntity order = order(OrderStatus.SHIPPED);
+        when(distributionOrderMapper.selectByExternalOrderNoForUpdate(CHANNEL, EXT_ORDER_NO)).thenReturn(order);
+        when(tenantQueryFacade.settlementWindowDays(TENANT_ID)).thenReturn(7);
+        LocalDateTime customReceivedAt = LocalDateTime.of(2026, 12, 20, 18, 0, 0);
+
+        OrderCommandResult result = service.markReceived(
+                new MarkOrderReceivedCommand(CHANNEL, EXT_ORDER_NO, customReceivedAt));
+
+        assertThat(result.orderStatus()).isEqualTo(OrderStatus.RECEIVED);
+        assertThat(order.getReceivedAt()).isEqualTo(customReceivedAt);
+        assertThat(order.getExpectedSettleAt()).isEqualTo(customReceivedAt.plusDays(7));
         verify(distributionOrderMapper).updateById(order);
     }
 
@@ -233,6 +262,20 @@ class OrderFulfillmentServiceTest {
         assertThat(payload.get("refundedAmount").asLong()).isEqualTo(2000L);
         assertThat(payload.get("netSettledAmount").asLong()).isEqualTo(6000L);
         assertThat(payload.get("settledAt").asText()).isEqualTo("2026-12-28T10:00:00");
+    }
+
+    @Test
+    void markCompletedFillsProvidedReceivedAtWhenAbsent() {
+        DistributionOrderEntity order = order(OrderStatus.PAID);
+        when(distributionOrderMapper.selectByExternalOrderNoForUpdate(CHANNEL, EXT_ORDER_NO)).thenReturn(order);
+        when(reverseOrderMapper.selectCount(any(QueryWrapper.class))).thenReturn(0L);
+        LocalDateTime customReceivedAt = LocalDateTime.of(2026, 12, 21, 12, 0, 0);
+
+        service.markCompleted(new MarkOrderCompletedCommand(CHANNEL, EXT_ORDER_NO, customReceivedAt));
+
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.SETTLED);
+        assertThat(order.getReceivedAt()).isEqualTo(customReceivedAt);
+        assertThat(order.getSettledAt()).isEqualTo(NOW);
     }
 
     @Test
