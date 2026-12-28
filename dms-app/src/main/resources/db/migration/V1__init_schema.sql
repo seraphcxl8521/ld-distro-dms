@@ -244,9 +244,12 @@ CREATE TABLE ord_distribution_order (
     refunded_amount BIGINT NOT NULL DEFAULT 0 COMMENT '累计已退金额（单位：分）',
     order_status VARCHAR(16) NOT NULL DEFAULT 'PAID' COMMENT '订单状态：PAID=已支付，SHIPPED=已发货，RECEIVED=已收货，SETTLED=已结算，CLOSED=已关闭',
     settlement_hold TINYINT(1) NOT NULL DEFAULT 0 COMMENT '结算挂起标识：0=正常，1=挂起',
+    paid_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '支付时间',
+    shipped_at DATETIME(3) NULL COMMENT '发货时间',
     received_at DATETIME(3) NULL COMMENT '确认收货时间',
     expected_settle_at DATETIME(3) NULL COMMENT '预计可结算时间（received_at + T+N 天）',
     settled_at DATETIME(3) NULL COMMENT '实际结算时间',
+    closed_at DATETIME(3) NULL COMMENT '关闭时间',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     extra_json JSON NULL COMMENT '预留扩展字段 JSON',
@@ -254,6 +257,8 @@ CREATE TABLE ord_distribution_order (
     UNIQUE KEY uk_tenant_ext_order (tenant_id, channel_code, external_order_no),
     UNIQUE KEY uk_tenant_order_no (tenant_id, order_no),
     KEY idx_tenant_dist_time (tenant_id, distributor_id, created_at),
+    KEY idx_tenant_paid_at (tenant_id, paid_at),
+    KEY idx_tenant_settled_at (tenant_id, settled_at),
     KEY idx_settle_scan (order_status, settlement_hold, expected_settle_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='正向分销订单主表（不可变单据，不设软删除）';
 
@@ -304,14 +309,18 @@ CREATE TABLE ord_reverse_order (
     refund_amount BIGINT NOT NULL DEFAULT 0 COMMENT '退款金额（单位：分）',
     has_item_detail TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否带订单行明细：0=无明细按实付占比分摊，1=带明细精准冲正',
     items_json JSON NULL COMMENT '订单行退款明细 JSON（含 order_item_id、行退款额与数量）',
+    applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '售后申请时间',
     refunded_at DATETIME(3) NULL COMMENT '退款完成时间',
+    closed_at DATETIME(3) NULL COMMENT '关闭时间',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     extra_json JSON NULL COMMENT '预留扩展字段 JSON',
     PRIMARY KEY (id),
     UNIQUE KEY uk_tenant_ext_reverse (tenant_id, external_reverse_no),
     UNIQUE KEY uk_tenant_reverse_no (tenant_id, reverse_no),
-    KEY idx_tenant_order_status (tenant_id, order_id, status)
+    KEY idx_tenant_order_status (tenant_id, order_id, status),
+    KEY idx_tenant_applied_at (tenant_id, applied_at),
+    KEY idx_tenant_refunded_at (tenant_id, refunded_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='逆向售后单表（三态流转，不设软删除）';
 
 -- ----------------------------------------------------------------------------
@@ -367,13 +376,16 @@ CREATE TABLE cms_commission_record (
     reversed_amount BIGINT NOT NULL DEFAULT 0 COMMENT '累计已冲正金额（单位：分）',
     status VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT '分润状态：PENDING=待结算，SETTLED=已结算，FULLY_REVERSED=已全额冲正',
     settled_at DATETIME(3) NULL COMMENT '结算完成时间',
+    reversed_at DATETIME(3) NULL COMMENT '全额冲正时间',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     extra_json JSON NULL COMMENT '预留扩展字段 JSON',
     PRIMARY KEY (id),
     UNIQUE KEY uk_idempotent_item_ben (tenant_id, order_item_id, beneficiary_distributor_id, commission_type),
     KEY idx_tenant_ben_status (tenant_id, beneficiary_distributor_id, status),
-    KEY idx_tenant_order (tenant_id, order_id)
+    KEY idx_tenant_order (tenant_id, order_id),
+    KEY idx_tenant_settled_at (tenant_id, settled_at),
+    KEY idx_tenant_created_at (tenant_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='正向分润明细表（幂等唯一键，不设软删除）';
 
 CREATE TABLE cms_commission_reversal (
@@ -455,13 +467,18 @@ CREATE TABLE stl_withdrawal_request (
     status VARCHAR(16) NOT NULL DEFAULT 'PENDING_REVIEW' COMMENT '提现状态：PENDING_REVIEW=待审核，APPROVED=已通过，REJECTED=已驳回，PAYING=打款中，PAID=已打款，PAY_FAILED=打款失败，TERMINATED=已终止',
     reviewer_id BIGINT NULL COMMENT '审核人 ID',
     reviewed_at DATETIME(3) NULL COMMENT '审核时间',
+    paid_at DATETIME(3) NULL COMMENT '打款成功时间',
+    terminated_at DATETIME(3) NULL COMMENT '终止时间',
     reject_or_terminate_reason VARCHAR(512) NULL COMMENT '驳回或终止原因',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     extra_json JSON NULL COMMENT '预留扩展字段 JSON',
     PRIMARY KEY (id),
     UNIQUE KEY uk_tenant_withdraw_no (tenant_id, withdraw_no),
-    KEY idx_tenant_dist_status (tenant_id, distributor_id, status)
+    KEY idx_tenant_dist_status (tenant_id, distributor_id, status),
+    KEY idx_tenant_reviewed_at (tenant_id, reviewed_at),
+    KEY idx_tenant_paid_at (tenant_id, paid_at),
+    KEY idx_tenant_created_at (tenant_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='提现申请单表（不设软删除）';
 
 CREATE TABLE stl_payout_order (
@@ -478,13 +495,16 @@ CREATE TABLE stl_payout_order (
     fail_message VARCHAR(512) NULL COMMENT '失败原因',
     next_query_at DATETIME(3) NULL COMMENT '超时查单时间',
     paid_at DATETIME(3) NULL COMMENT '打款成功时间',
+    failed_at DATETIME(3) NULL COMMENT '打款失败时间',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
     extra_json JSON NULL COMMENT '预留扩展字段 JSON',
     PRIMARY KEY (id),
     UNIQUE KEY uk_tenant_payout_no (tenant_id, payout_no),
     UNIQUE KEY uk_withdraw_attempt (tenant_id, withdrawal_id, attempt_no),
-    KEY idx_paying_query (status, next_query_at)
+    KEY idx_paying_query (status, next_query_at),
+    KEY idx_tenant_created_at (tenant_id, created_at),
+    KEY idx_tenant_paid_at (tenant_id, paid_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='打款执行单表（支持失败重试，不设软删除）';
 
 -- ----------------------------------------------------------------------------

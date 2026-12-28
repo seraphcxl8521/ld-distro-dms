@@ -8,7 +8,7 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`2fd2c852098c3d3095d32a18e6e992bb2b8c1138d12e0bd9ea6391803221d404`
+- 迁移脚本 SHA-256：`c196515b39b3075dac7d5704cafe11336f58495457e1f12678e91a52aa5a0592`
 - 核心表数量：26
 
 ## 物理约束复核
@@ -34,18 +34,18 @@
 | 10 | `dst_distributor` | dms-distributor | 分销商主表与物化路径层级树（支持软删除） | 24 |
 | 11 | `dst_reparent_log` | dms-distributor | 分销商移线审计日志表（只追加，不可删除） | 13 |
 | 12 | `dst_tier_change_log` | dms-distributor | 分销商晋升与人工调级日志表（只追加，不可删除） | 12 |
-| 13 | `ord_distribution_order` | dms-order | 正向分销订单主表（不可变单据，不设软删除） | 20 |
+| 13 | `ord_distribution_order` | dms-order | 正向分销订单主表（不可变单据，不设软删除） | 23 |
 | 14 | `ord_order_item` | dms-order | 分销订单行 SKU 明细表（不可变单据，不设软删除） | 15 |
 | 15 | `ord_attribution_snapshot` | dms-order | 下单时刻归因快照表（与订单 1:1，不可变，不设软删除） | 10 |
-| 16 | `ord_reverse_order` | dms-order | 逆向售后单表（三态流转，不设软删除） | 14 |
+| 16 | `ord_reverse_order` | dms-order | 逆向售后单表（三态流转，不设软删除） | 16 |
 | 17 | `cms_rule` | dms-commission | 租户分润规则方案表（支持软删除） | 13 |
 | 18 | `cms_rule_item_override` | dms-commission | 外部 SKU/类目分润覆盖规则表（支持软删除） | 12 |
-| 19 | `cms_commission_record` | dms-commission | 正向分润明细表（幂等唯一键，不设软删除） | 16 |
+| 19 | `cms_commission_record` | dms-commission | 正向分润明细表（幂等唯一键，不设软删除） | 17 |
 | 20 | `cms_commission_reversal` | dms-commission | 分润冲正流水表（Append-Only，不设软删除） | 12 |
 | 21 | `stl_account` | dms-settlement | 分销商结算账户表（四余额列非负，乐观锁，不设软删除） | 12 |
 | 22 | `stl_ledger_entry` | dms-settlement | 资金流水账本表（Append-Only，不设软删除，严禁篡改金额） | 14 |
-| 23 | `stl_withdrawal_request` | dms-settlement | 提现申请单表（不设软删除） | 18 |
-| 24 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 16 |
+| 23 | `stl_withdrawal_request` | dms-settlement | 提现申请单表（不设软删除） | 20 |
+| 24 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 17 |
 | 25 | `int_channel_config` | dms-integration | 外部商城与打款通道配置表（支持软删除） | 13 |
 | 26 | `int_callback_log` | dms-integration | 外部回调原始日志与防重表（只追加，不设软删除） | 11 |
 
@@ -390,9 +390,12 @@
 | `refunded_amount` | BIGINT | 是 | 0 | - | 累计已退金额（单位：分） |
 | `order_status` | VARCHAR(16) | 是 | 'PAID' | - | 订单状态：PAID=已支付，SHIPPED=已发货，RECEIVED=已收货，SETTLED=已结算，CLOSED=已关闭 |
 | `settlement_hold` | TINYINT(1) | 是 | 0 | - | 结算挂起标识：0=正常，1=挂起 |
+| `paid_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 支付时间 |
+| `shipped_at` | DATETIME(3) | 否 | - | - | 发货时间 |
 | `received_at` | DATETIME(3) | 否 | - | - | 确认收货时间 |
 | `expected_settle_at` | DATETIME(3) | 否 | - | - | 预计可结算时间（received_at + T+N 天） |
 | `settled_at` | DATETIME(3) | 否 | - | - | 实际结算时间 |
+| `closed_at` | DATETIME(3) | 否 | - | - | 关闭时间 |
 | `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
 | `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
 | `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
@@ -402,6 +405,8 @@
 - `uk_tenant_ext_order`：UNIQUE KEY uk_tenant_ext_order (tenant_id, channel_code, external_order_no)
 - `uk_tenant_order_no`：UNIQUE KEY uk_tenant_order_no (tenant_id, order_no)
 - `idx_tenant_dist_time`：KEY idx_tenant_dist_time (tenant_id, distributor_id, created_at)
+- `idx_tenant_paid_at`：KEY idx_tenant_paid_at (tenant_id, paid_at)
+- `idx_tenant_settled_at`：KEY idx_tenant_settled_at (tenant_id, settled_at)
 - `idx_settle_scan`：KEY idx_settle_scan (order_status, settlement_hold, expected_settle_at)
 
 ### `ord_order_item`
@@ -477,7 +482,9 @@
 | `refund_amount` | BIGINT | 是 | 0 | - | 退款金额（单位：分） |
 | `has_item_detail` | TINYINT(1) | 是 | 0 | - | 是否带订单行明细：0=无明细按实付占比分摊，1=带明细精准冲正 |
 | `items_json` | JSON | 否 | - | - | 订单行退款明细 JSON（含 order_item_id、行退款额与数量） |
+| `applied_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 售后申请时间 |
 | `refunded_at` | DATETIME(3) | 否 | - | - | 退款完成时间 |
+| `closed_at` | DATETIME(3) | 否 | - | - | 关闭时间 |
 | `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
 | `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
 | `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
@@ -487,6 +494,8 @@
 - `uk_tenant_ext_reverse`：UNIQUE KEY uk_tenant_ext_reverse (tenant_id, external_reverse_no)
 - `uk_tenant_reverse_no`：UNIQUE KEY uk_tenant_reverse_no (tenant_id, reverse_no)
 - `idx_tenant_order_status`：KEY idx_tenant_order_status (tenant_id, order_id, status)
+- `idx_tenant_applied_at`：KEY idx_tenant_applied_at (tenant_id, applied_at)
+- `idx_tenant_refunded_at`：KEY idx_tenant_refunded_at (tenant_id, refunded_at)
 
 ### `cms_rule`
 
@@ -563,6 +572,7 @@
 | `reversed_amount` | BIGINT | 是 | 0 | - | 累计已冲正金额（单位：分） |
 | `status` | VARCHAR(16) | 是 | 'PENDING' | - | 分润状态：PENDING=待结算，SETTLED=已结算，FULLY_REVERSED=已全额冲正 |
 | `settled_at` | DATETIME(3) | 否 | - | - | 结算完成时间 |
+| `reversed_at` | DATETIME(3) | 否 | - | - | 全额冲正时间 |
 | `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
 | `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
 | `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
@@ -572,6 +582,8 @@
 - `uk_idempotent_item_ben`：UNIQUE KEY uk_idempotent_item_ben (tenant_id, order_item_id, beneficiary_distributor_id, commission_type)
 - `idx_tenant_ben_status`：KEY idx_tenant_ben_status (tenant_id, beneficiary_distributor_id, status)
 - `idx_tenant_order`：KEY idx_tenant_order (tenant_id, order_id)
+- `idx_tenant_settled_at`：KEY idx_tenant_settled_at (tenant_id, settled_at)
+- `idx_tenant_created_at`：KEY idx_tenant_created_at (tenant_id, created_at)
 
 ### `cms_commission_reversal`
 
@@ -680,6 +692,8 @@
 | `status` | VARCHAR(16) | 是 | 'PENDING_REVIEW' | - | 提现状态：PENDING_REVIEW=待审核，APPROVED=已通过，REJECTED=已驳回，PAYING=打款中，PAID=已打款，PAY_FAILED=打款失败，TERMINATED=已终止 |
 | `reviewer_id` | BIGINT | 否 | - | - | 审核人 ID |
 | `reviewed_at` | DATETIME(3) | 否 | - | - | 审核时间 |
+| `paid_at` | DATETIME(3) | 否 | - | - | 打款成功时间 |
+| `terminated_at` | DATETIME(3) | 否 | - | - | 终止时间 |
 | `reject_or_terminate_reason` | VARCHAR(512) | 否 | - | - | 驳回或终止原因 |
 | `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
 | `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
@@ -689,6 +703,9 @@
 
 - `uk_tenant_withdraw_no`：UNIQUE KEY uk_tenant_withdraw_no (tenant_id, withdraw_no)
 - `idx_tenant_dist_status`：KEY idx_tenant_dist_status (tenant_id, distributor_id, status)
+- `idx_tenant_reviewed_at`：KEY idx_tenant_reviewed_at (tenant_id, reviewed_at)
+- `idx_tenant_paid_at`：KEY idx_tenant_paid_at (tenant_id, paid_at)
+- `idx_tenant_created_at`：KEY idx_tenant_created_at (tenant_id, created_at)
 
 ### `stl_payout_order`
 
@@ -712,6 +729,7 @@
 | `fail_message` | VARCHAR(512) | 否 | - | - | 失败原因 |
 | `next_query_at` | DATETIME(3) | 否 | - | - | 超时查单时间 |
 | `paid_at` | DATETIME(3) | 否 | - | - | 打款成功时间 |
+| `failed_at` | DATETIME(3) | 否 | - | - | 打款失败时间 |
 | `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
 | `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
 | `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
@@ -721,6 +739,8 @@
 - `uk_tenant_payout_no`：UNIQUE KEY uk_tenant_payout_no (tenant_id, payout_no)
 - `uk_withdraw_attempt`：UNIQUE KEY uk_withdraw_attempt (tenant_id, withdrawal_id, attempt_no)
 - `idx_paying_query`：KEY idx_paying_query (status, next_query_at)
+- `idx_tenant_created_at`：KEY idx_tenant_created_at (tenant_id, created_at)
+- `idx_tenant_paid_at`：KEY idx_tenant_paid_at (tenant_id, paid_at)
 
 ### `int_channel_config`
 
