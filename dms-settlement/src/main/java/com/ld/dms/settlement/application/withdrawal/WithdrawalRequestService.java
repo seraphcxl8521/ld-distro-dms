@@ -186,7 +186,9 @@ public class WithdrawalRequestService {
             refundWithdrawal(tenantId, current);
             current.setStatus(WithdrawalStatus.TERMINATED);
             current.setReviewerId(operatorId);
-            current.setReviewedAt(LocalDateTime.now());
+            LocalDateTime now = LocalDateTime.now();
+            current.setReviewedAt(now);
+            current.setTerminatedAt(now);
             current.setRejectOrTerminateReason(normalizedReason);
             withdrawalRequestMapper.updateById(current);
             return toResult(current, false);

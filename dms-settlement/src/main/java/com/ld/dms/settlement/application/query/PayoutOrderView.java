@@ -20,5 +20,6 @@ public record PayoutOrderView(long id,
                               String failMessage,
                               LocalDateTime nextQueryAt,
                               LocalDateTime paidAt,
+                              LocalDateTime failedAt,
                               LocalDateTime createdAt) {
 }

@@ -6,6 +6,8 @@ import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.page.PageQuery;
 import com.ld.dms.common.page.PageResult;
+import com.ld.dms.common.query.SortDir;
+import com.ld.dms.common.query.TimeRangeValidator;
 import com.ld.dms.settlement.domain.LedgerEntryEntity;
 import com.ld.dms.settlement.domain.PayoutOrderEntity;
 import com.ld.dms.settlement.domain.SettlementAccountEntity;
@@ -16,7 +18,6 @@ import com.ld.dms.settlement.infrastructure.mapper.SettlementAccountMapper;
 import com.ld.dms.settlement.infrastructure.mapper.WithdrawalRequestMapper;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -74,20 +75,9 @@ public class TenantSettlementQueryService {
 
     public PageResult<LedgerEntryView> listLedger(long tenantId, TenantLedgerListQuery query) {
         TenantLedgerListQuery q = query == null
-                ? new TenantLedgerListQuery(null, null, null, null, null, null, 1, 20) : query;
+                ? new TenantLedgerListQuery(null, null, null, null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.from(), q.to());
-
-        QueryWrapper<LedgerEntryEntity> wrapper = new QueryWrapper<LedgerEntryEntity>()
-                .eq("tenant_id", tenantId)
-                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
-                .eq(q.bizType() != null, "biz_type", q.bizType())
-                .eq(q.bucket() != null, "bucket", q.bucket())
-                .like(notBlank(q.bizNo()), "biz_no", trim(q.bizNo()))
-                .ge(q.from() != null, "created_at", q.from())
-                .lt(q.to() != null, "created_at", q.to())
-                .orderByDesc("created_at")
-                .orderByDesc("id");
+        QueryWrapper<LedgerEntryEntity> wrapper = ledgerWrapper(tenantId, q);
         Page<LedgerEntryEntity> pageResult = ledgerEntryMapper.selectPage(
                 new Page<>(page.pageNo(), page.pageSize()), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
@@ -96,29 +86,70 @@ public class TenantSettlementQueryService {
                 totalCount, page.pageNo(), page.pageSize());
     }
 
+    public long countLedger(long tenantId, TenantLedgerListQuery query) {
+        Long total = ledgerEntryMapper.selectCount(ledgerWrapper(tenantId, query));
+        return total == null ? 0L : total;
+    }
+
+    public List<LedgerEntryView> listLedgerBatch(long tenantId, TenantLedgerListQuery query,
+                                                 int pageNo, int batchSize) {
+        SettlementQuerySupport.validateBatch(pageNo, batchSize);
+        Page<LedgerEntryEntity> pageResult = ledgerEntryMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), ledgerWrapper(tenantId, query));
+        return SettlementViewConverter.toLedgerEntries(pageResult == null ? null : pageResult.getRecords());
+    }
+
     public PageResult<WithdrawalSummaryView> listWithdrawals(long tenantId,
                                                              TenantWithdrawalListQuery query) {
         TenantWithdrawalListQuery q = query == null
-                ? new TenantWithdrawalListQuery(null, null, null, null, null, null, 1, 20) : query;
+                ? new TenantWithdrawalListQuery(null, null, null, null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.from(), q.to());
-
-        QueryWrapper<WithdrawalRequestEntity> wrapper = new QueryWrapper<WithdrawalRequestEntity>()
-                .eq("tenant_id", tenantId)
-                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
-                .eq(q.status() != null, "status", q.status())
-                .eq(q.payoutChannel() != null, "payout_channel", q.payoutChannel())
-                .like(notBlank(q.withdrawNo()), "withdraw_no", trim(q.withdrawNo()))
-                .ge(q.from() != null, "created_at", q.from())
-                .lt(q.to() != null, "created_at", q.to())
-                .orderByDesc("created_at")
-                .orderByDesc("id");
+        QueryWrapper<WithdrawalRequestEntity> wrapper = withdrawalWrapper(tenantId, q);
         Page<WithdrawalRequestEntity> pageResult = withdrawalRequestMapper.selectPage(
                 new Page<>(page.pageNo(), page.pageSize()), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<WithdrawalRequestEntity> rows = pageResult == null ? null : pageResult.getRecords();
         return new PageResult<>(SettlementViewConverter.toWithdrawalSummaries(rows),
                 totalCount, page.pageNo(), page.pageSize());
+    }
+
+    public long countWithdrawals(long tenantId, TenantWithdrawalListQuery query) {
+        Long total = withdrawalRequestMapper.selectCount(withdrawalWrapper(tenantId, query));
+        return total == null ? 0L : total;
+    }
+
+    public List<WithdrawalSummaryView> listWithdrawalsBatch(long tenantId, TenantWithdrawalListQuery query,
+                                                            int pageNo, int batchSize) {
+        SettlementQuerySupport.validateBatch(pageNo, batchSize);
+        Page<WithdrawalRequestEntity> pageResult = withdrawalRequestMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), withdrawalWrapper(tenantId, query));
+        return SettlementViewConverter.toWithdrawalSummaries(pageResult == null ? null : pageResult.getRecords());
+    }
+
+    public PageResult<PayoutOrderView> listPayouts(long tenantId, TenantPayoutListQuery query) {
+        TenantPayoutListQuery q = query == null
+                ? new TenantPayoutListQuery(null, null, null, null, null, null, null, null, null, null, 1, 20) : query;
+        PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
+        QueryWrapper<PayoutOrderEntity> wrapper = payoutWrapper(tenantId, q);
+        Page<PayoutOrderEntity> pageResult = payoutOrderMapper.selectPage(
+                new Page<>(page.pageNo(), page.pageSize()), wrapper);
+        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
+        List<PayoutOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
+        return new PageResult<>(SettlementViewConverter.toPayoutOrders(rows),
+                totalCount, page.pageNo(), page.pageSize());
+    }
+
+    public long countPayouts(long tenantId, TenantPayoutListQuery query) {
+        Long total = payoutOrderMapper.selectCount(payoutWrapper(tenantId, query));
+        return total == null ? 0L : total;
+    }
+
+    public List<PayoutOrderView> listPayoutsBatch(long tenantId, TenantPayoutListQuery query,
+                                                  int pageNo, int batchSize) {
+        SettlementQuerySupport.validateBatch(pageNo, batchSize);
+        Page<PayoutOrderEntity> pageResult = payoutOrderMapper.selectPage(
+                new Page<>(pageNo, batchSize, false), payoutWrapper(tenantId, query));
+        return SettlementViewConverter.toPayoutOrders(pageResult == null ? null : pageResult.getRecords());
     }
 
     public WithdrawalDetailView getWithdrawalDetail(long tenantId, long withdrawalId) {
@@ -140,10 +171,63 @@ public class TenantSettlementQueryService {
                 SettlementViewConverter.toPayoutOrders(attempts));
     }
 
-    private static void validateRange(LocalDateTime from, LocalDateTime to) {
-        if (from != null && to != null && !from.isBefore(to)) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "时间范围必须满足 from < to");
-        }
+    private static QueryWrapper<LedgerEntryEntity> ledgerWrapper(long tenantId, TenantLedgerListQuery q) {
+        String timeColumn = SettlementQuerySupport.resolveTimeField(
+                q.timeField(), SettlementQuerySupport.LedgerField.values());
+        String sortColumn = SettlementQuerySupport.resolveSortBy(
+                q.sortBy(), SettlementQuerySupport.LedgerField.values());
+        SortDir sortDir = SortDir.parse(q.sortDir());
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new QueryWrapper<LedgerEntryEntity>()
+                .eq("tenant_id", tenantId)
+                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
+                .eq(q.bizType() != null, "biz_type", q.bizType())
+                .eq(q.bucket() != null, "bucket", q.bucket())
+                .like(notBlank(q.bizNo()), "biz_no", trim(q.bizNo()))
+                .ge(q.from() != null, timeColumn, q.from())
+                .lt(q.to() != null, timeColumn, q.to())
+                .orderBy(true, sortDir == SortDir.ASC, sortColumn)
+                .orderBy(true, sortDir == SortDir.ASC, "id");
+    }
+
+    private static QueryWrapper<WithdrawalRequestEntity> withdrawalWrapper(long tenantId,
+                                                                           TenantWithdrawalListQuery q) {
+        String timeColumn = SettlementQuerySupport.resolveTimeField(
+                q.timeField(), SettlementQuerySupport.WithdrawalField.values());
+        String sortColumn = SettlementQuerySupport.resolveSortBy(
+                q.sortBy(), SettlementQuerySupport.WithdrawalField.values());
+        SortDir sortDir = SortDir.parse(q.sortDir());
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new QueryWrapper<WithdrawalRequestEntity>()
+                .eq("tenant_id", tenantId)
+                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
+                .eq(q.status() != null, "status", q.status())
+                .eq(q.payoutChannel() != null, "payout_channel", q.payoutChannel())
+                .like(notBlank(q.withdrawNo()), "withdraw_no", trim(q.withdrawNo()))
+                .ge(q.from() != null, timeColumn, q.from())
+                .lt(q.to() != null, timeColumn, q.to())
+                .orderBy(true, sortDir == SortDir.ASC, sortColumn)
+                .orderBy(true, sortDir == SortDir.ASC, "id");
+    }
+
+    private static QueryWrapper<PayoutOrderEntity> payoutWrapper(long tenantId, TenantPayoutListQuery q) {
+        String timeColumn = SettlementQuerySupport.resolveTimeField(
+                q.timeField(), SettlementQuerySupport.PayoutField.values());
+        String sortColumn = SettlementQuerySupport.resolveSortBy(
+                q.sortBy(), SettlementQuerySupport.PayoutField.values());
+        SortDir sortDir = SortDir.parse(q.sortDir());
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new QueryWrapper<PayoutOrderEntity>()
+                .eq("tenant_id", tenantId)
+                .eq(q.withdrawalId() != null, "withdrawal_id", q.withdrawalId())
+                .eq(q.payoutChannel() != null, "payout_channel", q.payoutChannel())
+                .eq(q.status() != null, "status", q.status())
+                .like(notBlank(q.payoutNo()), "payout_no", trim(q.payoutNo()))
+                .like(notBlank(q.channelTradeNo()), "channel_trade_no", trim(q.channelTradeNo()))
+                .ge(q.from() != null, timeColumn, q.from())
+                .lt(q.to() != null, timeColumn, q.to())
+                .orderBy(true, sortDir == SortDir.ASC, sortColumn)
+                .orderBy(true, sortDir == SortDir.ASC, "id");
     }
 
     private static boolean notBlank(String value) {
