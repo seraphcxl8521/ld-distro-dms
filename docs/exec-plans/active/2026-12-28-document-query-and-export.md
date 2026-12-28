@@ -13,7 +13,7 @@
   - `lane-order`（阶段 2，T4a / T4b / T4c）
   - `lane-commission`（阶段 2，T5a / T5b）
   - `lane-settlement`（阶段 2，T6a / T6b / T6c）
-- Draft PR：创建后回填
+- Draft PR：[PR #10](https://github.com/seraphcxl8521/ld-distro-dms/pull/10)
 
 ## 目标
 
@@ -35,9 +35,9 @@
 
 ### 阶段 1：公共底座
 
-- [ ] **T1**（`pi`，难度 2，~5 分钟，子工作树 `t1-schema-time`）：更新 `V1__init_schema.sql` 补齐 8 个业务时间列及复合索引，适配 `demo_seed.sql`，运行 `make generate-db-schema` 并通过 Schema 门禁测试
-- [ ] **T2**（`claude`，难度 3，~6 分钟，子工作树 `t2-common-export`）：`dms-common` 新增 `SortDir`、`ExportTimeWindow`、`SafeCsvWriter`、`ErrorCode.EXPORT_ROW_LIMIT_EXCEEDED(42219)`、导出审计事件与单元测试
-- [ ] **T3**（`claude`，难度 3，~5 分钟，主工作树）：合入 T1/T2 后，在 `dms-app` 实现 `ExportRateLimiter`、`CsvExportExecutor`、`GlobalExceptionHandler` 适配与单元测试
+- [x] **T1**（`pi`，难度 2，~5 分钟，子工作树 `t1-schema-time`）：更新 `V1__init_schema.sql` 补齐业务时间列及复合索引，运行 `make generate-db-schema` 并通过 Schema 门禁测试（commit `3088a9f`，已合入主分支）
+- [x] **T2**（`claude`，难度 3，~6 分钟，子工作树 `t2-common-export`）：`dms-common` 新增 `SortDir`、`ExportTimeWindow`、`SafeCsvWriter`、`ErrorCode.EXPORT_ROW_LIMIT_EXCEEDED(42219)`、导出审计事件与单元测试（62/62 通过，commit `5349a57`，已合入主分支）
+- [x] **T3**（`claude`，难度 3，~5 分钟，主工作树）：合入 T1/T2 后，在 `dms-app` 实现 `ExportRateLimiter`、`CsvExportExecutor`、`GlobalExceptionHandler` 适配与单元测试（25/25 专项、336/336 `dms-app` 全量通过，commit `f1e5a7b`）
 
 ### 阶段 2：三大业务域并行
 
