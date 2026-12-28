@@ -2,7 +2,10 @@ package com.ld.dms.app.security;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import com.ld.dms.app.config.CorsProperties;
+import com.ld.dms.distributor.api.DistributorStatusFacade;
 import com.ld.dms.tenant.api.TenantQueryFacade;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -31,6 +34,13 @@ public class IamWebMvcConfig implements WebMvcConfigurer {
 
     public IamWebMvcConfig(TenantQueryFacade tenantQueryFacade, CorsProperties corsProperties) {
         this.iamChannelInterceptor = new IamChannelInterceptor(tenantQueryFacade);
+        this.corsProperties = corsProperties;
+    }
+
+    @Autowired
+    public IamWebMvcConfig(TenantQueryFacade tenantQueryFacade, CorsProperties corsProperties,
+            ObjectProvider<DistributorStatusFacade> distributorStatusFacadeProvider) {
+        this.iamChannelInterceptor = new IamChannelInterceptor(tenantQueryFacade, distributorStatusFacadeProvider);
         this.corsProperties = corsProperties;
     }
 
