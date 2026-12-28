@@ -153,7 +153,7 @@ class DistributorMysqlRedisIntegrationTest {
         TenantContext.runInTenant(tenantId, () -> tenantTierService.createTier(
                 new CreateTierCommand("T1", "一级", 1, null)));
 
-        String mobile = "1380000" + suffix.substring(suffix.length() - 4);
+        String mobile = "1380000" + uniqueDigits4();
         DistributorRegisterResult pending = distributorAuthService.register(
                 new DistributorRegisterCommand(tenantCode, mobile, PASSWORD, "nick", null), CLIENT_IP);
         assertThat(pending.status()).isEqualTo(DistributorStatus.PENDING);
@@ -219,7 +219,7 @@ class DistributorMysqlRedisIntegrationTest {
         String suffix = uniqueSuffix();
         long tenantId = createTenant("R_" + suffix, false);
         String tenantCode = tenantCodes.get(tenantId);
-        String mobile = "1370000" + suffix.substring(suffix.length() - 4);
+        String mobile = "1370000" + uniqueDigits4();
 
         DistributorRegisterResult first = distributorAuthService.register(
                 new DistributorRegisterCommand(tenantCode, mobile, PASSWORD, "first", null), CLIENT_IP);
@@ -257,7 +257,7 @@ class DistributorMysqlRedisIntegrationTest {
         inTenant(tenantId, () -> tenantTierService.createTier(new CreateTierCommand("T2", "二级", 2, null)));
         TierView lowest = inTenant(tenantId, () -> tenantTierService.createTier(
                 new CreateTierCommand("T1", "一级", 1, null)));
-        String mobile = "1360000" + suffix.substring(suffix.length() - 4);
+        String mobile = "1360000" + uniqueDigits4();
 
         DistributorRegisterResult result = distributorAuthService.register(
                 new DistributorRegisterCommand(tenantCode, mobile, PASSWORD, "auto", null), CLIENT_IP);
@@ -505,5 +505,9 @@ class DistributorMysqlRedisIntegrationTest {
     private static String uniqueSuffix() {
         String raw = Long.toString(System.nanoTime(), 36).toUpperCase();
         return raw.length() > 12 ? raw.substring(raw.length() - 12) : raw;
+    }
+
+    private static String uniqueDigits4() {
+        return String.format("%04d", Math.floorMod(System.nanoTime(), 10_000L));
     }
 }
