@@ -10,7 +10,7 @@
 | `docs/exec-plans/completed/` | 已完成并验证过的计划，保留结果与证据 |
 | `docs/exec-plans/tech-debt-tracker.md` | 已知但暂缓处理的技术债 |
 
-当前无进行中的执行计划；已归档计划见 [2026-12-26-project-skeleton-init.md](exec-plans/completed/2026-12-26-project-skeleton-init.md)（工程骨架、Flyway V1、自动化门禁与双端 Vue 3 工程初始化）、[2026-12-28-dms-order-implementation.md](exec-plans/completed/2026-12-28-dms-order-implementation.md)（`dms-order` 模块、`MyBatisOutboxEventPublisher` 清偿 `TD-001`、集成测试与全量门禁验收）与 [2026-12-28-dms-order-acceptance.md](exec-plans/completed/2026-12-28-dms-order-acceptance.md)（`dms-order` 独立集成验收 A1–A10、D1–D4 修复与 R1–R5 定向复测闭环，最终判定 Passing）。
+当前无进行中的执行计划；已归档计划见 [2026-12-26-project-skeleton-init.md](exec-plans/completed/2026-12-26-project-skeleton-init.md)（工程骨架、Flyway V1、自动化门禁与双端 Vue 3 工程初始化）、[2026-12-28-dms-order-implementation.md](exec-plans/completed/2026-12-28-dms-order-implementation.md)（`dms-order` 模块、`MyBatisOutboxEventPublisher` 清偿 `TD-001`、集成测试与全量门禁验收）、[2026-12-28-dms-order-acceptance.md](exec-plans/completed/2026-12-28-dms-order-acceptance.md)（`dms-order` 独立集成验收 A1–A10、D1–D4 修复与 R1–R5 定向复测闭环，最终判定 Passing）、[2026-12-28-dms-settlement-implementation.md](exec-plans/completed/2026-12-28-dms-settlement-implementation.md)（`dms-settlement` 模块实现、单测与真实 MySQL/Redis 集成测试、全量门禁验收与计划归档）与 [2026-12-28-dms-settlement-acceptance.md](exec-plans/completed/2026-12-28-dms-settlement-acceptance.md)（`dms-settlement` 独立集成验收 A1–A10、D1 修复与 R1 定向复测闭环，最终判定 Passing）。
 
 ## 命名与流转
 

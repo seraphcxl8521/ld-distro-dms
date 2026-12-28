@@ -66,7 +66,7 @@
 | `404 Not Found` | `40400`–`40499` | 目标租户/分销商/订单/提现单在当前租户下不存在 |
 | `405 Method Not Allowed` | `40500` | 只读端点收到不支持的写方法（`GlobalExceptionHandler` 捕获 `HttpRequestMethodNotSupportedException`，如只读订单接口的 `POST/PUT/DELETE`） |
 | `409 Conflict` | `40900`–`40999` | 乐观锁 `version` 冲突、分布式锁争用失败、唯一键重复、订单域 `40904 ORDER_IDEMPOTENCY_CONFLICT`（外部订单号重复且核心字段不一致） |
-| `422 Unprocessable Entity` | `42200`–`42299` | 语义合法但业务规则拒绝（如 `42204 DISTRIBUTOR_TREE_CYCLE` 移线成环、`42205 DISTRIBUTOR_TREE_DEPTH_EXCEEDED` 关系树深度超上限；订单域 `42206 ORDER_AMOUNT_INVALID` 金额校验未通过、`42207 ORDER_STATE_INVALID` 当前状态不允许该操作、`42208 REVERSE_AMOUNT_EXCEEDED` 超出剩余可退金额、`42209 REVERSE_QUANTITY_EXCEEDED` 超出剩余可退数量；存在待抵扣欠款禁止提现、余额不足） |
+| `422 Unprocessable Entity` | `42200`–`42299` | 语义合法但业务规则拒绝（如 `42204 DISTRIBUTOR_TREE_CYCLE` 移线成环、`42205 DISTRIBUTOR_TREE_DEPTH_EXCEEDED` 关系树深度超上限；订单域 `42206 ORDER_AMOUNT_INVALID` 金额校验未通过、`42207 ORDER_STATE_INVALID` 当前状态不允许该操作、`42208 REVERSE_AMOUNT_EXCEEDED` 超出剩余可退金额、`42209 REVERSE_QUANTITY_EXCEEDED` 超出剩余可退数量；结算域 `42210 SETTLEMENT_ACCOUNT_FROZEN` 结算账户已止付冻结禁止提现、`42211 SETTLEMENT_HAS_ARREARS` 存在待抵扣欠款禁止提现、`42212 SETTLEMENT_INSUFFICIENT_BALANCE` 可提现余额不足、`42213 WITHDRAWAL_IN_PROGRESS_EXISTS` 存在未终结提现单、`42214 WITHDRAWAL_AMOUNT_INVALID` 提现金额低于门槛或实到金额不足1分、`42215 WITHDRAWAL_STATE_INVALID` 提现单当前状态不允许该操作、`42216 SETTLEMENT_PENDING_WITHDRAW_BLOCKED` 存在在途打款金额禁止核销或清退） |
 | `429 Too Many Requests` | `42900`–`42999` | 导出或高频接口限流（须同时返回 `Retry-After` 响应头） |
 | `500 Internal Server Error` | `50000` | 未预期服务端异常（响应体严禁泄露堆栈、SQL 或敏感字段） |
 
@@ -86,7 +86,7 @@
 ## 影响
 
 - **正向影响**：四通道认证边界、租户上下文防串租、开放回调验签与前后端数据契约完全明确，可直接作为 OpenAPI 定义、前端 Axios/uni.request 封装与集成测试的依据。
-- **代价**：`dms-common` 的 `ErrorCode` 需补充 `42200`（`UNPROCESSABLE_ENTITY`）及细分业务码（当前已含分销商错误码 `40303`/`40304`/`40305`/`42204`/`42205` 与订单域错误码 `40904`/`42206`–`42209`，与 `ErrorCode.java` 保持一致）；`GlobalExceptionHandler` 需将 `HttpRequestMethodNotSupportedException` 映射为 HTTP `405` / `40500`；前端请求拦截器需统一处理 `401/403/405/409/422/429` 状态码。
+- **代价**：`dms-common` 的 `ErrorCode` 需补充 `42200`（`UNPROCESSABLE_ENTITY`）及细分业务码（当前已含分销商错误码 `40303`/`40304`/`40305`/`42204`/`42205`、订单域错误码 `40904`/`42206`–`42209` 与结算域错误码 `42210`–`42216`，与 `ErrorCode.java` 保持一致）；`GlobalExceptionHandler` 需将 `HttpRequestMethodNotSupportedException` 映射为 HTTP `405` / `40500`；前端请求拦截器需统一处理 `401/403/405/409/422/429` 状态码。
 
 ## 验证方式
 

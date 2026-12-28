@@ -103,3 +103,15 @@ _Avoid_：暂停结算、延期结算
 **提现申请（Withdrawal Request）**：
 **分销商（Distributor）** 从自身 **结算账户（Settlement Account）** 可提现余额中发起的资金提取请求，包含申请金额、手续费、实到金额与审批/打款状态。
 _Avoid_：提现单、打款单、出金申请
+
+**打款执行单（Payout Order）**：
+针对某笔已审批通过的 **提现申请（Withdrawal Request）** 向外部支付渠道发起的一次具体资金划拨尝试记录；单笔提现失败后可由租户财务发起多次原单重试，每次尝试对应独立的打款执行单。
+_Avoid_：提现单、转账记录、出款流水
+
+**账户止付（Account Freeze）**：
+由 **租户（Tenant）** 财务对某位 **分销商（Distributor）** 的 **结算账户（Settlement Account）** 施加的独立提现风控冻结状态，禁止发起新提现，但不改变该分销商的推广身份与层级关系。
+_Avoid_：冻结分销商、封号、禁提
+
+**人工核销（Manual Clearance）**：
+由 **租户（Tenant）** 财务在执行 **清退（Termination）** 前，对 **分销商（Distributor）** **结算账户（Settlement Account）** 中无在途打款的剩余冻结余额、可提现余额及 **待抵扣欠款（Arrears）** 执行的人工清零结账操作，须记录核销原因与资金流水。
+_Avoid_：强行清零、坏账删除、抹账

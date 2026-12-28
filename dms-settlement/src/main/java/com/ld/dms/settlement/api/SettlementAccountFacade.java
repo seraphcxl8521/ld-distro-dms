@@ -10,4 +10,6 @@ public interface SettlementAccountFacade {
     Money withdrawableAmount(long tenantId, long distributorId);
 
     boolean hasArrears(long tenantId, long distributorId);
+
+    SettlementAccountSnapshot getAccountSnapshot(long tenantId, long distributorId);
 }

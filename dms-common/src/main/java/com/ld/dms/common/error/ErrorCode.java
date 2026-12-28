@@ -32,6 +32,13 @@ public enum ErrorCode {
     ORDER_STATE_INVALID(42207, 422, "订单当前状态不允许该操作"),
     REVERSE_AMOUNT_EXCEEDED(42208, 422, "退款金额超出剩余可退金额"),
     REVERSE_QUANTITY_EXCEEDED(42209, 422, "退货数量超出剩余可退数量"),
+    SETTLEMENT_ACCOUNT_FROZEN(42210, 422, "结算账户已止付冻结，禁止发起提现"),
+    SETTLEMENT_HAS_ARREARS(42211, 422, "账户存在待抵扣欠款，禁止发起提现"),
+    SETTLEMENT_INSUFFICIENT_BALANCE(42212, 422, "可提现余额不足"),
+    WITHDRAWAL_IN_PROGRESS_EXISTS(42213, 422, "当前存在未终结的提现申请，请等待处理完成"),
+    WITHDRAWAL_AMOUNT_INVALID(42214, 422, "提现金额低于门槛或实到金额不足1分"),
+    WITHDRAWAL_STATE_INVALID(42215, 422, "提现单当前状态不允许该操作"),
+    SETTLEMENT_PENDING_WITHDRAW_BLOCKED(42216, 422, "账户存在打款在途金额，禁止核销或清退"),
     TOO_MANY_REQUESTS(42900, 429, "请求过于频繁"),
     INTERNAL_ERROR(50000, 500, "服务内部错误");
 

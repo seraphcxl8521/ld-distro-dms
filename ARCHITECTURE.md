@@ -1,7 +1,7 @@
 # Architecture
 
 > 职责：记录已确认的系统结构、模块边界、依赖关系、数据归属与运行拓扑。
-> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-28）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（26 张核心表）、自动化门禁与双端 Vue 3 前端骨架；`dms-tenant-iam`、`dms-commission`（纯领域分润计算引擎）、`dms-distributor` 与 `dms-order` 已实现并通过自动化测试与集成验收（2026-12-28 `make verify` 680/680 后端测试 + 双端前端构建 + `make verify-integration` 17/17 真实 MySQL/Redis 集成测试；`dms-app` 托管 `MyBatisOutboxEventPublisher`（已清偿 `TD-001`）与 `OrderSettlementScheduler`（ShedLock）；`dms-order` 经 `codex` 独立 HTTP/DB 验收 132/132 PASS（D1–D4 修复后 R1–R5 定向复测，0 遗留缺陷）；详见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)）。
+> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-28）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（26 张核心表）、自动化门禁与双端 Vue 3 前端骨架；`dms-tenant-iam`、`dms-commission`（纯领域分润计算引擎）、`dms-distributor`、`dms-order` 与 `dms-settlement`（见 [011-settlement-ledger-withdrawal-and-payout-flow.md](docs/design-docs/011-settlement-ledger-withdrawal-and-payout-flow.md)）已实现并通过自动化测试与集成验收（2026-12-28 `make verify` 824/824 后端测试 + 双端前端构建 + `make verify-integration` 25/25 真实 MySQL/Redis 集成测试；`dms-app` 托管 `MyBatisOutboxEventPublisher`（已清偿 `TD-001`）、`OrderSettlementScheduler`（ShedLock）、`PayoutQueryScheduler`（ShedLock）与默认 `PayoutChannelPort` 装配；`dms-order` 经 `codex` 独立 HTTP/DB 验收 132/132 PASS（D1–D4 修复后 R1–R5 定向复测，0 遗留缺陷）；`dms-settlement` 经 `codex` 独立 HTTP/DB 黑盒验收 376/376 PASS（D1 修复后 R1 定向复测全绿，0 遗留缺陷，判定 Passing）；详见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)）。
 
 ## 已知仓库事实与已确认基线
 
@@ -32,9 +32,9 @@
 | 核心域 | `dms-distributor` | 分销商入驻/审核/状态、等级体系与晋升、多级关系树、移线记录、归因快照查询 Facade（仅依赖 `dms-common` + `dms-tenant-iam`，通过 `DistributorTerminationGuard` SPI 与 Outbox 事件解耦，详见 [009-distributor-hierarchy-auth-and-upgrade.md](docs/design-docs/009-distributor-hierarchy-auth-and-upgrade.md)） | 分销商、层级树、等级、关系变更史 |
 | 核心域 | `dms-order` | 正向分销订单与逆向订单管理、订单行（SKU 实付，不含运费）、归因快照固化、可退金额校验、履约节点推进与 `T+N` 定时结算（单向依赖 `dms-common` + `dms-tenant-iam` + `dms-distributor`，已通过独立 HTTP/DB 验收，详见 [010-order-lifecycle-snapshot-and-reverse-flow.md](docs/design-docs/010-order-lifecycle-snapshot-and-reverse-flow.md)） | 分销订单、订单行、归因快照、逆向单 |
 | 核心域 | `dms-commission` | 分润规则（多级分佣 + 等级极差策略、外部 SKU/类目覆盖）、订单行粒度拆账、待结算/已结算/冲正状态机、逆向精准/分摊冲正（当前已实现纯领域分润计算引擎，持久化与 Outbox 集成待后续实现） | 分润规则、分润单、分润明细、冲正单 |
-| 核心域 | `dms-settlement` | 结算账户（冻结/可提现/待抵扣欠款）、资金流水账本、负余额自动抵扣、提现审批与打款单 | 结算账户、账本流水、提现单、打款单 |
+| 核心域 | `dms-settlement` | 结算账户（冻结/可提现/待抵扣欠款）、四桶分账本与逆向冲正、负余额自动抵扣、人工核销、提现审批、两阶段非事务打款编排与超时查单收敛（仅依赖 `dms-common` + `dms-tenant-iam` + `dms-distributor`，详见 [011-settlement-ledger-withdrawal-and-payout-flow.md](docs/design-docs/011-settlement-ledger-withdrawal-and-payout-flow.md)） | 结算账户、账本流水、提现单、打款单 |
 | 集成层 | `dms-integration` | 外部防腐层（ACL）：上游商城/ERP 订单与售后回调适配、三方支付打款通道对接 | 外部回调日志、渠道映射与原始对账记录 |
-| 装配层 | `dms-app` | Spring Boot 启动装配、4 通道 API 入口（`/api/platform/**`、`/api/tenant/**`、`/api/distributor/**`、`/api/open/**`）、双端只读订单查询 Controller、`MyBatisOutboxEventPublisher`（Outbox 持久化）与 `OrderSettlementScheduler`（ShedLock 定时结算） | 经 `cmn_outbox_event` 写 Outbox 事件（无独立业务表归属） |
+| 装配层 | `dms-app` | Spring Boot 启动装配、4 通道 API 入口（`/api/platform/**`、`/api/tenant/**`、`/api/distributor/**`、`/api/open/**`）、双端只读订单/结算 Controller、`MyBatisOutboxEventPublisher`（Outbox 持久化）、`OrderSettlementScheduler`（ShedLock 定时结算）、`PayoutQueryScheduler`（ShedLock 超时查单）与默认 `PayoutChannelPort` 装配 | 经 `cmn_outbox_event` 写 Outbox 事件（无独立业务表归属） |
 
 ### 跨模块依赖与协作约定
 

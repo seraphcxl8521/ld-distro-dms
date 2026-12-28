@@ -8,7 +8,7 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`5851481467b5c4f2e2334dbb19ad7870cac12e7ef34376106a257645374a3340`
+- 迁移脚本 SHA-256：`cada59d940687334345aee3358bb92348ed8c0aff7f3e96ec12d482d1a32b422`
 - 核心表数量：26
 
 ## 物理约束复核
@@ -641,7 +641,7 @@
 | `account_id` | BIGINT | 是 | - | - | 结算账户 ID |
 | `distributor_id` | BIGINT | 是 | - | - | 分销商 ID |
 | `idempotency_key` | VARCHAR(128) | 是 | - | - | 幂等键（同租户唯一） |
-| `biz_type` | VARCHAR(32) | 是 | - | - | 业务类型：COMM_FREEZE=分润冻结，COMM_SETTLE=分润结算，ARREARS_OFFSET=欠款抵扣，REV_DEDUCT_FROZEN=逆向扣冻结，REV_DEDUCT_WITHDRAWABLE=逆向扣可提现，REV_TO_ARREARS=逆向转欠款，WITHDRAW_FREEZE=提现冻结，WITHDRAW_SUCCESS=提现成功，WITHDRAW_REFUND=提现退回 |
+| `biz_type` | VARCHAR(32) | 是 | - | - | 业务类型：COMM_FREEZE=分润冻结，COMM_SETTLE=分润结算，ARREARS_OFFSET=欠款抵扣，REV_DEDUCT_FROZEN=逆向扣冻结，REV_DEDUCT_WITHDRAWABLE=逆向扣可提现，REV_TO_ARREARS=逆向转欠款，WITHDRAW_FREEZE=提现冻结，WITHDRAW_SUCCESS=提现成功，WITHDRAW_REFUND=提现退回，MANUAL_CLEARANCE=人工核销 |
 | `biz_no` | VARCHAR(64) | 是 | - | - | 业务单号 |
 | `bucket` | VARCHAR(32) | 是 | - | - | 资金桶：FROZEN=冻结，WITHDRAWABLE=可提现，PENDING_WITHDRAW=提现处理中，ARREARS=待抵扣欠款 |
 | `delta_amount` | BIGINT | 是 | 0 | - | 变动金额（有符号，单位：分） |
