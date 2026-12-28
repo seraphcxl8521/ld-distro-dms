@@ -22,7 +22,11 @@ public final class SecurityAuditLogger {
         if (event == null) {
             throw new IllegalArgumentException("event 不能为空");
         }
-        AUDIT.info(format(event));
+        write(format(event));
+    }
+
+    static void write(String line) {
+        AUDIT.info(line);
     }
 
     static String format(SecurityAuditEvent event) {
@@ -46,7 +50,7 @@ public final class SecurityAuditLogger {
         return first != null && !first.isBlank() ? first : second;
     }
 
-    private static String escape(String value) {
+    static String escape(String value) {
         if (value == null) {
             return "";
         }

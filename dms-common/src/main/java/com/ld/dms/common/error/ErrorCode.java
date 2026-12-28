@@ -42,6 +42,7 @@ public enum ErrorCode {
     SETTLEMENT_PENDING_WITHDRAW_BLOCKED(42216, 422, "账户存在打款在途金额，禁止核销或清退"),
     COMMISSION_RULE_INVALID(42217, 422, "分润规则或覆盖配置校验未通过"),
     COMMISSION_RULE_ACTIVE_DELETE_FORBIDDEN(42218, 422, "启用态分润规则禁止直接删除，请先停用"),
+    EXPORT_ROW_LIMIT_EXCEEDED(42219, 422, "导出数据量超出单次上限，请缩小筛选范围"),
     TOO_MANY_REQUESTS(42900, 429, "请求过于频繁"),
     INTERNAL_ERROR(50000, 500, "服务内部错误");
 
