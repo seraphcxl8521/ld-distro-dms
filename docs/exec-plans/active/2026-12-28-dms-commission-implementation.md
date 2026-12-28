@@ -84,7 +84,7 @@ Wave 3 (收口):                 T09 (MySQL/Redis E2E 集成测试) ──▶ T1
 ### Wave 2：双端 HTTP Controller（2 路并行）
 
 - [ ] **T07**（`pi`｜难度 2｜预估 6m｜依赖：T03b, T05）：实现 `TenantCommissionController`（`/api/tenant/v1/commission/**` 15 个端点、RBAC 权限点绑定、请求校验 DTO）+ MockMvc 测试。
-- [ ] **T08**（`pi`｜难度 1｜预估 4m｜依赖：T05）：实现 `DistributorCommissionController`（`/api/distributor/v1/commission/records|reversals|summary`，强绑定登录 `distributorId`）+ MockMvc 测试。
+- [x] **T08**（`pi`｜难度 1｜预估 4m｜依赖：T05）：实现 `DistributorCommissionController`（`/api/distributor/v1/commission/records|reversals|summary`，强绑定登录 `distributorId`）+ MockMvc 测试。
 
 ### Wave 3：端到端集成测试、全量门禁与文档收口
 
