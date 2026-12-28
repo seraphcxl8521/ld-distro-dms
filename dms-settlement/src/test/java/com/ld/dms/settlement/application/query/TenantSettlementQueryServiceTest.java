@@ -280,6 +280,8 @@ class TenantSettlementQueryServiceTest {
         assertThat(view.status()).isEqualTo(WithdrawalStatus.PAYING);
         assertThat(view.reviewerId()).isEqualTo(88L);
         assertThat(view.reviewedAt()).isEqualTo(NOW);
+        assertThat(view.paidAt()).isEqualTo(NOW);
+        assertThat(view.terminatedAt()).isEqualTo(NOW);
         assertThat(view.rejectOrTerminateReason()).isNull();
         assertThat(view.createdAt()).isEqualTo(FROM);
         assertThat(view.updatedAt()).isEqualTo(NOW);
@@ -330,6 +332,7 @@ class TenantSettlementQueryServiceTest {
         assertThat(detail.payoutAttempts().get(0).attemptNo()).isEqualTo(1);
         assertThat(detail.payoutAttempts().get(0).status()).isEqualTo(PayoutOrderStatus.PAY_FAILED);
         assertThat(detail.payoutAttempts().get(0).failCode()).isEqualTo("CHANNEL_ERROR");
+        assertThat(detail.payoutAttempts().get(0).failedAt()).isEqualTo(NOW);
         assertThat(detail.payoutAttempts().get(1).id()).isEqualTo(702L);
         assertThat(detail.payoutAttempts().get(1).attemptNo()).isEqualTo(2);
         assertThat(detail.payoutAttempts().get(1).channelTradeNo()).isEqualTo("TRADE-702");
@@ -352,7 +355,9 @@ class TenantSettlementQueryServiceTest {
         assertThat(exposedFields).contains("payeeInfoMasked").doesNotContain("payeeInfoEncrypted");
         assertThat(Arrays.stream(PayoutOrderView.class.getRecordComponents())
                 .map(RecordComponent::getName).toList())
-                .doesNotContain("payeeInfoEncrypted", "payeeInfoMasked");
+                .doesNotContain("payeeInfoEncrypted", "payeeInfoMasked")
+                .contains("paidAt", "failedAt");
+        assertThat(componentNames(WithdrawalSummaryView.class)).contains("paidAt", "terminatedAt");
     }
 
     private static List<String> componentNames(Class<?> type) {
@@ -405,6 +410,8 @@ class TenantSettlementQueryServiceTest {
         entity.setStatus(WithdrawalStatus.PAYING);
         entity.setReviewerId(88L);
         entity.setReviewedAt(NOW);
+        entity.setPaidAt(NOW);
+        entity.setTerminatedAt(NOW);
         entity.setCreatedAt(FROM);
         entity.setUpdatedAt(NOW);
         return entity;
@@ -424,6 +431,7 @@ class TenantSettlementQueryServiceTest {
         entity.setFailCode(status == PayoutOrderStatus.PAY_FAILED ? "CHANNEL_ERROR" : null);
         entity.setFailMessage(status == PayoutOrderStatus.PAY_FAILED ? "通道失败" : null);
         entity.setPaidAt(status == PayoutOrderStatus.PAID ? NOW : null);
+        entity.setFailedAt(status == PayoutOrderStatus.PAY_FAILED ? NOW : null);
         entity.setCreatedAt(NOW);
         return entity;
     }

@@ -23,6 +23,7 @@ public class PayoutOrderEntity extends BaseEntity {
     private String failMessage;
     private LocalDateTime nextQueryAt;
     private LocalDateTime paidAt;
+    private LocalDateTime failedAt;
 
     public Long getTenantId() {
         return tenantId;
@@ -118,5 +119,13 @@ public class PayoutOrderEntity extends BaseEntity {
 
     public void setPaidAt(LocalDateTime paidAt) {
         this.paidAt = paidAt;
+    }
+
+    public LocalDateTime getFailedAt() {
+        return failedAt;
+    }
+
+    public void setFailedAt(LocalDateTime failedAt) {
+        this.failedAt = failedAt;
     }
 }

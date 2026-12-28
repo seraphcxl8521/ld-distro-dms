@@ -255,6 +255,9 @@ class PayoutExecutionServiceTest {
         assertThat(savedOrder.getNextQueryAt()).isNull();
 
         assertThat(storedWithdrawal.getStatus()).isEqualTo(WithdrawalStatus.PAID);
+        assertThat(storedWithdrawal.getPaidAt()).isEqualTo(BASE_TIME);
+        assertThat(storedWithdrawal.getPaidAt()).isEqualTo(savedOrder.getPaidAt());
+        assertThat(storedWithdrawal.getTerminatedAt()).isNull();
         assertThat(storedAccount.getPendingWithdrawAmount()).isZero();
         assertThat(storedAccount.getWithdrawableAmount()).isEqualTo(2000L);
 
@@ -282,6 +285,10 @@ class PayoutExecutionServiceTest {
         assertThat(result.failCode()).isEqualTo("BANK_REJECTED");
         assertThat(result.failMessage()).isEqualTo("卡号异常");
         assertThat(storedPayouts.get(result.payoutOrderId()).getNextQueryAt()).isNull();
+        assertThat(storedPayouts.get(result.payoutOrderId()).getFailedAt()).isEqualTo(BASE_TIME);
+        assertThat(storedWithdrawal.getStatus()).isEqualTo(WithdrawalStatus.PAY_FAILED);
+        assertThat(storedWithdrawal.getPaidAt()).isNull();
+        assertThat(storedWithdrawal.getTerminatedAt()).isNull();
 
         assertThat(storedAccount.getPendingWithdrawAmount()).isEqualTo(3000L);
         assertThat(storedAccount.getWithdrawableAmount()).isEqualTo(2000L);
@@ -558,12 +565,15 @@ class PayoutExecutionServiceTest {
         assertThat(TenantContext.getTenantId()).isNull();
 
         assertThat(payingTenantA.getStatus()).isEqualTo(PayoutOrderStatus.PAID);
+        assertThat(payingTenantA.getPaidAt()).isEqualTo(BASE_TIME);
         assertThat(wdA.getStatus()).isEqualTo(WithdrawalStatus.PAID);
+        assertThat(wdA.getPaidAt()).isEqualTo(BASE_TIME);
         assertThat(acctA.getPendingWithdrawAmount()).isZero();
         assertThat(insertedLedgerEntries).hasSize(1);
         assertThat(insertedLedgerEntries.get(0).getTenantId()).isEqualTo(TENANT_ID);
 
         assertThat(staleInitTenantB.getStatus()).isEqualTo(PayoutOrderStatus.PAY_FAILED);
+        assertThat(staleInitTenantB.getFailedAt()).isEqualTo(BASE_TIME);
         assertThat(wdB.getStatus()).isEqualTo(WithdrawalStatus.PAY_FAILED);
         assertThat(acctB.getPendingWithdrawAmount()).isEqualTo(2000L);
     }

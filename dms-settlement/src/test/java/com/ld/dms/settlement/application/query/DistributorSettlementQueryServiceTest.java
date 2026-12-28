@@ -267,6 +267,9 @@ class DistributorSettlementQueryServiceTest {
         assertThat(detail.payoutAttempts().get(0).status()).isEqualTo(PayoutOrderStatus.PAY_FAILED);
         assertThat(detail.payoutAttempts().get(1).status()).isEqualTo(PayoutOrderStatus.PAID);
         assertThat(detail.payoutAttempts().get(1).paidAt()).isEqualTo(NOW);
+        assertThat(detail.payoutAttempts().get(0).failedAt()).isEqualTo(NOW);
+        assertThat(detail.withdrawal().paidAt()).isEqualTo(NOW);
+        assertThat(detail.withdrawal().terminatedAt()).isEqualTo(NOW);
         assertThat(Arrays.stream(WithdrawalDetailView.class.getRecordComponents())
                 .map(RecordComponent::getName).toList())
                 .contains("withdrawal", "payoutAttempts");
@@ -324,6 +327,8 @@ class DistributorSettlementQueryServiceTest {
         entity.setPayeeInfoEncrypted("CIPHERTEXT-MUST-NOT-LEAK");
         entity.setPayeeInfoMasked("alice***@example.com");
         entity.setStatus(WithdrawalStatus.APPROVED);
+        entity.setPaidAt(NOW);
+        entity.setTerminatedAt(NOW);
         entity.setCreatedAt(FROM);
         entity.setUpdatedAt(NOW);
         return entity;
@@ -343,6 +348,7 @@ class DistributorSettlementQueryServiceTest {
         entity.setFailCode(status == PayoutOrderStatus.PAY_FAILED ? "CHANNEL_ERROR" : null);
         entity.setFailMessage(status == PayoutOrderStatus.PAY_FAILED ? "通道失败" : null);
         entity.setPaidAt(status == PayoutOrderStatus.PAID ? NOW : null);
+        entity.setFailedAt(status == PayoutOrderStatus.PAY_FAILED ? NOW : null);
         entity.setCreatedAt(NOW);
         return entity;
     }

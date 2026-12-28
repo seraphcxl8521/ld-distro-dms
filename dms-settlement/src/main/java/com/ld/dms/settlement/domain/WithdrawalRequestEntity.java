@@ -24,6 +24,8 @@ public class WithdrawalRequestEntity extends BaseEntity {
     private WithdrawalStatus status;
     private Long reviewerId;
     private LocalDateTime reviewedAt;
+    private LocalDateTime paidAt;
+    private LocalDateTime terminatedAt;
     private String rejectOrTerminateReason;
 
     public Long getTenantId() {
@@ -128,6 +130,22 @@ public class WithdrawalRequestEntity extends BaseEntity {
 
     public void setReviewedAt(LocalDateTime reviewedAt) {
         this.reviewedAt = reviewedAt;
+    }
+
+    public LocalDateTime getPaidAt() {
+        return paidAt;
+    }
+
+    public void setPaidAt(LocalDateTime paidAt) {
+        this.paidAt = paidAt;
+    }
+
+    public LocalDateTime getTerminatedAt() {
+        return terminatedAt;
+    }
+
+    public void setTerminatedAt(LocalDateTime terminatedAt) {
+        this.terminatedAt = terminatedAt;
     }
 
     public String getRejectOrTerminateReason() {

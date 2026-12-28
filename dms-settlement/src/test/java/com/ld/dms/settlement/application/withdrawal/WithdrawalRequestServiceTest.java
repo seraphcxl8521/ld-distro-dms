@@ -396,6 +396,8 @@ class WithdrawalRequestServiceTest {
         assertThat(updated.getStatus()).isEqualTo(WithdrawalStatus.TERMINATED);
         assertThat(updated.getReviewerId()).isEqualTo(REVIEWER_ID);
         assertThat(updated.getReviewedAt()).isNotNull();
+        assertThat(updated.getTerminatedAt()).isNotNull().isEqualTo(updated.getReviewedAt());
+        assertThat(updated.getPaidAt()).isNull();
         assertThat(updated.getRejectOrTerminateReason()).isEqualTo("渠道多次失败");
     }
 
