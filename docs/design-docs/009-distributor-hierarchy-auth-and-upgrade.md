@@ -1,7 +1,7 @@
 # 009 分销商认证、物化路径层级治理、归因快照与自动晋升设计
 
 - **状态**：Accepted
-- **最近更新**：2026-12-27
+- **最近更新**：2026-12-28
 - **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[GLOSSARY.md](../../GLOSSARY.md)、[core-business-flows.md](../product-specs/core-business-flows.md)、[001-modular-monolith-and-module-boundaries.md](001-modular-monolith-and-module-boundaries.md)、[005-database-schema-design.md](005-database-schema-design.md)、[006-api-contract-and-auth.md](006-api-contract-and-auth.md)、[008-iam-auth-rbac-and-tenant-context.md](008-iam-auth-rbac-and-tenant-context.md)
 
 ## 背景与问题
@@ -25,7 +25,7 @@
 ### 1. 分销商手机号 + 密码认证、入驻审核与共享安全基座
 
 - **表结构增量**：在 `V1__init_schema.sql` 的 `dst_distributor` 表新增 `password_hash VARCHAR(128) NULL`（允许为空以兼容后续微信授权或外部导入）。
-- **共享密码与防爆破能力**：将 `PasswordService`（BCrypt + 8~64 位含字母和数字复杂度校验）与 `LoginAttemptService`（Redis 连续失败 5 次锁定 15 分钟）下沉至 `dms-common`（`dms-tenant-iam` 复用同一组件），保证三端认证安全口径一致。
+- **共享密码与防爆破能力**：将 `PasswordService` 与 `PasswordPolicy`（BCrypt + 8~64 位含字母和数字复杂度校验）下沉至 `dms-common`（`dms-tenant-iam` 复用同一组件）；`LoginAttemptService`（Redis 连续失败 5 次锁定 15 分钟）保留在 `dms-tenant-iam`，通过 `LoginAttemptFacade` 暴露给 `dms-distributor` 复用，避免污染 `dms-common` 引入 Redis 依赖。
 - **登录态与防枚举门禁**：
   - 仅 `ACTIVE` 状态分销商允许登录并调用 `DistributorAuthSessionFacade.issueToken(tenantId, distributorId)` 签发 `distributor` Token。
   - `PENDING` 与 `REJECTED` 分销商调用登录接口时，**先校验密码正确性**，校验通过后再返回明确业务错误码（`DISTRIBUTOR_PENDING` / `DISTRIBUTOR_REJECTED` 及拒绝原因），不签发 Token，避免未鉴权接口被用于手机号枚举。
@@ -46,6 +46,7 @@
 - **租户级分布式锁**：同一租户内所有变更树拓扑的写操作（移线、清退子树上移）统一获取 Redisson 租户级分布式锁 `dms:dst:tree:lock:{tenantId}`，彻底杜绝并发移线成环或 `ancestor_path` 覆盖写。
 - **深度上限**：限制最大树深度 `MAX_TREE_DEPTH = 40`（入驻挂接、移线目标子树合并后深度均须 `<= 40`），确保 `ancestor_path`（`VARCHAR(1024)`）永不溢出。
 - **移线约束**：仅允许 `ACTIVE` 或 `FROZEN` 节点作为被移线对象；新上级仅允许 `0`（根节点）或 `ACTIVE`/`FROZEN` 节点；强制防环校验（禁止移至自身或自身任意后代）；整棵子树跟随更新 `ancestor_path` 与 `depth` 并追加 `dst_reparent_log`。
+- **移线审计口径**：`dst_reparent_log.affected_subtree_count` 为被移线节点 B 本身与所有受影响后代节点数量之和，即 `descendants.size() + 1`。
 - **清退子树上移与归档**：
   - 清退节点 B 时，将 B 的所有非终态直属下级（`ACTIVE`/`FROZEN`/`PENDING`）上移至 B 的原有效上级 A（若 B 为根或 A 已非有效节点则挂根 `0`），批量重写整棵子树的 `ancestor_path` 与 `depth`（减 1），并为每个上移的直属子节点追加 `dst_reparent_log`（注明上级清退自动上移）。
   - B 变为 `TERMINATED` 后保留其原 `parent_id`/`ancestor_path` 作为历史归档，不再参与任何团队树查询或新订单归因。
@@ -87,7 +88,7 @@
 ## 影响
 
 - **Schema 变更**：`V1__init_schema.sql` 需为 `dst_distributor` 增加 `password_hash` 列，并新增 `cmn_event_consume_log` 表（核心表总数由 25 张变为 26 张），同步重生成 [db-schema.md](../generated/db-schema.md) 并更新 `SourceArchitectureGuardTest` / Schema 门禁基线。
-- **公共组件重构**：`PasswordService` 与 `LoginAttemptService` 从 `dms-tenant-iam` 下沉至 `dms-common`，`dms-tenant-iam` 改用共享实现并保持全部既有单测与集成测试通过。
+- **公共组件重构**：`PasswordService` / `PasswordPolicy` 从 `dms-tenant-iam` 下沉至 `dms-common`；`LoginAttemptService` 保留在 `dms-tenant-iam` 并通过 `LoginAttemptFacade` 对外暴露，`dms-tenant-iam` 复用共享密码实现并保持全部既有单测与集成测试通过。
 - **Facade 契约更新**：`AttributionSnapshotFacade.AttributionNode` 签名调整（`tierId` 可空、新增 `status`），下游 `dms-order` 与 `dms-commission` 实现时直接对接新契约。
 
 ## 验证方式

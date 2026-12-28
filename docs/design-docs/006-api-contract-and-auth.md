@@ -1,7 +1,7 @@
 # 006 四通道 API 契约、租户上下文解析与开放回调验签协议
 
 - **状态**：Accepted
-- **最近更新**：2026-12-27
+- **最近更新**：2026-12-28
 - **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[SECURITY.md](../SECURITY.md)、[FRONTEND.md](../FRONTEND.md)、[002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md)
 
 ## 背景与问题
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | `/api/platform/**` | Sa-Token 独立 `platform` 账号体系 | 默认不绑定业务租户；操作具体租户时通过路径/参数显式传入 `tenantId` 并经平台白名单放行 | 严禁被 `tenant`/`distributor` Token 访问 |
 | `/api/tenant/**` | Sa-Token 独立 `tenant` 账号体系 + RBAC | 仅登录接口通过 `tenantCode` 定位租户并签发强绑定单一 `tenant_id` 的 Token；后续请求一律从 Token/Session 读取 | **严禁信任前端传入的 `X-Tenant-Id`** |
-| `/api/distributor/**` | Sa-Token 独立 `distributor` 账号体系 | 仅登录/授权接口通过 `tenantCode` 或小程序 `appId` 定位租户并签发强绑定单一 `tenant_id` 的 Token；后续请求一律从 Token/Session 读取 | 账号冻结/清退时立即踢下线失效 Token；严禁信任 `X-Tenant-Id` |
+| `/api/distributor/**` | Sa-Token 独立 `distributor` 账号体系 | 仅 `POST /api/distributor/v1/auth/login` 与 `/api/distributor/v1/auth/register` 在白名单内无需 Token；登录通过 `tenantCode` 或小程序 `appId` 定位租户并签发强绑定单一 `tenant_id` 的 Token；`/logout`、`/change-password` 及 `/portal/**` 均需有效 `distributor` Token，后续请求一律从 Token/Session 读取 | 账号冻结/清退时立即踢下线失效 Token；严禁信任 `X-Tenant-Id` |
 | `/api/open/**` | 开放回调验签过滤器（无 Sa-Token） | 按请求头 `X-App-Key` 唯一反查 `int_channel_config.tenant_id` | 密钥按租户隔离（AES-GCM 加密存储），严禁全局共享密钥 |
 
 - 前端认证头统一使用 `Authorization: Bearer <token>`；请求链路由 `TraceIdFilter` 透传或生成 `X-Trace-Id` 并回传响应头与响应体 `traceId`。
@@ -62,10 +62,10 @@
 | `200 OK` | `0` | 成功（含幂等重放成功） |
 | `400 Bad Request` | `40000`–`40099` | 参数缺失、格式错误、非法枚举、`pageSize > 100`、非法 `sortBy` |
 | `401 Unauthorized` | `40100`–`40199` | 未登录、Token 过期/被踢、`X-Signature` 无效、`X-Timestamp` 超窗 |
-| `403 Forbidden` | `40300`–`40399` | 无 RBAC 权限、跨通道访问、分销商账号已冻结/清退 |
+| `403 Forbidden` | `40300`–`40399` | 无 RBAC 权限、跨通道访问、分销商账号已冻结/清退（含细分错误码：`40303 DISTRIBUTOR_PENDING` 入驻审核中、`40304 DISTRIBUTOR_REJECTED` 入驻申请已拒绝、`40305 DISTRIBUTOR_NOT_ACTIVE` 当前状态不可用） |
 | `404 Not Found` | `40400`–`40499` | 目标租户/分销商/订单/提现单在当前租户下不存在 |
 | `409 Conflict` | `40900`–`40999` | 乐观锁 `version` 冲突、分布式锁争用失败、唯一键重复 |
-| `422 Unprocessable Entity` | `42200`–`42299` | 语义合法但业务规则拒绝（如移线成环、存在待抵扣欠款禁止提现、余额不足、超出可退金额） |
+| `422 Unprocessable Entity` | `42200`–`42299` | 语义合法但业务规则拒绝（如 `42204 DISTRIBUTOR_TREE_CYCLE` 移线成环、`42205 DISTRIBUTOR_TREE_DEPTH_EXCEEDED` 关系树深度超上限、存在待抵扣欠款禁止提现、余额不足、超出可退金额） |
 | `429 Too Many Requests` | `42900`–`42999` | 导出或高频接口限流（须同时返回 `Retry-After` 响应头） |
 | `500 Internal Server Error` | `50000` | 未预期服务端异常（响应体严禁泄露堆栈、SQL 或敏感字段） |
 
@@ -85,7 +85,7 @@
 ## 影响
 
 - **正向影响**：四通道认证边界、租户上下文防串租、开放回调验签与前后端数据契约完全明确，可直接作为 OpenAPI 定义、前端 Axios/uni.request 封装与集成测试的依据。
-- **代价**：`dms-common` 的 `ErrorCode` 需补充 `42200`（`UNPROCESSABLE_ENTITY`）及细分业务码；前端请求拦截器需统一处理 `401/403/409/422/429` 状态码。
+- **代价**：`dms-common` 的 `ErrorCode` 需补充 `42200`（`UNPROCESSABLE_ENTITY`）及细分业务码（当前已含分销商错误码 `40303`/`40304`/`40305`/`42204`/`42205`，与 `ErrorCode.java` 保持一致）；前端请求拦截器需统一处理 `401/403/409/422/429` 状态码。
 
 ## 验证方式
 

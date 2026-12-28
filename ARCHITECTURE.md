@@ -1,7 +1,7 @@
 # Architecture
 
 > 职责：记录已确认的系统结构、模块边界、依赖关系、数据归属与运行拓扑。
-> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（25 张核心表）、自动化门禁与双端 Vue 3 前端骨架，业务功能尚未实现。
+> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-28）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（26 张核心表）、自动化门禁与双端 Vue 3 前端骨架；`dms-tenant-iam`、`dms-commission`（纯领域分润计算引擎）与 `dms-distributor` 已实现并通过自动化测试与独立集成验收（详见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)）。
 
 ## 已知仓库事实与已确认基线
 
@@ -27,11 +27,11 @@
 
 | 层级 | 模块名 | 职责边界 | 数据归属 |
 | --- | --- | --- | --- |
-| 支撑层 | `dms-common` | 通用值对象（Money、TenantId）、统一异常、幂等与审计工具、Outbox 基础设施 | 无业务表（仅通用事件基础设施） |
-| 支撑层 | `dms-tenant-iam` | SaaS 租户生命周期、租户上下文隔离、平台/租户/分销商身份认证与 RBAC | 租户、账号、角色权限表 |
-| 核心域 | `dms-distributor` | 分销商入驻/审核/状态、等级体系与晋升、多级关系树、移线记录、归因快照查询 Facade | 分销商、层级树、等级、关系变更史 |
+| 支撑层 | `dms-common` | 通用值对象（Money、TenantId）、统一异常与错误码、共享密码策略与密码服务（`PasswordService`/`PasswordPolicy`）、幂等与审计工具、Outbox 基础设施与通用事件消费幂等表（`cmn_event_consume_log`） | 通用事件基础设施表（`cmn_outbox_event`、`cmn_event_consume_log`、`shedlock`） |
+| 支撑层 | `dms-tenant-iam` | SaaS 租户生命周期、租户上下文隔离、平台/租户/分销商身份认证与 RBAC；保留 `LoginAttemptService` 并通过 `LoginAttemptFacade` 对外复用 | 租户、账号、角色权限表 |
+| 核心域 | `dms-distributor` | 分销商入驻/审核/状态、等级体系与晋升、多级关系树、移线记录、归因快照查询 Facade（仅依赖 `dms-common` + `dms-tenant-iam`，通过 `DistributorTerminationGuard` SPI 与 Outbox 事件解耦，详见 [009-distributor-hierarchy-auth-and-upgrade.md](docs/design-docs/009-distributor-hierarchy-auth-and-upgrade.md)） | 分销商、层级树、等级、关系变更史 |
 | 核心域 | `dms-order` | 正向分销订单与逆向订单管理、订单行（SKU 实付，不含运费）、归因快照固化、可退金额校验、履约节点推进 | 分销订单、订单行、归因快照、逆向单 |
-| 核心域 | `dms-commission` | 分润规则（多级分佣 + 等级极差策略、外部 SKU/类目覆盖）、订单行粒度拆账、待结算/已结算/冲正状态机、逆向精准/分摊冲正 | 分润规则、分润单、分润明细、冲正单 |
+| 核心域 | `dms-commission` | 分润规则（多级分佣 + 等级极差策略、外部 SKU/类目覆盖）、订单行粒度拆账、待结算/已结算/冲正状态机、逆向精准/分摊冲正（当前已实现纯领域分润计算引擎，持久化与 Outbox 集成待后续实现） | 分润规则、分润单、分润明细、冲正单 |
 | 核心域 | `dms-settlement` | 结算账户（冻结/可提现/待抵扣欠款）、资金流水账本、负余额自动抵扣、提现审批与打款单 | 结算账户、账本流水、提现单、打款单 |
 | 集成层 | `dms-integration` | 外部防腐层（ACL）：上游商城/ERP 订单与售后回调适配、三方支付打款通道对接 | 外部回调日志、渠道映射与原始对账记录 |
 | 装配层 | `dms-app` | Spring Boot 启动装配、4 通道 API 入口（`/api/platform/**`、`/api/tenant/**`、`/api/distributor/**`、`/api/open/**`）与一期只读报表查询 | 无写表（只读聚合查询） |
@@ -40,7 +40,8 @@
 
 - **严禁循环依赖，严禁跨模块直接访问对方数据库表。**
 - **同步只读 / 快照查询**：走目标模块对外暴露的 Java Facade API（例如 `dms-order` 落单时调用 `dms-distributor` 生成归因快照）。
-- **跨模块状态推进**：通过 **MySQL 本地事务事件表（Domain Event / Outbox）** 异步解耦驱动，消费方强制幂等。
+- **跨模块状态推进**：通过 **MySQL 本地事务事件表（Domain Event / Outbox，`cmn_outbox_event`）** 异步解耦驱动，消费方强制幂等，通用消费幂等由 `cmn_event_consume_log` 按 `(tenant_id, consumer_group, event_key)` 唯一去重。
+- **分销商模块解耦**：`dms-distributor` 仅依赖 `dms-common` 与 `dms-tenant-iam`；审核通过写 `DistributorActivated` Outbox 事件，清退前置校验通过装配层桥接的 `DistributorTerminationGuard` SPI 实现，不直接依赖 `dms-settlement`。
 - **核心正逆向事件流**（详见 [003-order-item-commission-and-negative-balance-reversal.md](docs/design-docs/003-order-item-commission-and-negative-balance-reversal.md)）：
   1. 正向支付：`dms-integration` → `dms-order`（落正向单 + 固化归因快照）→ 事件 → `dms-commission`（订单行粒度算待结算分润）→ 事件 → `dms-settlement`（入冻结余额）。
   2. 过售后期结算：`dms-order`（确认完结）→ 事件 → `dms-commission`（置为已结算）→ 事件 → `dms-settlement`（冻结转可提现，有欠款优先抵扣）。
@@ -48,10 +49,10 @@
 
 ## 数据归属与存储
 
-- **主存储与缓存**：**MySQL 8.0**（持久化与 Outbox 事件）+ **Redis / Redisson**（多端登录态、分润规则缓存、分布式锁）。一期不引入独立 MQ 与 XXL-JOB，定时任务采用 **Spring `@Scheduled` + ShedLock**。
+- **主存储与缓存**：**MySQL 8.0**（持久化与 Outbox 事件）+ **Redis / Redisson**（多端登录态、登录防爆破、分润规则缓存、租户级分布式锁）。一期不引入独立 MQ 与 XXL-JOB，定时任务采用 **Spring `@Scheduled` + ShedLock**。
 - **多租户隔离**：采用 **共享库共享表 + 全业务表强制 `tenant_id` 逻辑隔离**（MyBatis-Plus `TenantLineInnerInterceptor` 强制拦截），详见 [002-saas-shared-db-tenant-isolation.md](docs/design-docs/002-saas-shared-db-tenant-isolation.md)。
 - **数据底线**：金额字段统一使用 `BIGINT`（单位：分）并由 `dms-common` 的 `Money` 值对象封装；业务主键统一采用雪花算法 `BIGINT` ID。
-- **数据库迁移与快照**：采用 **Flyway** 管理版本化 DDL 迁移；数据库结构快照将由实际 schema 生成至 [docs/generated/db-schema.md](docs/generated/db-schema.md)。
+- **数据库迁移与快照**：采用 **Flyway** 管理版本化 DDL 迁移（`V1__init_schema.sql`，26 张核心表）；数据库结构快照由实际 schema 通过 `make generate-db-schema` 生成至 [docs/generated/db-schema.md](docs/generated/db-schema.md)。
 
 ## 部署与运行拓扑
 

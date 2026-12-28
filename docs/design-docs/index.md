@@ -15,11 +15,11 @@
 | [002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md) | Accepted | SaaS 共享库表 `tenant_id` 多租户数据隔离策略 | 2026-12-26 |
 | [003-order-item-commission-and-negative-balance-reversal.md](003-order-item-commission-and-negative-balance-reversal.md) | Accepted | 订单行粒度分润、归因快照与逆向负余额抵扣机制 | 2026-12-26 |
 | [004-tech-stack-and-infrastructure.md](004-tech-stack-and-infrastructure.md) | Accepted | 全栈技术选型、轻量中间件边界与资金工程底线 | 2026-12-26 |
-| [005-database-schema-design.md](005-database-schema-design.md) | Accepted | MySQL 8.0 全量 25 张核心表结构、ER 关系与索引/幂等设计 | 2026-12-26 |
-| [006-api-contract-and-auth.md](006-api-contract-and-auth.md) | Accepted | 四通道 API 契约、租户上下文解析、开放回调验签与统一响应/错误码规范 | 2026-12-27 |
+| [005-database-schema-design.md](005-database-schema-design.md) | Accepted | MySQL 8.0 全量 26 张核心表结构、ER 关系与索引/幂等设计 | 2026-12-28 |
+| [006-api-contract-and-auth.md](006-api-contract-and-auth.md) | Accepted | 四通道 API 契约、租户上下文解析、开放回调验签与统一响应/错误码规范 | 2026-12-28 |
 | [007-commission-calculation-boundary.md](007-commission-calculation-boundary.md) | Accepted | 多级/极差/混合分润叠加、自购开关、SKU/类目覆盖与尾差守恒算法 | 2026-12-27 |
 | [008-iam-auth-rbac-and-tenant-context.md](008-iam-auth-rbac-and-tenant-context.md) | Accepted | IAM 多通道有状态认证、强类型枚举 RBAC、Fail-Closed 租户上下文与单向会话边界 | 2026-12-27 |
-| [009-distributor-hierarchy-auth-and-upgrade.md](009-distributor-hierarchy-auth-and-upgrade.md) | Accepted | 分销商认证入驻、物化路径层级治理、清退上移、归因快照契约与自动晋升设计 | 2026-12-27 |
+| [009-distributor-hierarchy-auth-and-upgrade.md](009-distributor-hierarchy-auth-and-upgrade.md) | Accepted | 分销商认证入驻、物化路径层级治理、清退上移、归因快照契约与自动晋升设计 | 2026-12-28 |
 
 ## 状态约定
 

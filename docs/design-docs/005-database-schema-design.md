@@ -1,7 +1,7 @@
 # 005 MySQL 数据库表结构与索引设计
 
 - **状态**：Accepted
-- **最近更新**：2026-12-26
+- **最近更新**：2026-12-28
 - **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[GLOSSARY.md](../../GLOSSARY.md)、[core-business-flows.md](../product-specs/core-business-flows.md)、[SECURITY.md](../SECURITY.md)、[RELIABILITY.md](../RELIABILITY.md)、[002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md)、[003-order-item-commission-and-negative-balance-reversal.md](003-order-item-commission-and-negative-balance-reversal.md)、[004-tech-stack-and-infrastructure.md](004-tech-stack-and-infrastructure.md)
 
 > 说明：本文档是数据库模型设计依据，后续由 Flyway 迁移脚本落地执行；实际数据库结构快照将通过脚本自动生成至 [docs/generated/db-schema.md](../generated/db-schema.md)（严禁手工修改生成物）。
@@ -55,15 +55,16 @@ erDiagram
 
 ---
 
-## 3. 分模块表结构清单（共 25 张核心表）
+## 3. 分模块表结构清单（共 26 张核心表）
 
 > 注：下方各表均默认隐含全局规范要求的 `created_at`、`updated_at`（`DATETIME(3) NOT NULL`）、`created_by`/`updated_by`（审计操作人 ID，视表按需）及 `extra_json`（可空），表中聚焦列出业务核心字段、软删除标识与关键索引。
 
-### 3.1 `dms-common`（基础设施，2 张）
+### 3.1 `dms-common`（基础设施，3 张）
 
 | 表名 | 职责 | 核心字段 | 核心索引 / 约束 |
 | --- | --- | --- | --- |
 | `cmn_outbox_event` | 本地事务事件表（不可删） | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload_json`, `status` (`NEW`/`SENT`/`FAILED`), `retry_count`, `next_retry_at` | `idx_status_retry (status, next_retry_at)`、`idx_tenant_agg (tenant_id, aggregate_type, aggregate_id)` |
+| `cmn_event_consume_log` | 通用事件消费幂等表（只追加不可删） | `id`, `tenant_id`, `consumer_group`, `event_key`, `consumed_at`, `extra_json` | `uk_tenant_consumer_event (tenant_id, consumer_group, event_key)` |
 | `shedlock` | ShedLock 分布式定时任务锁（框架表豁免） | `name VARCHAR(64) PK`, `lock_until TIMESTAMP(3)`, `locked_at TIMESTAMP(3)`, `locked_by VARCHAR(255)` | `PRIMARY KEY (name)` |
 
 ---
@@ -85,11 +86,11 @@ erDiagram
 | 表名 | 职责 | 核心字段 | 核心索引 / 约束 |
 | --- | --- | --- | --- |
 | `dst_tier` | 分销商等级与晋升规则（软删） | `id`, `tenant_id`, `tier_code`, `tier_name`, `tier_level` (整数，越大越高), `upgrade_rule_json` (累计结算业绩/有效单数/直推人数), `deleted_at`, `delete_token` | `uk_tenant_tier_level (tenant_id, tier_level, delete_token)`、`uk_tenant_tier_code (tenant_id, tier_code, delete_token)` |
-| `dst_distributor` | 分销商主表与物化路径树（软删） | `id`, `tenant_id`, `distributor_no`, `invite_code`, `mobile_encrypted` (AES-GCM 密文), `mobile_hash` (带盐 HMAC 盲索引), `mobile_masked` (脱敏展示), `wx_openid`, `nickname`, `parent_id` (`0` 为根节点), `ancestor_path` (`VARCHAR(1024)`, 如 `/0/101/205/`), `depth` (层级深度), `tier_id`, `tier_level`, `status` (`PENDING`/`ACTIVE`/`REJECTED`/`FROZEN`/`TERMINATED`), `settled_sales_amount` (累计结算业绩，分), `settled_order_count`, `direct_active_count`, `deleted_at`, `delete_token` | `uk_tenant_invite (tenant_id, invite_code, delete_token)`、`uk_tenant_mobile_hash (tenant_id, mobile_hash, delete_token)`、`idx_tenant_parent (tenant_id, parent_id)`、`idx_tenant_path (tenant_id, ancestor_path(255))` |
+| `dst_distributor` | 分销商主表与物化路径树（软删） | `id`, `tenant_id`, `distributor_no`, `invite_code`, `password_hash` (`VARCHAR(128) NULL`，BCrypt，可为空以兼容微信/外部导入), `mobile_encrypted` (AES-GCM 密文), `mobile_hash` (带盐 HMAC 盲索引), `mobile_masked` (脱敏展示), `wx_openid`, `nickname`, `parent_id` (`0` 为根节点), `ancestor_path` (`VARCHAR(1024)`, 如 `/0/101/205/`), `depth` (层级深度), `tier_id`, `tier_level`, `status` (`PENDING`/`ACTIVE`/`REJECTED`/`FROZEN`/`TERMINATED`), `settled_sales_amount` (累计结算业绩，分), `settled_order_count`, `direct_active_count`, `deleted_at`, `delete_token` | `uk_tenant_invite (tenant_id, invite_code, delete_token)`、`uk_tenant_mobile_hash (tenant_id, mobile_hash, delete_token)`、`idx_tenant_parent (tenant_id, parent_id)`、`idx_tenant_path (tenant_id, ancestor_path(255))` |
 | `dst_reparent_log` | 移线审计日志（不可删） | `id`, `tenant_id`, `distributor_id`, `old_parent_id`, `new_parent_id`, `old_ancestor_path`, `new_ancestor_path`, `affected_subtree_count`, `reason`, `operator_id` | `idx_tenant_dist (tenant_id, distributor_id, created_at)` |
 | `dst_tier_change_log` | 晋升与人工调级日志（不可删） | `id`, `tenant_id`, `distributor_id`, `old_tier_id`, `new_tier_id`, `change_type` (`AUTO_UPGRADE`/`MANUAL_ADJUST`), `trigger_order_id`, `reason`, `operator_id` | `idx_tenant_dist (tenant_id, distributor_id, created_at)` |
 
-> **物化路径要点**：防环校验只需检查新上级的 `ancestor_path` 是否包含 `/{B.id}/`；移线时事务内更新 B 及子树 `ancestor_path` 与 `depth`；清退 B 时事务内将其直属下级 `parent_id` 改为 `B.parent_id` 并批量替换子树 `ancestor_path` 中的 `/{B.id}/` 为 `/`。
+> **物化路径要点**：防环校验只需检查新上级的 `ancestor_path` 是否包含 `/{B.id}/`；移线时事务内更新 B 及子树 `ancestor_path` 与 `depth`，`dst_reparent_log.affected_subtree_count` 记录受影响子树节点总数（含被移线节点 B 本身及其所有受影响后代）；清退 B 时事务内将其直属下级 `parent_id` 改为 `B.parent_id` 并批量替换子树 `ancestor_path` 中的 `/{B.id}/` 为 `/`。
 
 ---
 
