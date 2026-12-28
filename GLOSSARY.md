@@ -127,3 +127,11 @@ _Avoid_：钩子、通知接口、同步请求
 **打款通道（Payout Channel）**：
 **租户（Tenant）** 用于执行 **提现申请（Withdrawal Request）** 资金发放的外部支付渠道（如微信、支付宝或银行卡），需支持发起打款与异步查单确认终态。
 _Avoid_：支付网关、转账接口、出款渠道
+
+**业务单据（Business Document）**：
+系统中记录交易、分润与资金流转事实、具备完整业务生命周期时间戳、且支持标准化查询与对账导出的核心凭证与流水集合；包括 **分销订单（Distribution Order）**、**订单行（Order Item）**、**逆向订单（Reverse Order）**、**分润（Commission）** 明细、**分润冲正（Commission Reversal）** 流水、**结算账户（Settlement Account）** 资金流水账本、**提现申请（Withdrawal Request）** 与 **打款执行单（Payout Order）**。
+_Avoid_：报表、业务表、单子、台账
+
+**受控导出（Controlled Export）**：
+在严格遵循当前身份的数据隔离边界、脱敏口径、时间跨度与行数上限、频次限流及审计留痕前提下，将 **业务单据（Business Document）** 按查询条件生成可对账文件的受保护操作。
+_Avoid_：全量导出、拉表、下载数据
