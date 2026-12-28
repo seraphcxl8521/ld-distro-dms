@@ -32,6 +32,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -154,6 +155,9 @@ class OrderCreationServiceTest {
         assertThat(order.getRefundedAmount()).isEqualTo(0L);
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.PAID);
         assertThat(order.getSettlementHold()).isFalse();
+        assertThat(order.getPaidAt()).isNotNull();
+        assertThat(order.getShippedAt()).isNull();
+        assertThat(order.getClosedAt()).isNull();
 
         ArgumentCaptor<OrderItemEntity> itemCaptor = ArgumentCaptor.forClass(OrderItemEntity.class);
         verify(orderItemMapper, org.mockito.Mockito.times(2)).insert(itemCaptor.capture());
@@ -216,6 +220,32 @@ class OrderCreationServiceTest {
         assertThat(payload.get("attributionChain")).hasSize(2);
         assertThat(payload.get("attributionChain").get(1).get("status").asText()).isEqualTo("FROZEN");
         assertThat(payload.get("createdAt").isTextual()).isTrue();
+    }
+
+    @Test
+    void createPaidOrderPersistsProvidedPaidAtAndFallsBackToNowWhenAbsent() {
+        stubInsertAssignsId();
+        stubSetting(false);
+        stubChain();
+        LocalDateTime customPaidAt = LocalDateTime.of(2026, 12, 1, 8, 30, 15);
+        CreatePaidOrderCommand command = new CreatePaidOrderCommand(
+                CHANNEL, EXT_ORDER_NO, DISTRIBUTOR_ID, null, false, 1000L, 0L,
+                List.of(new ItemInput("ITEM-1", "SKU-1", null, "商品一", 1, 1000L, null)),
+                customPaidAt);
+
+        service.createPaidOrder(command);
+
+        ArgumentCaptor<DistributionOrderEntity> orderCaptor = ArgumentCaptor.forClass(DistributionOrderEntity.class);
+        verify(distributionOrderMapper).insert(orderCaptor.capture());
+        assertThat(orderCaptor.getValue().getPaidAt()).isEqualTo(customPaidAt);
+
+        LocalDateTime beforeFallback = LocalDateTime.now();
+        service.createPaidOrder(normalCommand());
+        LocalDateTime afterFallback = LocalDateTime.now();
+        ArgumentCaptor<DistributionOrderEntity> fallbackCaptor = ArgumentCaptor.forClass(DistributionOrderEntity.class);
+        verify(distributionOrderMapper, org.mockito.Mockito.times(2)).insert(fallbackCaptor.capture());
+        LocalDateTime fallbackPaidAt = fallbackCaptor.getAllValues().get(1).getPaidAt();
+        assertThat(fallbackPaidAt).isBetween(beforeFallback, afterFallback);
     }
 
     @Test

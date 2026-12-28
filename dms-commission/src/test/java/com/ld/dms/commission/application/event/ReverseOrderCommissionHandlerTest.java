@@ -193,6 +193,7 @@ class ReverseOrderCommissionHandlerTest {
         // 500 * 1000 / 10000 = 50, partial -> keeps PENDING
         assertThat(frozen.getReversedAmount()).isEqualTo(50L);
         assertThat(frozen.getStatus()).isEqualTo(CommissionStatus.PENDING);
+        assertThat(frozen.getReversedAt()).isNull();
         verify(commissionRecordMapper, times(1)).updateById(frozen);
 
         assertThat(insertedReversals).hasSize(1);
@@ -240,6 +241,7 @@ class ReverseOrderCommissionHandlerTest {
 
         assertThat(settled.getReversedAmount()).isEqualTo(500L);
         assertThat(settled.getStatus()).isEqualTo(CommissionStatus.FULLY_REVERSED);
+        assertThat(settled.getReversedAt()).isEqualTo(REFUNDED_AT);
         assertThat(insertedReversals).hasSize(1);
         assertThat(insertedReversals.get(0).getReversalAmount()).isEqualTo(500L);
         assertThat(insertedReversals.get(0).getSourceStatus()).isEqualTo(ReversalSourceStatus.SETTLED);
@@ -266,9 +268,11 @@ class ReverseOrderCommissionHandlerTest {
         assertThat(entity.getReversedAmount()).isEqualTo(6L);
         assertThat(entity.getStatus()).isEqualTo(CommissionStatus.SETTLED);
 
+        assertThat(entity.getReversedAt()).isNull();
         handler.handle(refundInput(9003L, 34L, 100L, 100L));
         assertThat(entity.getReversedAmount()).isEqualTo(10L);
         assertThat(entity.getStatus()).isEqualTo(CommissionStatus.FULLY_REVERSED);
+        assertThat(entity.getReversedAt()).isEqualTo(REFUNDED_AT);
 
         assertThat(insertedReversals).extracting(CommissionReversalEntity::getReversalAmount)
                 .containsExactly(3L, 3L, 4L);

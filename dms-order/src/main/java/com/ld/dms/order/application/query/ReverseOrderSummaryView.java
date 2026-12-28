@@ -16,6 +16,22 @@ public record ReverseOrderSummaryView(long reverseOrderId,
                                       ReverseOrderStatus status,
                                       long refundAmount,
                                       boolean hasItemDetail,
+                                      LocalDateTime appliedAt,
                                       LocalDateTime refundedAt,
+                                      LocalDateTime closedAt,
                                       LocalDateTime createdAt) {
+
+    public ReverseOrderSummaryView(long reverseOrderId,
+                                   String reverseNo,
+                                   String externalReverseNo,
+                                   long orderId,
+                                   ReverseType reverseType,
+                                   ReverseOrderStatus status,
+                                   long refundAmount,
+                                   boolean hasItemDetail,
+                                   LocalDateTime refundedAt,
+                                   LocalDateTime createdAt) {
+        this(reverseOrderId, reverseNo, externalReverseNo, orderId, reverseType, status,
+                refundAmount, hasItemDetail, null, refundedAt, null, createdAt);
+    }
 }

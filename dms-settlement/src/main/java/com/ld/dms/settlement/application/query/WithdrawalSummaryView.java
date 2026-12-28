@@ -20,6 +20,8 @@ public record WithdrawalSummaryView(long id,
                                     WithdrawalStatus status,
                                     Long reviewerId,
                                     LocalDateTime reviewedAt,
+                                    LocalDateTime paidAt,
+                                    LocalDateTime terminatedAt,
                                     String rejectOrTerminateReason,
                                     LocalDateTime createdAt,
                                     LocalDateTime updatedAt) {

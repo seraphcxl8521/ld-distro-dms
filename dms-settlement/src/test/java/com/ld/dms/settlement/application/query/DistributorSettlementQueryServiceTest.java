@@ -102,17 +102,34 @@ class DistributorSettlementQueryServiceTest {
     @Test
     void listMyLedgerRejectsInvalidPaginationAndTimeRange() {
         assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorLedgerListQuery(null, null, null, null, 1, 101)))
+                new DistributorLedgerListQuery(null, null, null, null, null, null, null, 1, 101)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorLedgerListQuery(null, null, TO, FROM, 1, 20)))
+                new DistributorLedgerListQuery(null, null, null, TO, FROM, null, null, 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorLedgerListQuery(null, null, NOW, NOW, 1, 20)))
+                new DistributorLedgerListQuery(null, null, null, NOW, NOW, null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorLedgerListQuery(null, null, "paidAt", null, null, null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("timeField")
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorLedgerListQuery(null, null, null, null, null, "balanceAfter", null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("sortBy")
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorLedgerListQuery(null, null, null, null, null, null, "ascending", 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
@@ -132,7 +149,7 @@ class DistributorSettlementQueryServiceTest {
 
         PageResult<LedgerEntryView> page = service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
                 new DistributorLedgerListQuery(LedgerBizType.COMM_FREEZE, SettlementBucket.FROZEN,
-                        FROM, TO, 1, 20));
+                        null, FROM, TO, null, null, 1, 20));
 
         assertThat(page.items()).hasSize(1);
         LedgerEntryView view = page.items().get(0);
@@ -159,19 +176,71 @@ class DistributorSettlementQueryServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void listMyLedgerSupportsDeltaAmountSortAndBatchExportQueries() {
+        when(ledgerEntryMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<LedgerEntryEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of(ledgerEntry()));
+            pageArg.setTotal(1L);
+            return pageArg;
+        });
+        when(ledgerEntryMapper.selectCount(any(Wrapper.class))).thenReturn(5L);
+        DistributorLedgerListQuery query = new DistributorLedgerListQuery(null, null, "createdAt",
+                FROM, TO, "deltaAmount", "asc", 1, 20);
+
+        assertThat(service.countMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID, query)).isEqualTo(5L);
+        assertThat(service.listMyLedgerBatch(TENANT_ID, MY_DISTRIBUTOR_ID, query, 1, 1000)).hasSize(1);
+        assertThat(service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID, query).items()).hasSize(1);
+
+        ArgumentCaptor<Page<LedgerEntryEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
+        ArgumentCaptor<Wrapper<LedgerEntryEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(ledgerEntryMapper, org.mockito.Mockito.times(2))
+                .selectPage(pageCaptor.capture(), wrapperCaptor.capture());
+        assertThat(pageCaptor.getAllValues().get(0).getSize()).isEqualTo(1000);
+        assertThat(pageCaptor.getAllValues().get(0).searchCount()).isFalse();
+        assertThat(wrapperCaptor.getAllValues().get(0).getSqlSegment())
+                .contains("tenant_id").contains("distributor_id")
+                .contains("ORDER BY delta_amount ASC,id ASC");
+        assertThat(((QueryWrapper<LedgerEntryEntity>) wrapperCaptor.getAllValues().get(0))
+                .getParamNameValuePairs().values())
+                .doesNotContain(OTHER_DISTRIBUTOR_ID);
+        assertThatThrownBy(() -> service.listMyLedgerBatch(TENANT_ID, MY_DISTRIBUTOR_ID, query, 1, 1001))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
     void listMyWithdrawalsRejectsInvalidPaginationAndTimeRange() {
         assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorWithdrawalListQuery(null, null, null, 0, 20)))
+                new DistributorWithdrawalListQuery(null, null, null, null, null, null, 0, 20)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorWithdrawalListQuery(null, null, null, 1, 101)))
+                new DistributorWithdrawalListQuery(null, null, null, null, null, null, 1, 101)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorWithdrawalListQuery(null, NOW, NOW, 1, 20)))
+                new DistributorWithdrawalListQuery(null, null, NOW, NOW, null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, "updatedAt", null, null, null, null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("timeField")
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, null, null, null, "feeAmount", null, 1, 20)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("sortBy")
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, null, null, null, null, "up", 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
@@ -191,7 +260,7 @@ class DistributorSettlementQueryServiceTest {
                 });
 
         PageResult<WithdrawalSummaryView> page = service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorWithdrawalListQuery(WithdrawalStatus.APPROVED, FROM, TO, 1, 20));
+                new DistributorWithdrawalListQuery(WithdrawalStatus.APPROVED, null, FROM, TO, null, null, 1, 20));
 
         assertThat(page.total()).isEqualTo(1L);
         assertThat(page.items()).hasSize(1);
@@ -211,10 +280,82 @@ class DistributorSettlementQueryServiceTest {
                 (QueryWrapper<WithdrawalRequestEntity>) captor.getValue();
         assertThat(wrapper.getSqlSegment())
                 .contains("tenant_id").contains("distributor_id").contains("status")
-                .contains("created_at >= #{").contains("created_at < #{");
+                .contains("created_at >= #{").contains("created_at < #{")
+                .contains("ORDER BY created_at DESC,id DESC");
         assertThat(wrapper.getParamNameValuePairs().values())
                 .contains(TENANT_ID, MY_DISTRIBUTOR_ID, WithdrawalStatus.APPROVED, FROM, TO)
                 .doesNotContain(OTHER_DISTRIBUTOR_ID);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listMyWithdrawalsSupportsBusinessTimeFieldsAndAmountSort() {
+        when(withdrawalRequestMapper.selectPage(any(Page.class), any(Wrapper.class)))
+                .thenAnswer(invocation -> {
+                    Page<WithdrawalRequestEntity> pageArg = invocation.getArgument(0);
+                    pageArg.setRecords(List.of(withdrawal(MY_DISTRIBUTOR_ID)));
+                    pageArg.setTotal(1L);
+                    return pageArg;
+                });
+
+        service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, "paidAt", FROM, TO, "actualAmount", "asc", 1, 20));
+        service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, "reviewedAt", FROM, TO, "reviewedAt", "desc", 1, 20));
+        service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, "terminatedAt", FROM, TO, "applyAmount", "asc", 1, 20));
+        service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
+                new DistributorWithdrawalListQuery(null, "createdAt", FROM, TO, "paidAt", "desc", 1, 20));
+
+        ArgumentCaptor<Wrapper<WithdrawalRequestEntity>> captor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(withdrawalRequestMapper, org.mockito.Mockito.times(4))
+                .selectPage(any(Page.class), captor.capture());
+        List<String> sqlSegments = captor.getAllValues().stream()
+                .map(wrapper -> ((QueryWrapper<WithdrawalRequestEntity>) wrapper).getSqlSegment())
+                .toList();
+        assertThat(sqlSegments.get(0))
+                .contains("tenant_id").contains("distributor_id")
+                .contains("paid_at >= #{").contains("paid_at < #{")
+                .contains("ORDER BY actual_amount ASC,id ASC");
+        assertThat(sqlSegments.get(1))
+                .contains("reviewed_at >= #{").contains("reviewed_at < #{")
+                .contains("ORDER BY reviewed_at DESC,id DESC");
+        assertThat(sqlSegments.get(2))
+                .contains("terminated_at >= #{").contains("terminated_at < #{")
+                .contains("ORDER BY apply_amount ASC,id ASC");
+        assertThat(sqlSegments.get(3))
+                .contains("created_at >= #{").contains("created_at < #{")
+                .contains("ORDER BY paid_at DESC,id DESC");
+        assertThat(((QueryWrapper<WithdrawalRequestEntity>) captor.getAllValues().get(0))
+                .getParamNameValuePairs().values())
+                .doesNotContain(OTHER_DISTRIBUTOR_ID);
+    }
+
+    @Test
+    void countMyWithdrawalsAndListMyWithdrawalsBatchReuseWhitelist() {
+        when(withdrawalRequestMapper.selectCount(any(Wrapper.class))).thenReturn(2L);
+        when(withdrawalRequestMapper.selectPage(any(Page.class), any(Wrapper.class)))
+                .thenAnswer(invocation -> {
+                    Page<WithdrawalRequestEntity> pageArg = invocation.getArgument(0);
+                    pageArg.setRecords(List.of(withdrawal(MY_DISTRIBUTOR_ID)));
+                    return pageArg;
+                });
+        DistributorWithdrawalListQuery query = new DistributorWithdrawalListQuery(
+                null, "paidAt", FROM, TO, "paidAt", "asc", 1, 20);
+
+        assertThat(service.countMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID, query)).isEqualTo(2L);
+        assertThat(service.listMyWithdrawalsBatch(TENANT_ID, MY_DISTRIBUTOR_ID, query, 1, 1000)).hasSize(1);
+        ArgumentCaptor<Page<WithdrawalRequestEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
+        ArgumentCaptor<Wrapper<WithdrawalRequestEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(withdrawalRequestMapper).selectPage(pageCaptor.capture(), wrapperCaptor.capture());
+        assertThat(pageCaptor.getValue().getSize()).isEqualTo(1000);
+        assertThat(pageCaptor.getValue().searchCount()).isFalse();
+        assertThat(wrapperCaptor.getValue().getSqlSegment())
+                .contains("paid_at >= #{").contains("ORDER BY paid_at ASC,id ASC");
+        assertThatThrownBy(() -> service.listMyWithdrawalsBatch(TENANT_ID, MY_DISTRIBUTOR_ID, query, 1, 1001))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
     }
 
     @Test
@@ -267,6 +408,9 @@ class DistributorSettlementQueryServiceTest {
         assertThat(detail.payoutAttempts().get(0).status()).isEqualTo(PayoutOrderStatus.PAY_FAILED);
         assertThat(detail.payoutAttempts().get(1).status()).isEqualTo(PayoutOrderStatus.PAID);
         assertThat(detail.payoutAttempts().get(1).paidAt()).isEqualTo(NOW);
+        assertThat(detail.payoutAttempts().get(0).failedAt()).isEqualTo(NOW);
+        assertThat(detail.withdrawal().paidAt()).isEqualTo(NOW);
+        assertThat(detail.withdrawal().terminatedAt()).isEqualTo(NOW);
         assertThat(Arrays.stream(WithdrawalDetailView.class.getRecordComponents())
                 .map(RecordComponent::getName).toList())
                 .contains("withdrawal", "payoutAttempts");
@@ -324,6 +468,8 @@ class DistributorSettlementQueryServiceTest {
         entity.setPayeeInfoEncrypted("CIPHERTEXT-MUST-NOT-LEAK");
         entity.setPayeeInfoMasked("alice***@example.com");
         entity.setStatus(WithdrawalStatus.APPROVED);
+        entity.setPaidAt(NOW);
+        entity.setTerminatedAt(NOW);
         entity.setCreatedAt(FROM);
         entity.setUpdatedAt(NOW);
         return entity;
@@ -343,6 +489,7 @@ class DistributorSettlementQueryServiceTest {
         entity.setFailCode(status == PayoutOrderStatus.PAY_FAILED ? "CHANNEL_ERROR" : null);
         entity.setFailMessage(status == PayoutOrderStatus.PAY_FAILED ? "通道失败" : null);
         entity.setPaidAt(status == PayoutOrderStatus.PAID ? NOW : null);
+        entity.setFailedAt(status == PayoutOrderStatus.PAY_FAILED ? NOW : null);
         entity.setCreatedAt(NOW);
         return entity;
     }

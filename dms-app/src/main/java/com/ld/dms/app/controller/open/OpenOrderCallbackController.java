@@ -51,7 +51,8 @@ public class OpenOrderCallbackController {
                 request.isSelfPurchase(),
                 request.totalPaidAmount(),
                 request.freightAmount(),
-                toItemPayloads(request.items()));
+                toItemPayloads(request.items()),
+                request.paidAt());
         return success(openOrderCallbackService.handleOrderPaid(principal, payload,
                 rawPayloadJson(httpRequest, request)));
     }
@@ -60,7 +61,8 @@ public class OpenOrderCallbackController {
     public ApiResponse<OpenCallbackResult> handleOrderShipped(HttpServletRequest httpRequest,
                                                               @Valid @RequestBody OpenOrderFulfillmentRequest request) {
         OpenCallbackPrincipal principal = OpenCallbackContext.require();
-        OpenOrderFulfillmentPayload payload = new OpenOrderFulfillmentPayload(request.externalOrderNo());
+        OpenOrderFulfillmentPayload payload = new OpenOrderFulfillmentPayload(
+                request.externalOrderNo(), request.shippedAt(), request.receivedAt());
         return success(openOrderCallbackService.handleOrderShipped(principal, payload,
                 rawPayloadJson(httpRequest, request)));
     }
@@ -69,7 +71,8 @@ public class OpenOrderCallbackController {
     public ApiResponse<OpenCallbackResult> handleOrderReceived(HttpServletRequest httpRequest,
                                                                @Valid @RequestBody OpenOrderFulfillmentRequest request) {
         OpenCallbackPrincipal principal = OpenCallbackContext.require();
-        OpenOrderFulfillmentPayload payload = new OpenOrderFulfillmentPayload(request.externalOrderNo());
+        OpenOrderFulfillmentPayload payload = new OpenOrderFulfillmentPayload(
+                request.externalOrderNo(), request.shippedAt(), request.receivedAt());
         return success(openOrderCallbackService.handleOrderReceived(principal, payload,
                 rawPayloadJson(httpRequest, request)));
     }
@@ -78,7 +81,8 @@ public class OpenOrderCallbackController {
     public ApiResponse<OpenCallbackResult> handleOrderCompleted(HttpServletRequest httpRequest,
                                                                 @Valid @RequestBody OpenOrderFulfillmentRequest request) {
         OpenCallbackPrincipal principal = OpenCallbackContext.require();
-        OpenOrderFulfillmentPayload payload = new OpenOrderFulfillmentPayload(request.externalOrderNo());
+        OpenOrderFulfillmentPayload payload = new OpenOrderFulfillmentPayload(
+                request.externalOrderNo(), request.shippedAt(), request.receivedAt());
         return success(openOrderCallbackService.handleOrderCompleted(principal, payload,
                 rawPayloadJson(httpRequest, request)));
     }
@@ -106,7 +110,7 @@ public class OpenOrderCallbackController {
                                                               @Valid @RequestBody OpenReverseCloseRequest request) {
         OpenCallbackPrincipal principal = OpenCallbackContext.require();
         OpenReverseClosePayload payload = new OpenReverseClosePayload(
-                request.externalOrderNo(), request.externalReverseNo());
+                request.externalOrderNo(), request.externalReverseNo(), request.closedAt());
         return success(openOrderCallbackService.handleReverseClose(principal, payload,
                 rawPayloadJson(httpRequest, request)));
     }
@@ -144,6 +148,6 @@ public class OpenOrderCallbackController {
                 .toList();
         return new OpenReverseActionPayload(
                 request.externalOrderNo(), request.externalReverseNo(), request.reverseType(),
-                request.refundAmount(), items);
+                request.refundAmount(), items, request.appliedAt(), request.refundedAt());
     }
 }

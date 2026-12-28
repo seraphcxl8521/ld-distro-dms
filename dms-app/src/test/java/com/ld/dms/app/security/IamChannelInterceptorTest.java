@@ -8,11 +8,13 @@ import cn.dev33.satoken.stp.StpLogic;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.distributor.api.DistributorStatusFacade;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -214,6 +216,40 @@ class IamChannelInterceptorTest {
     }
 
     @Test
+    void distributorChannelAllowsActiveDistributor() throws Exception {
+        DistributorStatusFacade statusFacade = mock(DistributorStatusFacade.class);
+        IamChannelInterceptor withStatus = interceptorWithStatus(statusFacade);
+        when(tenantQueryFacade.isTenantActive(77L)).thenReturn(true);
+        when(statusFacade.isActive(77L, 30L)).thenReturn(true);
+        String token = issueToken(IamStpKit.DISTRIBUTOR, 30L, 77L);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/distributor/v1/orders/export");
+
+        boolean allowed = withSaContext(token, () -> preHandle(withStatus, request));
+
+        assertThat(allowed).isTrue();
+        assertThat(TenantContext.getTenantId()).isEqualTo(77L);
+        verify(statusFacade).isActive(77L, 30L);
+    }
+
+    @Test
+    void distributorChannelRejectsNonActiveDistributor() {
+        for (String status : new String[]{"FROZEN", "TERMINATED"}) {
+            DistributorStatusFacade statusFacade = mock(DistributorStatusFacade.class);
+            IamChannelInterceptor withStatus = interceptorWithStatus(statusFacade);
+            when(tenantQueryFacade.isTenantActive(77L)).thenReturn(true);
+            when(statusFacade.isActive(77L, 30L)).thenReturn(false);
+            String token = issueToken(IamStpKit.DISTRIBUTOR, 30L, 77L);
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/distributor/v1/orders/export");
+
+            assertThatThrownBy(() -> withSaContext(token, () -> preHandle(withStatus, request)))
+                    .as(status)
+                    .isInstanceOfSatisfying(BusinessException.class,
+                            ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DISTRIBUTOR_NOT_ACTIVE));
+            assertThat(TenantContext.getTenantId()).as(status).isNull();
+        }
+    }
+
+    @Test
     void afterCompletionAlwaysClearsTenantContext() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/tenant/v1/users");
         TenantContext.setTenantId(42L);
@@ -241,9 +277,20 @@ class IamChannelInterceptorTest {
         assertThat(TenantContext.getTenantId()).isNull();
     }
 
+    @SuppressWarnings("unchecked")
+    private IamChannelInterceptor interceptorWithStatus(DistributorStatusFacade statusFacade) {
+        ObjectProvider<DistributorStatusFacade> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(statusFacade);
+        return new IamChannelInterceptor(tenantQueryFacade, provider);
+    }
+
     private boolean preHandle(MockHttpServletRequest request) {
+        return preHandle(interceptor, request);
+    }
+
+    private boolean preHandle(IamChannelInterceptor target, MockHttpServletRequest request) {
         try {
-            return interceptor.preHandle(request, new MockHttpServletResponse(), null);
+            return target.preHandle(request, new MockHttpServletResponse(), null);
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {

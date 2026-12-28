@@ -356,6 +356,7 @@ class CommissionOutboxMysqlRedisIntegrationTest {
                 "SELECT * FROM cms_commission_record WHERE tenant_id = ? AND order_id = ?", tenantId, orderA);
         assertThat(longVal(recordA.get("reversed_amount"))).isEqualTo(400L);
         assertThat(recordA.get("status")).isEqualTo("PENDING");
+        assertThat(recordA.get("reversed_at")).isNull();
         Map<String, Object> reversalA = jdbcTemplate.queryForMap(
                 "SELECT * FROM cms_commission_reversal WHERE tenant_id = ? AND order_id = ?", tenantId, orderA);
         assertThat(reversalA.get("source_status")).isEqualTo("FROZEN");
@@ -400,6 +401,7 @@ class CommissionOutboxMysqlRedisIntegrationTest {
                 "SELECT * FROM cms_commission_record WHERE tenant_id = ? AND order_id = ?", tenantId, orderB);
         assertThat(recordB.get("status")).isEqualTo("FULLY_REVERSED");
         assertThat(longVal(recordB.get("reversed_amount"))).isEqualTo(1000L);
+        assertThat(recordB.get("reversed_at")).isNotNull();
         Map<String, Object> reversalB = jdbcTemplate.queryForMap(
                 "SELECT * FROM cms_commission_reversal WHERE tenant_id = ? AND order_id = ?", tenantId, orderB);
         assertThat(reversalB.get("source_status")).isEqualTo("SETTLED");
@@ -559,7 +561,7 @@ class CommissionOutboxMysqlRedisIntegrationTest {
 
         // 应用层查询跨租户隔离
         assertThat(inTenant(tenantA, () -> commissionQueryService.pageRecords(
-                new CommissionRecordQuery(orderB, null, null, null, null, null, 1, 20, null, null))).total()).isZero();
+                new CommissionRecordQuery(orderB, null, null, null, null, null, null, 1, 20, null, null))).total()).isZero();
         assertThat(inTenant(tenantA, () -> commissionQueryService.getDistributorSummary(dB.id()))
                 .pendingAmount()).isZero();
 

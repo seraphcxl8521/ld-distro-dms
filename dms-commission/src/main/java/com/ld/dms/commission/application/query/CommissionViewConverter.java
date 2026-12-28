@@ -27,6 +27,7 @@ final class CommissionViewConverter {
                 longValue(entity.getReversedAmount()),
                 entity.getStatus(),
                 entity.getSettledAt(),
+                entity.getReversedAt(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());
     }

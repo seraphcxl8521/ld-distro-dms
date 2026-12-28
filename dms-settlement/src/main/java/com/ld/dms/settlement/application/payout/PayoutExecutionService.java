@@ -155,7 +155,7 @@ public class PayoutExecutionService {
                     }
                     return switch (effectiveOutcome) {
                         case SUCCESS -> applySuccess(tenantId, payoutOrder, withdrawal, channelTradeNo, effectiveNow);
-                        case FAILED -> applyFailed(tenantId, payoutOrder, withdrawal, channelTradeNo, failCode, failMessage);
+                        case FAILED -> applyFailed(tenantId, payoutOrder, withdrawal, channelTradeNo, failCode, failMessage, effectiveNow);
                         case UNKNOWN -> applyUnknown(payoutOrder, withdrawal, channelTradeNo, failCode, failMessage, effectiveNow);
                     };
                 })));
@@ -327,6 +327,7 @@ public class PayoutExecutionService {
                 .set(PayoutOrderEntity::getFailMessage, null));
 
         withdrawal.setStatus(WithdrawalStatus.PAID);
+        withdrawal.setPaidAt(now);
         withdrawalRequestMapper.updateById(withdrawal);
 
         settlePendingWithdrawBalance(tenantId, withdrawal);
@@ -377,13 +378,15 @@ public class PayoutExecutionService {
                                               WithdrawalRequestEntity withdrawal,
                                               String channelTradeNo,
                                               String failCode,
-                                              String failMessage) {
+                                              String failMessage,
+                                              LocalDateTime now) {
         payoutOrder.setStatus(PayoutOrderStatus.PAY_FAILED);
         if (channelTradeNo != null && !channelTradeNo.isBlank()) {
             payoutOrder.setChannelTradeNo(truncate(channelTradeNo, MAX_TRADE_NO_LENGTH));
         }
         payoutOrder.setFailCode(truncate(failCode, MAX_FAIL_CODE_LENGTH));
         payoutOrder.setFailMessage(truncate(failMessage, MAX_FAIL_MESSAGE_LENGTH));
+        payoutOrder.setFailedAt(now);
         payoutOrder.setNextQueryAt(null);
         payoutOrderMapper.update(payoutOrder, new LambdaUpdateWrapper<PayoutOrderEntity>()
                 .eq(PayoutOrderEntity::getTenantId, tenantId)

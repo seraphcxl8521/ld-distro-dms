@@ -9,6 +9,7 @@
 - **多级分润与冲正**：支持直推/间推多级比例与等级极差可插拔策略、外部 SKU/类目分润覆盖、部分退款按行精准冲正或按实付占比分摊冲正。
 - **结算账务与提现风控**：四非负余额列（冻结、可提现、提现中冻结、待抵扣欠款）+ Append-Only 幂等流水账本；已提现佣金逆向冲正自动转为待抵扣欠款并优先抵扣；打款通道超时强制查单防重。
 - **SaaS 多租户与四通道隔离**：MySQL 共享库表 `tenant_id` 逻辑隔离；分离 `/api/platform/**`、`/api/tenant/**`、`/api/distributor/**` 与 `/api/open/**`（HMAC 签名与防重放）四套接口通道。
+- **单据查询与受控导出**：8 类核心业务单据/流水补齐业务时间字段，统一 `timeField`/`from`/`to`/`sortBy`/`sortDir` 白名单查询；支持租户与分销商双通道同步流式 UTF-8 BOM CSV 导出（93 天时间窗、行数预检、限流、防公式注入、PII 脱敏与结构化审计日志）。
 
 ## 技术栈
 
@@ -83,6 +84,10 @@ make demo-up
 | `dms.outbox.dispatcher.batch-size` | `100` | 每轮拉取事件批量大小 |
 | `dms.outbox.dispatcher.max-retries` | `5` | 退避重试上限（5 档：10s/30s/120s/600s/1800s，超限转 `FAILED`） |
 | `dms.cors.allowed-origin-patterns` | 开发默认 `http://localhost:*` / `http://127.0.0.1:*`；生产默认空（拒绝全部来源，经 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS` 注入） | 仅 `/api/**` 白名单，不允许 `*` 通配与携带凭证 |
+| `dms.export.rate-limit.tenant-seconds` | `10` | 租户端导出频次限流窗口（秒） |
+| `dms.export.rate-limit.distributor-seconds` | `60` | 分销商端导出频次限流窗口（秒） |
+| `dms.export.max-rows.tenant` | `10000` | 租户端单次导出行数上限 |
+| `dms.export.max-rows.distributor` | `2000` | 分销商端单次导出行数上限 |
 
 ## 文档导航
 
@@ -92,7 +97,7 @@ make demo-up
 - **领域核心术语表**：[GLOSSARY.md](GLOSSARY.md)
 - **系统架构与模块边界**：[ARCHITECTURE.md](ARCHITECTURE.md)
 - **核心业务流程规格（含流程图）**：[docs/product-specs/core-business-flows.md](docs/product-specs/core-business-flows.md)
-- **架构决策记录（ADR 001~012）**：[docs/design-docs/index.md](docs/design-docs/index.md)
+- **架构决策记录（ADR 001~013）**：[docs/design-docs/index.md](docs/design-docs/index.md)
 - **数据库物理结构快照（自动生成）**：[docs/generated/db-schema.md](docs/generated/db-schema.md)
 - **前端工程约定**：[docs/FRONTEND.md](docs/FRONTEND.md)
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)

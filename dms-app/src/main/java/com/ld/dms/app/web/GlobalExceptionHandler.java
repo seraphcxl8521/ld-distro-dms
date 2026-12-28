@@ -3,6 +3,7 @@ package com.ld.dms.app.web;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
+import com.ld.dms.app.export.ExportRateLimitException;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.response.ApiResponse;
@@ -11,6 +12,7 @@ import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
@@ -35,6 +37,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
         ErrorCode errorCode = ex.getErrorCode();
         return build(errorCode.httpStatus(), errorCode.code(), ex.getMessage());
+    }
+
+    @ExceptionHandler(ExportRateLimitException.class)
+    public ResponseEntity<ApiResponse<Void>> handleExportRateLimit(ExportRateLimitException ex) {
+        ErrorCode errorCode = ErrorCode.TOO_MANY_REQUESTS;
+        return ResponseEntity.status(errorCode.httpStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(ApiResponse.failure(errorCode.code(), ex.getMessage(), traceId()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -7,10 +7,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 开放回调订单支付落单请求：字段对齐 OpenOrderPaidPayload，不接受 channelCode。
+ * 开放回调订单支付落单请求：字段对齐 OpenOrderPaidPayload，不接受 channelCode；paidAt 可选。
  */
 public record OpenOrderPaidRequest(
         @NotBlank(message = "externalOrderNo 不能为空") String externalOrderNo,
@@ -19,7 +20,8 @@ public record OpenOrderPaidRequest(
         @NotNull(message = "isSelfPurchase 不能为空") Boolean isSelfPurchase,
         @PositiveOrZero(message = "totalPaidAmount 不能为负") long totalPaidAmount,
         @PositiveOrZero(message = "freightAmount 不能为负") long freightAmount,
-        @NotEmpty(message = "items 不能为空") @Valid List<ItemRequest> items) {
+        @NotEmpty(message = "items 不能为空") @Valid List<ItemRequest> items,
+        LocalDateTime paidAt) {
 
     public record ItemRequest(
             @NotBlank(message = "externalItemId 不能为空") String externalItemId,

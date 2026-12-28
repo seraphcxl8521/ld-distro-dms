@@ -6,6 +6,8 @@ import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.page.PageQuery;
 import com.ld.dms.common.page.PageResult;
+import com.ld.dms.common.query.SortDir;
+import com.ld.dms.common.query.TimeRangeValidator;
 import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.commission.infrastructure.entity.CommissionRecordEntity;
 import com.ld.dms.commission.infrastructure.entity.CommissionReversalEntity;
@@ -13,20 +15,23 @@ import com.ld.dms.commission.infrastructure.mapper.CommissionRecordMapper;
 import com.ld.dms.commission.infrastructure.mapper.CommissionReversalMapper;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
  * 双端分润只读查询服务：所有查询强制限定当前租户，分销商端强制限定本人 beneficiary_distributor_id。
+ * 查询与计数方法共用同一套过滤/时间字段/排序白名单，供列表分页与导出复用。
  */
 @Service
 public class CommissionQueryService {
 
     private static final String DEFAULT_SORT_BY = "createdAt";
-    private static final String SORT_ASC = "asc";
-    private static final String SORT_DESC = "desc";
+
+    private static final CommissionRecordQuery EMPTY_RECORD_QUERY =
+            new CommissionRecordQuery(null, null, null, null, null, null, null, null, null, null, null);
+    private static final CommissionReversalQuery EMPTY_REVERSAL_QUERY =
+            new CommissionReversalQuery(null, null, null, null, null, null, null, null, null, null, null);
 
     private static final String SUMMARY_PENDING_AMOUNT =
             "COALESCE(SUM(CASE WHEN status = 'PENDING' THEN commission_amount - reversed_amount ELSE 0 END), 0) AS pending_amount";
@@ -50,23 +55,10 @@ public class CommissionQueryService {
 
     public PageResult<CommissionRecordView> pageRecords(CommissionRecordQuery query) {
         long tenantId = TenantContext.requireTenantId();
-        CommissionRecordQuery q = query == null
-                ? new CommissionRecordQuery(null, null, null, null, null, null, null, null, null, null)
-                : query;
+        CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.createdFrom(), q.createdTo());
-        RecordSort sort = RecordSort.from(q.sortBy());
-        boolean asc = resolveAsc(q.sortOrder());
-
-        QueryWrapper<CommissionRecordEntity> wrapper =
-                recordWrapper(tenantId, q.beneficiaryDistributorId(), q, sort, asc);
-        Page<CommissionRecordEntity> pageResult = commissionRecordMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
-        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
-        List<CommissionRecordEntity> rows = pageResult == null ? null : pageResult.getRecords();
-        List<CommissionRecordView> items = rows == null ? List.of()
-                : rows.stream().map(CommissionViewConverter::toRecord).toList();
-        return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+        RecordPlan plan = planRecordQuery(q);
+        return pageRecords(tenantId, q.beneficiaryDistributorId(), q, plan, page.pageNo(), page.pageSize());
     }
 
     public CommissionRecordDetailView getRecordDetail(long recordId) {
@@ -91,65 +83,118 @@ public class CommissionQueryService {
 
     public PageResult<CommissionReversalView> pageReversals(CommissionReversalQuery query) {
         long tenantId = TenantContext.requireTenantId();
-        CommissionReversalQuery q = query == null
-                ? new CommissionReversalQuery(null, null, null, null, null, null, null, null, null, null)
-                : query;
+        CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.createdFrom(), q.createdTo());
-        ReversalSort sort = ReversalSort.from(q.sortBy());
-        boolean asc = resolveAsc(q.sortOrder());
-
-        QueryWrapper<CommissionReversalEntity> wrapper =
-                reversalWrapper(tenantId, q.beneficiaryDistributorId(), q, sort, asc);
-        Page<CommissionReversalEntity> pageResult = commissionReversalMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
-        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
-        List<CommissionReversalEntity> rows = pageResult == null ? null : pageResult.getRecords();
-        List<CommissionReversalView> items = CommissionViewConverter.toReversals(rows);
-        return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+        ReversalPlan plan = planReversalQuery(q);
+        return pageReversals(tenantId, q.beneficiaryDistributorId(), q, plan, page.pageNo(), page.pageSize());
     }
 
     public PageResult<CommissionRecordView> pageDistributorRecords(long distributorId,
                                                                    CommissionRecordQuery query) {
         long tenantId = TenantContext.requireTenantId();
-        CommissionRecordQuery q = query == null
-                ? new CommissionRecordQuery(null, null, null, null, null, null, null, null, null, null)
-                : query;
+        CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.createdFrom(), q.createdTo());
-        RecordSort sort = RecordSort.from(q.sortBy());
-        boolean asc = resolveAsc(q.sortOrder());
-
-        QueryWrapper<CommissionRecordEntity> wrapper =
-                recordWrapper(tenantId, distributorId, q, sort, asc);
-        Page<CommissionRecordEntity> pageResult = commissionRecordMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
-        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
-        List<CommissionRecordEntity> rows = pageResult == null ? null : pageResult.getRecords();
-        List<CommissionRecordView> items = rows == null ? List.of()
-                : rows.stream().map(CommissionViewConverter::toRecord).toList();
-        return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+        RecordPlan plan = planRecordQuery(q);
+        return pageRecords(tenantId, distributorId, q, plan, page.pageNo(), page.pageSize());
     }
 
     public PageResult<CommissionReversalView> pageDistributorReversals(long distributorId,
                                                                        CommissionReversalQuery query) {
         long tenantId = TenantContext.requireTenantId();
-        CommissionReversalQuery q = query == null
-                ? new CommissionReversalQuery(null, null, null, null, null, null, null, null, null, null)
-                : query;
+        CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
-        validateRange(q.createdFrom(), q.createdTo());
-        ReversalSort sort = ReversalSort.from(q.sortBy());
-        boolean asc = resolveAsc(q.sortOrder());
+        ReversalPlan plan = planReversalQuery(q);
+        return pageReversals(tenantId, distributorId, q, plan, page.pageNo(), page.pageSize());
+    }
 
-        QueryWrapper<CommissionReversalEntity> wrapper =
-                reversalWrapper(tenantId, distributorId, q, sort, asc);
-        Page<CommissionReversalEntity> pageResult = commissionReversalMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
-        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
-        List<CommissionReversalEntity> rows = pageResult == null ? null : pageResult.getRecords();
-        List<CommissionReversalView> items = CommissionViewConverter.toReversals(rows);
-        return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+    /**
+     * 租户端分润明细计数：过滤条件与列表查询一致，供导出预检使用。
+     */
+    public long countRecords(CommissionRecordQuery query) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
+        RecordPlan plan = planRecordQuery(q);
+        return countRecords(tenantId, q.beneficiaryDistributorId(), q, plan);
+    }
+
+    /**
+     * 分销商端分润明细计数：强制限定当前分销商，供导出预检使用。
+     */
+    public long countDistributorRecords(long distributorId, CommissionRecordQuery query) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
+        RecordPlan plan = planRecordQuery(q);
+        return countRecords(tenantId, distributorId, q, plan);
+    }
+
+    /**
+     * 租户端分润明细分批读取：忽略 query 内的分页字段，按 pageNo/pageSize 顺序读取，供导出分批写出使用。
+     */
+    public List<CommissionRecordView> listRecordBatch(CommissionRecordQuery query, int pageNo, int pageSize) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
+        validateBatchPage(pageNo, pageSize);
+        RecordPlan plan = planRecordQuery(q);
+        return listRecordBatch(tenantId, q.beneficiaryDistributorId(), q, plan, pageNo, pageSize);
+    }
+
+    /**
+     * 分销商端分润明细分批读取：强制限定当前分销商，供导出分批写出使用。
+     */
+    public List<CommissionRecordView> listDistributorRecordBatch(long distributorId,
+                                                                 CommissionRecordQuery query,
+                                                                 int pageNo,
+                                                                 int pageSize) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
+        validateBatchPage(pageNo, pageSize);
+        RecordPlan plan = planRecordQuery(q);
+        return listRecordBatch(tenantId, distributorId, q, plan, pageNo, pageSize);
+    }
+
+    /**
+     * 租户端冲正流水计数：过滤条件与列表查询一致，供导出预检使用。
+     */
+    public long countReversals(CommissionReversalQuery query) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
+        ReversalPlan plan = planReversalQuery(q);
+        return countReversals(tenantId, q.beneficiaryDistributorId(), q, plan);
+    }
+
+    /**
+     * 分销商端冲正流水计数：强制限定当前分销商，供导出预检使用。
+     */
+    public long countDistributorReversals(long distributorId, CommissionReversalQuery query) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
+        ReversalPlan plan = planReversalQuery(q);
+        return countReversals(tenantId, distributorId, q, plan);
+    }
+
+    /**
+     * 租户端冲正流水分批读取：忽略 query 内的分页字段，按 pageNo/pageSize 顺序读取，供导出分批写出使用。
+     */
+    public List<CommissionReversalView> listReversalBatch(CommissionReversalQuery query, int pageNo, int pageSize) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
+        validateBatchPage(pageNo, pageSize);
+        ReversalPlan plan = planReversalQuery(q);
+        return listReversalBatch(tenantId, q.beneficiaryDistributorId(), q, plan, pageNo, pageSize);
+    }
+
+    /**
+     * 分销商端冲正流水分批读取：强制限定当前分销商，供导出分批写出使用。
+     */
+    public List<CommissionReversalView> listDistributorReversalBatch(long distributorId,
+                                                                     CommissionReversalQuery query,
+                                                                     int pageNo,
+                                                                     int pageSize) {
+        long tenantId = TenantContext.requireTenantId();
+        CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
+        validateBatchPage(pageNo, pageSize);
+        ReversalPlan plan = planReversalQuery(q);
+        return listReversalBatch(tenantId, distributorId, q, plan, pageNo, pageSize);
     }
 
     public DistributorCommissionSummaryView getDistributorSummary(long distributorId) {
@@ -175,64 +220,157 @@ public class CommissionQueryService {
                 longValue(summary, "settled_count"));
     }
 
-    private static QueryWrapper<CommissionRecordEntity> recordWrapper(long tenantId,
-                                                                      Long beneficiaryDistributorId,
-                                                                      CommissionRecordQuery q,
-                                                                      RecordSort sort,
-                                                                      boolean asc) {
-        QueryWrapper<CommissionRecordEntity> wrapper = new QueryWrapper<CommissionRecordEntity>()
+    private PageResult<CommissionRecordView> pageRecords(long tenantId,
+                                                         Long beneficiaryDistributorId,
+                                                         CommissionRecordQuery q,
+                                                         RecordPlan plan,
+                                                         int pageNo,
+                                                         int pageSize) {
+        Page<CommissionRecordEntity> pageResult = commissionRecordMapper.selectPage(
+                new Page<>(pageNo, pageSize),
+                recordWrapper(tenantId, beneficiaryDistributorId, q, plan));
+        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
+        List<CommissionRecordEntity> rows = pageResult == null ? null : pageResult.getRecords();
+        return new PageResult<>(toRecordViews(rows), totalCount, pageNo, pageSize);
+    }
+
+    private PageResult<CommissionReversalView> pageReversals(long tenantId,
+                                                             Long beneficiaryDistributorId,
+                                                             CommissionReversalQuery q,
+                                                             ReversalPlan plan,
+                                                             int pageNo,
+                                                             int pageSize) {
+        Page<CommissionReversalEntity> pageResult = commissionReversalMapper.selectPage(
+                new Page<>(pageNo, pageSize),
+                reversalWrapper(tenantId, beneficiaryDistributorId, q, plan));
+        long totalCount = pageResult == null ? 0L : pageResult.getTotal();
+        List<CommissionReversalEntity> rows = pageResult == null ? null : pageResult.getRecords();
+        return new PageResult<>(CommissionViewConverter.toReversals(rows), totalCount, pageNo, pageSize);
+    }
+
+    private long countRecords(long tenantId,
+                              Long beneficiaryDistributorId,
+                              CommissionRecordQuery q,
+                              RecordPlan plan) {
+        Long count = commissionRecordMapper.selectCount(
+                recordFilterWrapper(tenantId, beneficiaryDistributorId, q, plan.timeField()));
+        return count == null ? 0L : count;
+    }
+
+    private long countReversals(long tenantId,
+                                Long beneficiaryDistributorId,
+                                CommissionReversalQuery q,
+                                ReversalPlan plan) {
+        Long count = commissionReversalMapper.selectCount(
+                reversalFilterWrapper(tenantId, beneficiaryDistributorId, q, plan.timeField()));
+        return count == null ? 0L : count;
+    }
+
+    private List<CommissionRecordView> listRecordBatch(long tenantId,
+                                                       Long beneficiaryDistributorId,
+                                                       CommissionRecordQuery q,
+                                                       RecordPlan plan,
+                                                       int pageNo,
+                                                       int pageSize) {
+        Page<CommissionRecordEntity> pageResult = commissionRecordMapper.selectPage(
+                new Page<>(pageNo, pageSize),
+                recordWrapper(tenantId, beneficiaryDistributorId, q, plan));
+        return toRecordViews(pageResult == null ? null : pageResult.getRecords());
+    }
+
+    private List<CommissionReversalView> listReversalBatch(long tenantId,
+                                                           Long beneficiaryDistributorId,
+                                                           CommissionReversalQuery q,
+                                                           ReversalPlan plan,
+                                                           int pageNo,
+                                                           int pageSize) {
+        Page<CommissionReversalEntity> pageResult = commissionReversalMapper.selectPage(
+                new Page<>(pageNo, pageSize),
+                reversalWrapper(tenantId, beneficiaryDistributorId, q, plan));
+        return CommissionViewConverter.toReversals(pageResult == null ? null : pageResult.getRecords());
+    }
+
+    private static List<CommissionRecordView> toRecordViews(List<CommissionRecordEntity> rows) {
+        return rows == null ? List.of() : rows.stream().map(CommissionViewConverter::toRecord).toList();
+    }
+
+    private static QueryWrapper<CommissionRecordEntity> recordFilterWrapper(long tenantId,
+                                                                            Long beneficiaryDistributorId,
+                                                                            CommissionRecordQuery q,
+                                                                            RecordTimeField timeField) {
+        return new QueryWrapper<CommissionRecordEntity>()
                 .eq("tenant_id", tenantId)
                 .eq(beneficiaryDistributorId != null, "beneficiary_distributor_id", beneficiaryDistributorId)
                 .eq(q.orderId() != null, "order_id", q.orderId())
                 .eq(q.status() != null, "status", q.status())
                 .eq(q.commissionType() != null, "commission_type", q.commissionType())
-                .ge(q.createdFrom() != null, "created_at", q.createdFrom())
-                .lt(q.createdTo() != null, "created_at", q.createdTo())
-                .orderBy(true, asc, sort.column);
-        if (sort != RecordSort.ID) {
-            wrapper.orderBy(true, asc, "id");
+                .ge(q.from() != null, timeField.column, q.from())
+                .lt(q.to() != null, timeField.column, q.to());
+    }
+
+    private static QueryWrapper<CommissionRecordEntity> recordWrapper(long tenantId,
+                                                                      Long beneficiaryDistributorId,
+                                                                      CommissionRecordQuery q,
+                                                                      RecordPlan plan) {
+        QueryWrapper<CommissionRecordEntity> wrapper =
+                recordFilterWrapper(tenantId, beneficiaryDistributorId, q, plan.timeField());
+        wrapper.orderBy(true, plan.asc(), plan.sort().column);
+        if (plan.sort() != RecordSort.ID) {
+            wrapper.orderBy(true, plan.asc(), "id");
         }
         return wrapper;
     }
 
-    private static QueryWrapper<CommissionReversalEntity> reversalWrapper(long tenantId,
-                                                                          Long beneficiaryDistributorId,
-                                                                          CommissionReversalQuery q,
-                                                                          ReversalSort sort,
-                                                                          boolean asc) {
-        QueryWrapper<CommissionReversalEntity> wrapper = new QueryWrapper<CommissionReversalEntity>()
+    private static QueryWrapper<CommissionReversalEntity> reversalFilterWrapper(long tenantId,
+                                                                                 Long beneficiaryDistributorId,
+                                                                                 CommissionReversalQuery q,
+                                                                                 ReversalTimeField timeField) {
+        return new QueryWrapper<CommissionReversalEntity>()
                 .eq("tenant_id", tenantId)
                 .eq(beneficiaryDistributorId != null, "beneficiary_distributor_id", beneficiaryDistributorId)
                 .eq(q.orderId() != null, "order_id", q.orderId())
                 .eq(q.reverseOrderId() != null, "reverse_order_id", q.reverseOrderId())
                 .eq(q.sourceStatus() != null, "source_status", q.sourceStatus())
-                .ge(q.createdFrom() != null, "created_at", q.createdFrom())
-                .lt(q.createdTo() != null, "created_at", q.createdTo())
-                .orderBy(true, asc, sort.column);
-        if (sort != ReversalSort.ID) {
-            wrapper.orderBy(true, asc, "id");
+                .ge(q.from() != null, timeField.column, q.from())
+                .lt(q.to() != null, timeField.column, q.to());
+    }
+
+    private static QueryWrapper<CommissionReversalEntity> reversalWrapper(long tenantId,
+                                                                          Long beneficiaryDistributorId,
+                                                                          CommissionReversalQuery q,
+                                                                          ReversalPlan plan) {
+        QueryWrapper<CommissionReversalEntity> wrapper =
+                reversalFilterWrapper(tenantId, beneficiaryDistributorId, q, plan.timeField());
+        wrapper.orderBy(true, plan.asc(), plan.sort().column);
+        if (plan.sort() != ReversalSort.ID) {
+            wrapper.orderBy(true, plan.asc(), "id");
         }
         return wrapper;
     }
 
-    private static void validateRange(LocalDateTime from, LocalDateTime to) {
-        if (from != null && to != null && !from.isBefore(to)) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "时间范围必须满足 from < to");
-        }
+    private static RecordPlan planRecordQuery(CommissionRecordQuery q) {
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new RecordPlan(
+                RecordTimeField.from(q.timeField()),
+                RecordSort.from(q.sortBy()),
+                SortDir.parse(q.sortDir()) == SortDir.ASC);
     }
 
-    private static boolean resolveAsc(String sortOrder) {
-        if (sortOrder == null || sortOrder.isBlank()) {
-            return false;
+    private static ReversalPlan planReversalQuery(CommissionReversalQuery q) {
+        TimeRangeValidator.validateOptionalRange(q.from(), q.to());
+        return new ReversalPlan(
+                ReversalTimeField.from(q.timeField()),
+                ReversalSort.from(q.sortBy()),
+                SortDir.parse(q.sortDir()) == SortDir.ASC);
+    }
+
+    private static void validateBatchPage(int pageNo, int pageSize) {
+        if (pageNo < 1) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "pageNo 必须大于等于 1");
         }
-        String normalized = sortOrder.trim().toLowerCase(Locale.ROOT);
-        if (SORT_ASC.equals(normalized)) {
-            return true;
+        if (pageSize < 1) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "pageSize 必须大于等于 1");
         }
-        if (SORT_DESC.equals(normalized)) {
-            return false;
-        }
-        throw new BusinessException(ErrorCode.BAD_REQUEST, "sortOrder 仅支持 asc 或 desc");
     }
 
     private static long longValue(Map<String, Object> summary, String key) {
@@ -259,11 +397,70 @@ public class CommissionQueryService {
         return key.replace("_", "").toLowerCase(Locale.ROOT);
     }
 
+    private record RecordPlan(RecordTimeField timeField, RecordSort sort, boolean asc) {
+    }
+
+    private record ReversalPlan(ReversalTimeField timeField, ReversalSort sort, boolean asc) {
+    }
+
+    private enum RecordTimeField {
+        CREATED_AT("createdAt", "created_at"),
+        SETTLED_AT("settledAt", "settled_at"),
+        REVERSED_AT("reversedAt", "reversed_at");
+
+        private final String apiName;
+        private final String column;
+
+        RecordTimeField(String apiName, String column) {
+            this.apiName = apiName;
+            this.column = column;
+        }
+
+        static RecordTimeField from(String timeField) {
+            if (timeField == null || timeField.isBlank()) {
+                return CREATED_AT;
+            }
+            String trimmed = timeField.trim();
+            for (RecordTimeField field : values()) {
+                if (field.apiName.equals(trimmed)) {
+                    return field;
+                }
+            }
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "timeField 仅支持 createdAt、settledAt、reversedAt");
+        }
+    }
+
+    private enum ReversalTimeField {
+        CREATED_AT("createdAt", "created_at");
+
+        private final String apiName;
+        private final String column;
+
+        ReversalTimeField(String apiName, String column) {
+            this.apiName = apiName;
+            this.column = column;
+        }
+
+        static ReversalTimeField from(String timeField) {
+            if (timeField == null || timeField.isBlank()) {
+                return CREATED_AT;
+            }
+            String trimmed = timeField.trim();
+            for (ReversalTimeField field : values()) {
+                if (field.apiName.equals(trimmed)) {
+                    return field;
+                }
+            }
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "timeField 仅支持 createdAt");
+        }
+    }
+
     private enum RecordSort {
         CREATED_AT(DEFAULT_SORT_BY, "created_at"),
         COMMISSION_AMOUNT("commissionAmount", "commission_amount"),
         REVERSED_AMOUNT("reversedAmount", "reversed_amount"),
         SETTLED_AT("settledAt", "settled_at"),
+        REVERSED_AT("reversedAt", "reversed_at"),
         UPDATED_AT("updatedAt", "updated_at"),
         ID("id", "id");
 
@@ -286,7 +483,7 @@ public class CommissionQueryService {
                 }
             }
             throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "sortBy 仅支持 createdAt、commissionAmount、reversedAmount、settledAt、updatedAt、id");
+                    "sortBy 仅支持 createdAt、commissionAmount、reversedAmount、settledAt、reversedAt、updatedAt、id");
         }
     }
 

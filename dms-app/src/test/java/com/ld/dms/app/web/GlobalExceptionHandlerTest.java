@@ -3,6 +3,7 @@ package com.ld.dms.app.web;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
+import com.ld.dms.app.export.ExportRateLimitException;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.response.ApiResponse;
@@ -12,16 +13,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -51,6 +59,38 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getBody()).isEqualTo(
                 new ApiResponse<>(ErrorCode.TENANT_CODE_EXISTS.code(), "租户编码已存在: acme", null, "trace-abc"));
+    }
+
+    @Test
+    void exportRateLimitExceptionReturnsTooManyRequestsWithRetryAfterHeader() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleExportRateLimit(new ExportRateLimitException(9L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("9");
+        assertThat(response.getBody()).isEqualTo(new ApiResponse<>(
+                ErrorCode.TOO_MANY_REQUESTS.code(), "导出过于频繁，请 9 秒后重试", null, "trace-abc"));
+    }
+
+    @Test
+    void exportRateLimitExceptionIsNotShadowedByBusinessExceptionHandlerInMockMvc() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new ExportRateLimitController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/__test/export-rate-limit"))
+                .andExpect(MockMvcResultMatchers.status().isTooManyRequests())
+                .andExpect(MockMvcResultMatchers.header().string(HttpHeaders.RETRY_AFTER, "12"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(ErrorCode.TOO_MANY_REQUESTS.code()));
+    }
+
+    @RestController
+    static class ExportRateLimitController {
+
+        @GetMapping("/__test/export-rate-limit")
+        public String exportRateLimit() {
+            throw new ExportRateLimitException(12L);
+        }
     }
 
     @Test

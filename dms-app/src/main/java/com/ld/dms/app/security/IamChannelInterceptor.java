@@ -4,10 +4,12 @@ import cn.dev33.satoken.stp.StpLogic;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.distributor.api.DistributorStatusFacade;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.server.RequestPath;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -33,9 +35,17 @@ public class IamChannelInterceptor implements HandlerInterceptor {
     private static final String DISTRIBUTOR_BASE = "/api/distributor";
 
     private final TenantQueryFacade tenantQueryFacade;
+    private final ObjectProvider<DistributorStatusFacade> distributorStatusFacadeProvider;
 
     public IamChannelInterceptor(TenantQueryFacade tenantQueryFacade) {
         this.tenantQueryFacade = tenantQueryFacade;
+        this.distributorStatusFacadeProvider = null;
+    }
+
+    public IamChannelInterceptor(TenantQueryFacade tenantQueryFacade,
+            ObjectProvider<DistributorStatusFacade> distributorStatusFacadeProvider) {
+        this.tenantQueryFacade = tenantQueryFacade;
+        this.distributorStatusFacadeProvider = distributorStatusFacadeProvider;
     }
 
     @Override
@@ -53,6 +63,7 @@ public class IamChannelInterceptor implements HandlerInterceptor {
             bindTenantChannel(IamStpKit.TENANT, "跨通道无权访问租户接口", IamStpKit.PLATFORM, IamStpKit.DISTRIBUTOR);
         } else if (isUnder(path, DISTRIBUTOR_BASE)) {
             bindTenantChannel(IamStpKit.DISTRIBUTOR, "跨通道无权访问分销商接口", IamStpKit.PLATFORM, IamStpKit.TENANT);
+            checkDistributorActive();
         }
         return true;
     }
@@ -91,6 +102,21 @@ public class IamChannelInterceptor implements HandlerInterceptor {
             throw new BusinessException(ErrorCode.TENANT_SUSPENDED);
         }
         TenantContext.setTenantId(tenantId);
+    }
+
+    private void checkDistributorActive() {
+        DistributorStatusFacade facade = distributorStatusFacadeProvider == null
+                ? null
+                : distributorStatusFacadeProvider.getIfAvailable();
+        if (facade == null) {
+            return;
+        }
+        long tenantId = TenantContext.requireTenantId();
+        long distributorId = IamStpKit.DISTRIBUTOR.getLoginIdAsLong();
+        if (!facade.isActive(tenantId, distributorId)) {
+            TenantContext.clear();
+            throw new BusinessException(ErrorCode.DISTRIBUTOR_NOT_ACTIVE);
+        }
     }
 
     private static boolean isLoginWhitelisted(String path) {

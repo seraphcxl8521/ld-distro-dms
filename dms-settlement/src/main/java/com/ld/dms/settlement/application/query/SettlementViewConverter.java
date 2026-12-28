@@ -69,6 +69,7 @@ final class SettlementViewConverter {
                 entity.getFailMessage(),
                 entity.getNextQueryAt(),
                 entity.getPaidAt(),
+                entity.getFailedAt(),
                 entity.getCreatedAt());
     }
 
@@ -93,6 +94,8 @@ final class SettlementViewConverter {
                 entity.getStatus(),
                 entity.getReviewerId(),
                 entity.getReviewedAt(),
+                entity.getPaidAt(),
+                entity.getTerminatedAt(),
                 entity.getRejectOrTerminateReason(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());

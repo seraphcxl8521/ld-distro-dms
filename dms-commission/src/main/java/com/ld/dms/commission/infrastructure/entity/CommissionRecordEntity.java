@@ -25,6 +25,7 @@ public class CommissionRecordEntity extends BaseEntity {
     private Long reversedAmount;
     private CommissionStatus status;
     private LocalDateTime settledAt;
+    private LocalDateTime reversedAt;
 
     public Long getTenantId() { return tenantId; }
     public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
@@ -50,4 +51,6 @@ public class CommissionRecordEntity extends BaseEntity {
     public void setStatus(CommissionStatus status) { this.status = status; }
     public LocalDateTime getSettledAt() { return settledAt; }
     public void setSettledAt(LocalDateTime settledAt) { this.settledAt = settledAt; }
+    public LocalDateTime getReversedAt() { return reversedAt; }
+    public void setReversedAt(LocalDateTime reversedAt) { this.reversedAt = reversedAt; }
 }

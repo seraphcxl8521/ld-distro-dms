@@ -51,7 +51,8 @@
    - 签名比对必须使用常量时间比较（`MessageDigest.isEqual`）。
 4. **幂等与防重行为**：
    - 验签通过后按 `(tenant_id, channel_code, event_id)` 落盘 `int_callback_log` 唯一键；
-   - 若 `X-Event-Id` 已处理成功，直接返回 `HTTP 200` 与幂等成功响应体，不重复创建订单或触发分润。
+   - 若 `X-Event-Id` 已处理成功，直接返回 `HTTP 200` 与幂等成功响应体，不重复创建订单或触发分润；
+   - `/api/open/v1/**` 的订单与逆向回调可选传入业务时间字段（ISO-8601 本地时间 `LocalDateTime`，如 `2026-12-28T12:00:00`），缺省回退服务端当前时间，保持对既有调用方的向后兼容（详见 [013-document-query-time-fields-and-controlled-export.md](013-document-query-time-fields-and-controlled-export.md)）。
 
 ### 3. 语义化 HTTP 状态码与业务错误码
 
@@ -66,15 +67,16 @@
 | `404 Not Found` | `40400`–`40499` | 目标租户/分销商/订单/提现单在当前租户下不存在 |
 | `405 Method Not Allowed` | `40500` | 只读端点收到不支持的写方法（`GlobalExceptionHandler` 捕获 `HttpRequestMethodNotSupportedException`，如只读订单接口的 `POST/PUT/DELETE`） |
 | `409 Conflict` | `40900`–`40999` | 乐观锁 `version` 冲突、分布式锁争用失败、唯一键重复、订单域 `40904 ORDER_IDEMPOTENCY_CONFLICT`（外部订单号重复且核心字段不一致）、分润域 `40905 COMMISSION_OVERRIDE_EXISTS`（同一分润规则下已存在相同维度与目标的覆盖配置） |
-| `422 Unprocessable Entity` | `42200`–`42299` | 语义合法但业务规则拒绝（如 `42204 DISTRIBUTOR_TREE_CYCLE` 移线成环、`42205 DISTRIBUTOR_TREE_DEPTH_EXCEEDED` 关系树深度超上限；订单域 `42206 ORDER_AMOUNT_INVALID` 金额校验未通过、`42207 ORDER_STATE_INVALID` 当前状态不允许该操作、`42208 REVERSE_AMOUNT_EXCEEDED` 超出剩余可退金额、`42209 REVERSE_QUANTITY_EXCEEDED` 超出剩余可退数量；结算域 `42210 SETTLEMENT_ACCOUNT_FROZEN` 结算账户已止付冻结禁止提现、`42211 SETTLEMENT_HAS_ARREARS` 存在待抵扣欠款禁止提现、`42212 SETTLEMENT_INSUFFICIENT_BALANCE` 可提现余额不足、`42213 WITHDRAWAL_IN_PROGRESS_EXISTS` 存在未终结提现单、`42214 WITHDRAWAL_AMOUNT_INVALID` 提现金额低于门槛或实到金额不足1分、`42215 WITHDRAWAL_STATE_INVALID` 提现单当前状态不允许该操作、`42216 SETTLEMENT_PENDING_WITHDRAW_BLOCKED` 存在在途打款金额禁止核销或清退；分润域 `42217 COMMISSION_RULE_INVALID` 分润规则或覆盖配置校验未通过、`42218 COMMISSION_RULE_ACTIVE_DELETE_FORBIDDEN` 启用态分润规则禁止直接删除，请先停用） |
-| `429 Too Many Requests` | `42900`–`42999` | 导出或高频接口限流（须同时返回 `Retry-After` 响应头） |
+| `422 Unprocessable Entity` | `42200`–`42299` | 语义合法但业务规则拒绝（如 `42204 DISTRIBUTOR_TREE_CYCLE` 移线成环、`42205 DISTRIBUTOR_TREE_DEPTH_EXCEEDED` 关系树深度超上限；订单域 `42206 ORDER_AMOUNT_INVALID` 金额校验未通过、`42207 ORDER_STATE_INVALID` 当前状态不允许该操作、`42208 REVERSE_AMOUNT_EXCEEDED` 超出剩余可退金额、`42209 REVERSE_QUANTITY_EXCEEDED` 超出剩余可退数量；结算域 `42210 SETTLEMENT_ACCOUNT_FROZEN` 结算账户已止付冻结禁止提现、`42211 SETTLEMENT_HAS_ARREARS` 存在待抵扣欠款禁止提现、`42212 SETTLEMENT_INSUFFICIENT_BALANCE` 可提现余额不足、`42213 WITHDRAWAL_IN_PROGRESS_EXISTS` 存在未终结提现单、`42214 WITHDRAWAL_AMOUNT_INVALID` 提现金额低于门槛或实到金额不足1分、`42215 WITHDRAWAL_STATE_INVALID` 提现单当前状态不允许该操作、`42216 SETTLEMENT_PENDING_WITHDRAW_BLOCKED` 存在在途打款金额禁止核销或清退；分润域 `42217 COMMISSION_RULE_INVALID` 分润规则或覆盖配置校验未通过、`42218 COMMISSION_RULE_ACTIVE_DELETE_FORBIDDEN` 启用态分润规则禁止直接删除，请先停用；导出行数预检 `42219 EXPORT_ROW_LIMIT_EXCEEDED` 导出数据量超出单次上限，须返回 JSON 且不输出残缺 CSV） |
+| `429 Too Many Requests` | `42900`–`42999` | 导出或高频接口限流（当前导出限流返回 `42900 TOO_MANY_REQUESTS`，须同时返回 `Retry-After` 秒级响应头） |
 | `500 Internal Server Error` | `50000` | 未预期服务端异常（响应体严禁泄露堆栈、SQL 或敏感字段） |
 
 ### 4. 分页、排序、时间范围与金额传输契约
 
 - **分页请求**：`pageNo`（默认 `1`，最小 `1`）、`pageSize`（默认 `20`，最大 `100`）；
 - **分页响应**：`data` 统一结构为 `{ "items": [...], "total": 0, "pageNo": 1, "pageSize": 20 }`；
-- **排序与时间范围**：时间范围统一左闭右开 `[from, to)`（ISO-8601 带时区或约定毫秒时间戳，同一接口保持一致）；`timeField` 与 `sortBy` 必须经服务端枚举白名单映射至物理列，严禁透传前端列名；
+- **排序与时间范围**：统一使用 `timeField`（缺省 `createdAt`）、`from` + `to`（左闭右开 `[from, to)`，ISO-8601 或约定毫秒时间戳，同一接口保持一致）、`sortBy`（缺省 `createdAt`）与 `sortDir`（`ASC`/`DESC`，缺省 `DESC`）；`timeField` 与 `sortBy` 必须经服务端枚举白名单映射至物理列，非法参数返回 `400`，严禁透传前端列名；
+- **受控导出**：租户端导出需对应域读权限 AND `export:execute`，分销商端仅 `ACTIVE` 且只能导出本人数据；导出强制同时传入 `from`/`to` 且跨度不超过 93 天，超行数上限返回 `422`/`42219` 且不输出残缺 CSV，触发限流返回 `429`/`42900` + `Retry-After`；响应为同步流式 UTF-8 BOM CSV（`text/csv; charset=UTF-8`），执行 RFC-4180 转义、公式注入前置单引号、金额元/比例百分比格式化、PII 脱敏与结构化导出审计（详见 [013-document-query-time-fields-and-controlled-export.md](013-document-query-time-fields-and-controlled-export.md)）；
 - **金额单位**：API 请求与响应中的金额字段一律采用 **整型分（`Long`）**，比例字段一律采用 **整型万分比（`Integer`，`10000 = 100%`）**；前端负责格式化展示元/百分比。
 
 ## 备选方案
@@ -86,7 +88,7 @@
 ## 影响
 
 - **正向影响**：四通道认证边界、租户上下文防串租、开放回调验签与前后端数据契约完全明确，可直接作为 OpenAPI 定义、前端 Axios/uni.request 封装与集成测试的依据。
-- **代价**：`dms-common` 的 `ErrorCode` 需补充 `42200`（`UNPROCESSABLE_ENTITY`）及细分业务码（当前已含分销商错误码 `40303`/`40304`/`40305`/`42204`/`42205`、订单域错误码 `40904`/`42206`–`42209` 、结算域错误码 `42210`–`42216` 与分润域错误码 `40905`/`42217`/`42218`，与 `ErrorCode.java` 保持一致）；`GlobalExceptionHandler` 需将 `HttpRequestMethodNotSupportedException` 映射为 HTTP `405` / `40500`；前端请求拦截器需统一处理 `401/403/405/409/422/429` 状态码。
+- **代价**：`dms-common` 的 `ErrorCode` 需补充 `42200`（`UNPROCESSABLE_ENTITY`）及细分业务码（当前已含分销商错误码 `40303`/`40304`/`40305`/`42204`/`42205`、订单域错误码 `40904`/`42206`–`42209`、结算域错误码 `42210`–`42216`、分润域错误码 `40905`/`42217`/`42218` 与导出错误码 `42219`/`42900`，与 `ErrorCode.java` 保持一致）；`GlobalExceptionHandler` 需将 `HttpRequestMethodNotSupportedException` 映射为 HTTP `405` / `40500`，并将导出限流映射为 HTTP `429` + `Retry-After`；前端请求拦截器需统一处理 `401/403/405/409/422/429` 状态码。
 
 ## 验证方式
 
