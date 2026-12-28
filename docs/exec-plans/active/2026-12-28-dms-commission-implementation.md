@@ -88,7 +88,7 @@ Wave 3 (收口):                 T09 (MySQL/Redis E2E 集成测试) ──▶ T1
 
 ### Wave 3：端到端集成测试、全量门禁与文档收口
 
-- [ ] **T09**（`claude`｜难度 3｜预估 8m｜依赖：T06b, T07, T08）：编写 `CommissionOutboxMysqlRedisIntegrationTest`（真实 MySQL + Redis 端到端闭环：开放回调落单 → Outbox 算佣 → 冻结入账 → 结算解冻与自动晋升 → 逆向冲正/欠款 → 乱序自愈 → 规则缓存淘汰 → 多租户隔离）。
+- [x] **T09**（`claude`｜难度 3｜预估 8m｜依赖：T06b, T07, T08）：编写 `CommissionOutboxMysqlRedisIntegrationTest`（真实 MySQL + Redis 端到端闭环：开放回调落单 → Outbox 算佣 → 冻结入账 → 结算解冻与自动晋升 → 逆向冲正/欠款 → 乱序自愈 → 规则缓存淘汰 → 多租户隔离）。
 - [ ] **T10**（`pi`｜难度 1｜预估 5m｜依赖：T09）：运行 `make verify-backend` 与 `make verify-integration`；同步更新 `006-api-contract-and-auth.md`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/QUALITY_SCORE.md`，并将本计划归档至 `docs/exec-plans/completed/`。
 
 ## 验证
