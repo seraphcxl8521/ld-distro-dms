@@ -60,6 +60,7 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.SETTLEMENT_PENDING_WITHDRAW_BLOCKED, 42216),
                 Map.entry(ErrorCode.COMMISSION_RULE_INVALID, 42217),
                 Map.entry(ErrorCode.COMMISSION_RULE_ACTIVE_DELETE_FORBIDDEN, 42218),
+                Map.entry(ErrorCode.EXPORT_ROW_LIMIT_EXCEEDED, 42219),
                 Map.entry(ErrorCode.TOO_MANY_REQUESTS, 42900),
                 Map.entry(ErrorCode.INTERNAL_ERROR, 50000));
         assertThat(Arrays.stream(ErrorCode.values())
