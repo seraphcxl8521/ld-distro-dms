@@ -1,6 +1,6 @@
 # 业务单据时间字段补齐、统一查询与双通道受控导出执行计划
 
-- 状态：Active
+- 状态：Completed
 - 负责人：协调智能体（Orca Orchestration）
 - 开始日期：2026-12-28
 - 关联 Issue：[GitHub Issue #9](https://github.com/seraphcxl8521/ld-distro-dms/issues/9)
@@ -14,7 +14,7 @@
   - `lane-commission`（阶段 2，T5a / T5b）
   - `lane-settlement`（阶段 2，T6a / T6b / T6c）
 - Draft PR：[PR #10](https://github.com/seraphcxl8521/ld-distro-dms/pull/10)
-- 子任务规格目录：`docs/exec-plans/active/2026-12-28-document-query-and-export-specs/`（含各子任务独立 spec）
+- 子任务规格目录：`docs/exec-plans/completed/2026-12-28-document-query-and-export-specs/`（含各子任务独立 spec）
 
 ## 目标
 
@@ -54,9 +54,9 @@
 ### 阶段 3：联调回归与收口
 
 - [x] **T7a**（`pi`，难度 2，~4 分钟，主工作树；原 T7 超时熔断拆细，交接见 `handoff-t7.md`）：落地分销商 `ACTIVE` 状态准入拦截与单测，并确保本地 MySQL/Redis 已按最新 Schema 就绪（35+7 通过，commit `67d4485`）
-- [ ] **T7b-1**（`claude`，难度 3，~5 分钟，子工作树 `t7b-1-time-query`；原 T7b 拆细）：编写并运行 `DocumentTimeQueryMysqlRedisIntegrationTest`（真实业务时间落库与 HTTP 统一查询白名单）
-- [ ] **T7b-2**（`claude`，难度 3，~5 分钟，子工作树 `t7b-2-export-security`；原 T7b 拆细）：编写并运行 `DocumentExportSecurityMysqlRedisIntegrationTest`（权限/隔离/超限 `422`/限流 `429`/BOM/脱敏/防公式注入）
-- [ ] **T8**（`pi`，难度 2，~5 分钟，主工作树）：运行 `make verify-backend` 与 `make verify-integration`，更新 `QUALITY_SCORE.md` / `AGENTS.md`，归档计划并更新 Draft PR
+- [x] **T7b-1**（`claude`，难度 3，~5 分钟，子工作树 `t7b-1-time-query`；原 T7b 拆细）：编写并运行 `DocumentTimeQueryMysqlRedisIntegrationTest`（2/2 通过，无联调 Bug，commit `1f11d8e`，已合入主分支）
+- [x] **T7b-2**（`claude`，难度 3，~5 分钟，子工作树 `t7b-2-export-security`；原 T7b 拆细）：编写并运行 `DocumentExportSecurityMysqlRedisIntegrationTest`（2/2 通过，无联调 Bug，commit `9f496e8`，已合入主分支）
+- [x] **T8**（`pi`，难度 2，~5 分钟，主工作树）：运行 `make generate-db-schema`、`make verify-backend` 与 `make verify-integration`，更新 `QUALITY_SCORE.md` / `AGENTS.md` / `PLANS.md` 并归档计划（推送与 Draft PR #10 更新由协调者统一执行）
 
 ## 验证
 
@@ -70,7 +70,10 @@
 
 ## 结果（完成时填写）
 
-- 实际结果：待补充
-- 验证证据：待补充
-- 与计划的偏差：待补充
-- 遗留技术债：待补充
+- 实际结果：已完成 Issue #9 与 `013` 设计的全部后端与数据库落地：8 类核心单据补齐业务时间字段与复合索引，开放回调支持可选业务时间，全仓列表/导出统一 `timeField`/`from`/`to`/`sortBy`/`sortDir` 白名单，订单行与打款执行单新增独立分页查询，租户端（10,000 行 / 10s 限流）与分销商端（2,000 行 / 60s 限流）同步流式 UTF-8 BOM CSV 受控导出（93 天时间窗、超限预检 `422`/`42219`、`429` + `Retry-After`、PII 脱敏、RFC-4180 与防公式注入、结构化导出审计日志），并补充分销商 `ACTIVE` 准入拦截；全量后端单测与真实 MySQL/Redis 集成测试全绿，文档已同步归档。
+- 验证证据：
+  - `make generate-db-schema`：`Generated docs/generated/db-schema.md with 26 tables (sha256=c196515b39b3075dac7d5704cafe11336f58495457e1f12678e91a52aa5a0592)`，`git diff docs/generated/db-schema.md` 无漂移（0 行变更）；
+  - `make verify-backend`（JDK 21）：`BUILD SUCCESS`，**1205/1205** 通过（0 failures/errors/skipped）——`dms-common` 62 + `dms-tenant-iam` 146 + `dms-distributor` 110 + `dms-order` 128 + `dms-commission` 197 + `dms-settlement` 119 + `dms-integration` 74 + `dms-app` 369；
+  - `make verify-integration`（本地 `.env` + 真实 MySQL 8.0.46 + Redis 7）：`BUILD SUCCESS`，**38/38** 通过（0 failures/errors/skipped）——`DocumentTimeQueryMysqlRedisIntegrationTest` 2 + `DocumentExportSecurityMysqlRedisIntegrationTest` 2 + `OrderMysqlRedisIntegrationTest` 5 + `IamMysqlRedisIntegrationTest` 2 + `DistributorMysqlRedisIntegrationTest` 7 + `MysqlRuntimeIntegrationTest` 3 + `SettlementPayoutMysqlRedisIntegrationTest` 4 + `CommissionOutboxMysqlRedisIntegrationTest` 4 + `SettlementLedgerMysqlRedisIntegrationTest` 4 + `IntegrationMysqlRedisIntegrationTest` 5。
+- 与计划的偏差：原 T7 运行约 30 分钟仍处于方案调研阶段，触发超时熔断并拆细为 `T7a`（分销商 `ACTIVE` 准入拦截 + 本地 MySQL/Redis 环境就绪）与 `T7b-1`/`T7b-2`（业务时间落库与统一查询集成测试、受控导出安全与限流集成测试，原 `T7b` 再拆细为两路并行），均已合入主分支；本次 T8 按要求只做本地门禁与文档归档，不 push、不修改 Draft PR #10，由协调者统一推送与更新 Draft PR。
+- 遗留技术债：无新增阻断/高危/中危缺陷；前端 UI 页面（`frontend-admin` / `frontend-mobile`）按设计属于非目标，留待后续迭代对接；生产备份恢复演练与真实浏览器 E2E 仍为 `Not measured`。
