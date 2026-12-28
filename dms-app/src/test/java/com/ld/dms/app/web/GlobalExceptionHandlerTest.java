@@ -19,6 +19,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -123,6 +124,17 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).isEqualTo(new ApiResponse<>(
                 ErrorCode.NOT_FOUND.code(), ErrorCode.NOT_FOUND.message(), null, "trace-abc"));
+    }
+
+    @Test
+    void methodNotSupportedExceptionReturnsMethodNotAllowed() {
+        ResponseEntity<ApiResponse<Void>> response =
+                handler.handleMethodNotSupported(new HttpRequestMethodNotSupportedException("POST"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(response.getBody()).isEqualTo(
+                new ApiResponse<>(40500, "请求方法不支持", null, "trace-abc"));
+        assertThat(response.getBody().traceId()).isNotNull();
     }
 
     @Test
