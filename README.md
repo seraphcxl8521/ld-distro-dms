@@ -26,10 +26,10 @@ ld-distro-dms/
 ├── dms-tenant-iam/          # SaaS 租户、租户业务规则配置与 RBAC 权限
 ├── dms-distributor/         # 分销商、等级、物化路径关系树与归因快照 Facade
 ├── dms-order/               # 正向分销订单、订单行、归因快照与逆向售后单
-├── dms-commission/          # 分润规则、SKU/类目覆盖、分润明细与冲正流水
+├── dms-commission/          # 分润规则、SKU/类目覆盖、Redis 规则缓存、分润明细与冲正流水
 ├── dms-settlement/          # 结算账户、资金流水账本、提现申请与打款执行单
 ├── dms-integration/         # 外部商城/ERP 回调与三方打款通道防腐层（ACL）
-├── dms-app/                 # Spring Boot 启动装配、V1__init_schema.sql、db/demo/ 与自动化门禁测试
+├── dms-app/                 # Spring Boot 装配（含 OutboxEventDispatcher、事件桥接消费者、双端 Controller 与 CORS）、V1__init_schema.sql、db/demo/ 与自动化门禁测试
 ├── frontend-admin/          # Vue 3 PC 管理端（平台超管 + 租户运营后台）
 ├── frontend-mobile/         # uni-app H5 / 微信小程序（分销商工作台）
 ├── scripts/                 # Schema 快照自动生成脚本（generate-db-schema.mjs）
@@ -69,6 +69,21 @@ make verify
 make demo-up
 ```
 
+### 关键配置项
+
+以下配置项可通过 `application.yml` 或环境变量覆盖（生产环境敏感项由外部注入，禁止写入仓库）：
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `dms.commission.max-total-rate-bps` | `5000` | 单行总佣金率封顶（万分比，硬上限 `< 10000`） |
+| `dms.commission.active-rule-cache-ttl-seconds` | `600` | 生效规则整包缓存 TTL（秒） |
+| `dms.commission.empty-rule-cache-ttl-seconds` | `60` | 无规则空占位缓存 TTL（秒） |
+| `dms.outbox.dispatcher.enabled` | `true` | Outbox 派发器开关 |
+| `dms.outbox.dispatcher.fixed-delay-ms` | `2000` | Outbox 轮询间隔（毫秒） |
+| `dms.outbox.dispatcher.batch-size` | `100` | 每轮拉取事件批量大小 |
+| `dms.outbox.dispatcher.max-retries` | `5` | 退避重试上限（5 档：10s/30s/120s/600s/1800s，超限转 `FAILED`） |
+| `dms.cors.allowed-origin-patterns` | 开发默认 `http://localhost:*` / `http://127.0.0.1:*`；生产默认空（拒绝全部来源，经 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS` 注入） | 仅 `/api/**` 白名单，不允许 `*` 通配与携带凭证 |
+
 ## 文档导航
 
 所有设计与工程规范均采用单一权威来源维护，查阅请先从索引进入：
@@ -77,7 +92,7 @@ make demo-up
 - **领域核心术语表**：[GLOSSARY.md](GLOSSARY.md)
 - **系统架构与模块边界**：[ARCHITECTURE.md](ARCHITECTURE.md)
 - **核心业务流程规格（含流程图）**：[docs/product-specs/core-business-flows.md](docs/product-specs/core-business-flows.md)
-- **架构决策记录（ADR 001~011）**：[docs/design-docs/index.md](docs/design-docs/index.md)
+- **架构决策记录（ADR 001~012）**：[docs/design-docs/index.md](docs/design-docs/index.md)
 - **数据库物理结构快照（自动生成）**：[docs/generated/db-schema.md](docs/generated/db-schema.md)
 - **前端工程约定**：[docs/FRONTEND.md](docs/FRONTEND.md)
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
