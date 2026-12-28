@@ -20,6 +20,7 @@ public record CommissionRecordView(long id,
                                    long reversedAmount,
                                    CommissionStatus status,
                                    LocalDateTime settledAt,
+                                   LocalDateTime reversedAt,
                                    LocalDateTime createdAt,
                                    LocalDateTime updatedAt) {
 }

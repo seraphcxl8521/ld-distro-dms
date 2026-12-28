@@ -162,16 +162,17 @@ public class TenantCommissionController {
             @RequestParam(required = false) Long beneficiaryDistributorId,
             @RequestParam(required = false) CommissionStatus status,
             @RequestParam(required = false) CommissionType commissionType,
-            @RequestParam(required = false) LocalDateTime createdFrom,
-            @RequestParam(required = false) LocalDateTime createdTo,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) LocalDateTime from,
+            @RequestParam(required = false) LocalDateTime to,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String sortOrder) {
+            @RequestParam(required = false) String sortDir) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return TenantControllerSupport.success(commissionQueryService.pageRecords(
                 new CommissionRecordQuery(orderId, beneficiaryDistributorId, status, commissionType,
-                        createdFrom, createdTo, page.pageNo(), page.pageSize(), sortBy, sortOrder)));
+                        timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir)));
     }
 
     @SaCheckPermission(value = "commission:record:read", type = IamStpKit.TYPE_TENANT)
@@ -187,15 +188,16 @@ public class TenantCommissionController {
             @RequestParam(required = false) Long reverseOrderId,
             @RequestParam(required = false) Long beneficiaryDistributorId,
             @RequestParam(required = false) ReversalSourceStatus sourceStatus,
-            @RequestParam(required = false) LocalDateTime createdFrom,
-            @RequestParam(required = false) LocalDateTime createdTo,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) LocalDateTime from,
+            @RequestParam(required = false) LocalDateTime to,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String sortOrder) {
+            @RequestParam(required = false) String sortDir) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
         return TenantControllerSupport.success(commissionQueryService.pageReversals(
                 new CommissionReversalQuery(orderId, reverseOrderId, beneficiaryDistributorId, sourceStatus,
-                        createdFrom, createdTo, page.pageNo(), page.pageSize(), sortBy, sortOrder)));
+                        timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir)));
     }
 }

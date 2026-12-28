@@ -426,10 +426,11 @@ class TenantCommissionControllerTest {
     void listRecordsMapsQueryParams() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         CommissionRecordView view = new CommissionRecordView(RECORD_ID, 3001L, 4001L, 2001L,
-                CommissionType.DIRECT, 1, 10000L, 500, 500L, 0L, CommissionStatus.PENDING, null, now, now);
+                CommissionType.DIRECT, 1, 10000L, 500, 500L, 0L, CommissionStatus.PENDING,
+                null, now, now, now);
         CommissionRecordQuery expected = new CommissionRecordQuery(3001L, 2001L,
                 CommissionStatus.PENDING, CommissionType.DIRECT,
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "reversedAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
                 2, 10, "commissionAmount", "asc");
         when(queryService.pageRecords(expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 2, 10));
@@ -439,12 +440,13 @@ class TenantCommissionControllerTest {
                         .param("beneficiaryDistributorId", "2001")
                         .param("status", "PENDING")
                         .param("commissionType", "DIRECT")
-                        .param("createdFrom", "2026-01-01T00:00:00")
-                        .param("createdTo", "2026-01-02T00:00:00")
+                        .param("timeField", "reversedAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
                         .param("pageNo", "2")
                         .param("pageSize", "10")
                         .param("sortBy", "commissionAmount")
-                        .param("sortOrder", "asc"))
+                        .param("sortDir", "asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.items[0].id").value(RECORD_ID))
@@ -457,7 +459,8 @@ class TenantCommissionControllerTest {
     void getRecordDetailReturnsDetailWithReversals() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         CommissionRecordView record = new CommissionRecordView(RECORD_ID, 3001L, 4001L, 2001L,
-                CommissionType.DIRECT, 1, 10000L, 500, 500L, 100L, CommissionStatus.PENDING, null, now, now);
+                CommissionType.DIRECT, 1, 10000L, 500, 500L, 100L, CommissionStatus.FULLY_REVERSED,
+                null, now, now, now);
         CommissionReversalView reversal = new CommissionReversalView(9001L, 6001L, 3001L,
                 4001L, RECORD_ID, 2001L, 100L, ReversalSourceStatus.FROZEN, now, now);
         when(queryService.getRecordDetail(RECORD_ID))
@@ -468,6 +471,8 @@ class TenantCommissionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.record.id").value(RECORD_ID))
                 .andExpect(jsonPath("$.data.record.reversedAmount").value(100))
+                .andExpect(jsonPath("$.data.record.reversedAt[0]").value(2026))
+                .andExpect(jsonPath("$.data.record.reversedAt[1]").value(1))
                 .andExpect(jsonPath("$.data.reversals[0].id").value(9001))
                 .andExpect(jsonPath("$.data.reversals[0].sourceStatus").value("FROZEN")));
         verify(queryService).getRecordDetail(RECORD_ID);
@@ -480,7 +485,7 @@ class TenantCommissionControllerTest {
                 4001L, RECORD_ID, 2001L, 200L, ReversalSourceStatus.FROZEN, now, now);
         CommissionReversalQuery expected = new CommissionReversalQuery(3001L, 6001L, 2001L,
                 ReversalSourceStatus.FROZEN,
-                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
+                "createdAt", LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0),
                 3, 5, "reversalAmount", "desc");
         when(queryService.pageReversals(expected))
                 .thenReturn(new PageResult<>(List.of(view), 1L, 3, 5));
@@ -490,12 +495,13 @@ class TenantCommissionControllerTest {
                         .param("reverseOrderId", "6001")
                         .param("beneficiaryDistributorId", "2001")
                         .param("sourceStatus", "FROZEN")
-                        .param("createdFrom", "2026-01-01T00:00:00")
-                        .param("createdTo", "2026-01-02T00:00:00")
+                        .param("timeField", "createdAt")
+                        .param("from", "2026-01-01T00:00:00")
+                        .param("to", "2026-01-02T00:00:00")
                         .param("pageNo", "3")
                         .param("pageSize", "5")
                         .param("sortBy", "reversalAmount")
-                        .param("sortOrder", "desc"))
+                        .param("sortDir", "desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.pageNo").value(3))
@@ -503,6 +509,56 @@ class TenantCommissionControllerTest {
                 .andExpect(jsonPath("$.data.items[0].reversalAmount").value(200))
                 .andExpect(jsonPath("$.data.items[0].sourceStatus").value("FROZEN")));
         verify(queryService).pageReversals(expected);
+    }
+
+    @Test
+    void listEndpointsRejectInvalidQueryParamsWith400() throws Exception {
+        com.ld.dms.commission.infrastructure.mapper.CommissionRecordMapper recordMapper =
+                mock(com.ld.dms.commission.infrastructure.mapper.CommissionRecordMapper.class);
+        com.ld.dms.commission.infrastructure.mapper.CommissionReversalMapper reversalMapper =
+                mock(com.ld.dms.commission.infrastructure.mapper.CommissionReversalMapper.class);
+        CommissionQueryService realService = new CommissionQueryService(recordMapper, reversalMapper);
+        MockMvc realMvc = TenantControllerTestSupport.mockMvc(
+                new TenantCommissionController(commandService, simulateService, realService));
+        com.ld.dms.common.tenant.TenantContext.setTenantId(TENANT_ID);
+        try {
+            withTenantLogin(() -> {
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("timeField", "paidAt"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("sortBy", "created_at"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("sortDir", "up"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/records")
+                                .param("from", "2026-01-02T00:00:00")
+                                .param("to", "2026-01-01T00:00:00"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/reversals")
+                                .param("timeField", "reversedAt"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/reversals")
+                                .param("sortBy", "commissionAmount"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                realMvc.perform(get("/api/tenant/v1/commission/reversals")
+                                .param("from", "2026-01-01T00:00:00")
+                                .param("to", "2026-01-01T00:00:00"))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value(40000));
+                return null;
+            });
+        } finally {
+            com.ld.dms.common.tenant.TenantContext.clear();
+        }
+        verifyNoInteractions(recordMapper, reversalMapper);
     }
 
     @Test

@@ -35,17 +35,18 @@ public class DistributorCommissionController {
             @RequestParam(required = false) Long orderId,
             @RequestParam(required = false) CommissionStatus status,
             @RequestParam(required = false) CommissionType commissionType,
-            @RequestParam(required = false) LocalDateTime createdFrom,
-            @RequestParam(required = false) LocalDateTime createdTo,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) LocalDateTime from,
+            @RequestParam(required = false) LocalDateTime to,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String sortOrder) {
+            @RequestParam(required = false) String sortDir) {
         long distributorId = IamStpKit.DISTRIBUTOR.getLoginIdAsLong();
         PageQuery page = PageQuery.of(pageNo, pageSize).validate();
         return DistributorControllerSupport.success(commissionQueryService.pageDistributorRecords(
                 distributorId, new CommissionRecordQuery(orderId, distributorId, status, commissionType,
-                        createdFrom, createdTo, page.pageNo(), page.pageSize(), sortBy, sortOrder)));
+                        timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir)));
     }
 
     @GetMapping("/reversals")
@@ -53,17 +54,18 @@ public class DistributorCommissionController {
             @RequestParam(required = false) Long orderId,
             @RequestParam(required = false) Long reverseOrderId,
             @RequestParam(required = false) ReversalSourceStatus sourceStatus,
-            @RequestParam(required = false) LocalDateTime createdFrom,
-            @RequestParam(required = false) LocalDateTime createdTo,
+            @RequestParam(required = false) String timeField,
+            @RequestParam(required = false) LocalDateTime from,
+            @RequestParam(required = false) LocalDateTime to,
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String sortOrder) {
+            @RequestParam(required = false) String sortDir) {
         long distributorId = IamStpKit.DISTRIBUTOR.getLoginIdAsLong();
         PageQuery page = PageQuery.of(pageNo, pageSize).validate();
         return DistributorControllerSupport.success(commissionQueryService.pageDistributorReversals(
                 distributorId, new CommissionReversalQuery(orderId, reverseOrderId, distributorId, sourceStatus,
-                        createdFrom, createdTo, page.pageNo(), page.pageSize(), sortBy, sortOrder)));
+                        timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir)));
     }
 
     @GetMapping("/summary")
