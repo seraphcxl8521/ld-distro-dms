@@ -14,7 +14,7 @@ import com.ld.dms.tenant.domain.UserStatus;
 import com.ld.dms.tenant.infrastructure.mapper.UserMapper;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
 import com.ld.dms.tenant.infrastructure.security.LoginAttemptService;
-import com.ld.dms.tenant.infrastructure.security.PasswordService;
+import com.ld.dms.common.security.PasswordService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

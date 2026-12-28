@@ -1,13 +1,13 @@
 -- ============================================================================
 -- ld-distro-dms 初始化数据库结构（V1 压平基线）
--- 依据：docs/design-docs/005-database-schema-design.md（共 25 张核心表）
+-- 依据：docs/design-docs/005-database-schema-design.md 与 009-distributor-hierarchy-auth-and-upgrade.md（共 26 张核心表）
 -- 约束：MySQL 8.0 / InnoDB / utf8mb4_0900_ai_ci；0 物理外键；0 自增主键；
 --       金额统一 BIGINT（单位：分）；全表中文注释；软删表统一 deleted_at + delete_token。
 --       未上线前仅维护本文件；上线后严禁修改，一律追加 V2+ 迁移。
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 3.1 dms-common（基础设施，2 张）
+-- 3.1 dms-common（基础设施，3 张）
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE cmn_outbox_event (
@@ -27,6 +27,19 @@ CREATE TABLE cmn_outbox_event (
     KEY idx_status_retry (status, next_retry_at),
     KEY idx_tenant_agg (tenant_id, aggregate_type, aggregate_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='本地事务事件表（Outbox，只追加不可删除）';
+
+CREATE TABLE cmn_event_consume_log (
+    id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
+    tenant_id BIGINT NOT NULL COMMENT '租户 ID',
+    consumer_group VARCHAR(64) NOT NULL COMMENT '消费者分组标识',
+    event_key VARCHAR(128) NOT NULL COMMENT '幂等事件键（如 DST_UPGRADE:orderId）',
+    consumed_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '首次消费时间',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    extra_json JSON NULL COMMENT '预留扩展字段 JSON',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_tenant_consumer_event (tenant_id, consumer_group, event_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通用事件消费幂等表（按租户、消费者分组与事件键唯一去重，只追加不可删除）';
 
 CREATE TABLE shedlock (
     name VARCHAR(64) NOT NULL COMMENT '定时任务锁名称',
@@ -152,6 +165,7 @@ CREATE TABLE dst_distributor (
     mobile_encrypted VARCHAR(512) NULL COMMENT '手机号（AES-GCM 密文）',
     mobile_hash CHAR(64) NULL COMMENT '手机号盲索引（带盐 HMAC-SHA256）',
     mobile_masked VARCHAR(32) NULL COMMENT '手机号（脱敏展示，如 138****1234）',
+    password_hash VARCHAR(128) NULL COMMENT '登录密码哈希（BCrypt，可为空以兼容后续微信/外部导入）',
     wx_openid VARCHAR(128) NULL COMMENT '微信 OpenID',
     nickname VARCHAR(64) NULL COMMENT '昵称',
     parent_id BIGINT NOT NULL DEFAULT 0 COMMENT '上级分销商 ID（0 表示根节点）',

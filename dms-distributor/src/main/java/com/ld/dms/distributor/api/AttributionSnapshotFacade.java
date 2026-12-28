@@ -1,5 +1,7 @@
 package com.ld.dms.distributor.api;
 
+import com.ld.dms.distributor.domain.DistributorStatus;
+
 import java.util.List;
 
 /**
@@ -12,6 +14,6 @@ public interface AttributionSnapshotFacade {
      */
     List<AttributionNode> snapshotChain(long tenantId, long directDistributorId);
 
-    record AttributionNode(long distributorId, int level, long tierId, int tierLevel) {
+    record AttributionNode(long distributorId, int level, Long tierId, int tierLevel, DistributorStatus status) {
     }
 }

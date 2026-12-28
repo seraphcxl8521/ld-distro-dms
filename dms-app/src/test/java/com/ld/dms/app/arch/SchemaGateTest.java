@@ -35,10 +35,10 @@ class SchemaGateTest {
     }
 
     @Test
-    void parsesExactly25CoreTables() {
-        assertThat(tables).hasSize(25);
+    void parsesExactly26CoreTables() {
+        assertThat(tables).hasSize(26);
         assertThat(tables.stream().map(SqlSchemaParser.TableDef::name))
-                .contains("cmn_outbox_event", "shedlock", "tnt_tenant", "dst_distributor",
+                .contains("cmn_outbox_event", "cmn_event_consume_log", "shedlock", "tnt_tenant", "dst_distributor",
                         "ord_distribution_order", "cms_commission_record", "stl_account", "int_callback_log");
     }
 

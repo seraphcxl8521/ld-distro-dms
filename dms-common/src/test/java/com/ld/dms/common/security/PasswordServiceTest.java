@@ -1,4 +1,4 @@
-package com.ld.dms.tenant.infrastructure.security;
+package com.ld.dms.common.security;
 
 import org.junit.jupiter.api.Test;
 
