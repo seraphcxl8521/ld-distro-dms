@@ -20,6 +20,24 @@
 
 ```text
 Date: 2026-12-28
+Commit: aaec828 (feat/document-query-csv-export，Codex 独立集成验收 A1–A5 收口)
+Checks:
+- 独立黑盒与静态集成验收 A1–A5（主智能体维护 MySQL 8.0.46 + Redis 7 及 :18501/:18502/:18503 隔离实例；全部验收子任务委派 codex 只验不改代码、不动环境）：
+  -> A1 PASS：Schema SHA-256 零漂移（9 个新增 DATETIME(3) 业务时间列）；6 模块 src/main 0 ${...} / 0 .last( / 0 跨模块直查；租户 8/8 双权限 AND、14/14 filterSummary 无 PII；OpenAPI 116 路径 / 28/28 参数统一且无旧参数（附 2 项既有历史范围外观察项）
+  -> A2 PASS（45/45，:18503 独占 Outbox）：开放回调显式时间与缺省回退、expected_settle_at(+7d)、2 条分润 FULLY_REVERSED 且 reversed_at 精准落库、提现 terminated_at 与打款 failed_at 落库；日志尾部 0 未捕获异常（观察：未启 mock payout，paid_at 成功路径按 Fail-Closed CHANNEL_NOT_CONFIGURED 拒绝，已由集成测试/单测覆盖）
+  -> A3 PASS（58/58，:18501）：8 类单据代表性 timeField [from,to)、sortBy/sortDir、订单行与打款单独立分页、分销商订单行隔离与非法参数 400
+  -> A4 PASS（52/52，:18501）：匿名 401、OPERATOR 无 export:execute 403(40300)、租户导出 200、伪造 X-Tenant-Id 跨租户隔离、分销商仅本人/越权 403/冻结 40305、不存在路径 404、缺时间窗/超 93 天 400、真实 Redis 限流 429(42900)+Retry-After(9/59)
+  -> A5 PASS（42/42，:18502 小上限 max-rows=2）：租户与分销商超限均返回 422(42219) JSON 无 BOM/CSV 流出；代表性 CSV 通过 BOM、中文表头、RFC-4180、公式注入前置单引号、脱敏无明文 PII、负数金额与百分比；8 条 SECURITY_AUDIT 日志完整无 PII
+  -> A6 清理核查：:18501/:18502/:18503 已按 PID 停服且端口无监听；临时 JAR/日志/凭据/脚本已删；tnt_tenant=0、cmn_outbox_event=0、临时平台账号已删、Redis dms:export:rl:*=0
+Result: Passing（累计独立黑盒断言 197/197 PASS，0 阻断/高危/中危缺陷）；验收计划已归档至 docs/exec-plans/completed/2026-12-28-document-query-and-export-acceptance.md
+Scope:
+- Issue #9 / 013 设计 8 类核心业务单据时间字段补齐、统一查询与双通道受控 CSV 导出独立集成验收
+Unverified / failing:
+- 无阻断缺陷；A2 的提现 paid_at 成功路径在无 mock payout 环境下按 Fail-Closed 拒绝（观察项），前端双端构建与真实浏览器 E2E、生产备份恢复演练仍为 Not measured
+```
+
+```text
+Date: 2026-12-28
 Commit: e3eca00 (feat/document-query-csv-export，T8 全量门禁回归与文档收口)
 Checks:
 - make generate-db-schema：Generated docs/generated/db-schema.md with 26 tables (sha256=c196515b39b3075dac7d5704cafe11336f58495457e1f12678e91a52aa5a0592)，git diff docs/generated/db-schema.md 无漂移（0 行变更）
