@@ -20,6 +20,24 @@
 
 ```text
 Date: 2026-12-28
+Commit: b64c8c0 (feat/commission-module，Codex R1 独立定向复测收口)
+Checks:
+- 静态复审：DatabaseActiveRuleProvider.java 0 处 .last(；OutboxEventDispatcher 5 档退避（10/30/120/600/1800s）与第 6 次失败置 FAILED；IamWebMvcConfig/CorsProperties/application-prod.yml 仅放行 /api/** 白名单来源（开发默认 localhost/127.0.0.1，生产默认空拒绝，无 credentials）
+- make verify-backend（JDK 21）：1097/1097 PASS（含 DatabaseActiveRuleProviderTest 4/4、OutboxEventDispatcherTest 10/10、IamWebMvcConfigTest 7/7）
+- make verify-integration（真实 MySQL 8.0.46 + Redis 7）：34/34 PASS
+- 真实 HTTP/MySQL 黑盒（:18406，/tmp/dms-commission-r1.jar）：
+  -> CORS 预检：/api/tenant/v1/commission/rules、/api/distributor/v1/commission/summary 带 Origin http://localhost:5173 返回 200 + ACAO，带 https://evil.example.com 返回 403 无 ACAO；/actuator/health 运维探针按最小暴露面保持拒绝浏览器 CORS（已确认）
+  -> Outbox 5 档退避：驱动 6 次损坏事件失败，前 5 次保持 NEW 且实测退避精确为 10s / 30s / 120s / 600s / 1800s，第 6 次转 FAILED（retry_count=6，next_retry_at=NULL）
+  -> 清理核查：:18406 已按 PID 停服无监听，临时 JAR/日志/脚本已删除，cmn_outbox_event 0 行、0 残留
+Result: PASS（3 项验收观察全部关闭，0 遗留缺陷）
+Scope:
+- dms-commission 验收观察项修复（b64c8c0）的独立源码复审、全量回归与真实 HTTP/MySQL 黑盒复测
+Unverified / failing:
+- 无；受控 CSV 导出、生产备份恢复演练与真实浏览器 E2E 仍为 Not measured
+```
+
+```text
+Date: 2026-12-28
 Commit: working tree (fix/commission 3 observations: .last removal, 1800s backoff, configurable CORS)
 Checks:
 - make verify-backend（JDK 21）：BUILD SUCCESS，1097/1097 PASS（0 failures/errors/skipped）
