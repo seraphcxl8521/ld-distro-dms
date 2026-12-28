@@ -1,7 +1,7 @@
 # Architecture
 
 > 职责：记录已确认的系统结构、模块边界、依赖关系、数据归属与运行拓扑。
-> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-28）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（26 张核心表）、自动化门禁与双端 Vue 3 前端骨架；`dms-tenant-iam`、`dms-commission`（纯领域分润计算引擎）与 `dms-distributor` 已实现并通过自动化测试与独立集成验收（详见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)）。
+> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-28）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（26 张核心表）、自动化门禁与双端 Vue 3 前端骨架；`dms-tenant-iam`、`dms-commission`（纯领域分润计算引擎）、`dms-distributor` 与 `dms-order` 已实现并通过自动化测试与集成验收（2026-12-28 `make verify` 680/680 后端测试 + 双端前端构建 + `make verify-integration` 17/17 真实 MySQL/Redis 集成测试；`dms-app` 托管 `MyBatisOutboxEventPublisher`（已清偿 `TD-001`）与 `OrderSettlementScheduler`（ShedLock）；`dms-order` 经 `codex` 独立 HTTP/DB 验收 132/132 PASS（D1–D4 修复后 R1–R5 定向复测，0 遗留缺陷）；详见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)）。
 
 ## 已知仓库事实与已确认基线
 
@@ -30,11 +30,11 @@
 | 支撑层 | `dms-common` | 通用值对象（Money、TenantId）、统一异常与错误码、共享密码策略与密码服务（`PasswordService`/`PasswordPolicy`）、幂等与审计工具、Outbox 基础设施与通用事件消费幂等表（`cmn_event_consume_log`） | 通用事件基础设施表（`cmn_outbox_event`、`cmn_event_consume_log`、`shedlock`） |
 | 支撑层 | `dms-tenant-iam` | SaaS 租户生命周期、租户上下文隔离、平台/租户/分销商身份认证与 RBAC；保留 `LoginAttemptService` 并通过 `LoginAttemptFacade` 对外复用 | 租户、账号、角色权限表 |
 | 核心域 | `dms-distributor` | 分销商入驻/审核/状态、等级体系与晋升、多级关系树、移线记录、归因快照查询 Facade（仅依赖 `dms-common` + `dms-tenant-iam`，通过 `DistributorTerminationGuard` SPI 与 Outbox 事件解耦，详见 [009-distributor-hierarchy-auth-and-upgrade.md](docs/design-docs/009-distributor-hierarchy-auth-and-upgrade.md)） | 分销商、层级树、等级、关系变更史 |
-| 核心域 | `dms-order` | 正向分销订单与逆向订单管理、订单行（SKU 实付，不含运费）、归因快照固化、可退金额校验、履约节点推进 | 分销订单、订单行、归因快照、逆向单 |
+| 核心域 | `dms-order` | 正向分销订单与逆向订单管理、订单行（SKU 实付，不含运费）、归因快照固化、可退金额校验、履约节点推进与 `T+N` 定时结算（单向依赖 `dms-common` + `dms-tenant-iam` + `dms-distributor`，已通过独立 HTTP/DB 验收，详见 [010-order-lifecycle-snapshot-and-reverse-flow.md](docs/design-docs/010-order-lifecycle-snapshot-and-reverse-flow.md)） | 分销订单、订单行、归因快照、逆向单 |
 | 核心域 | `dms-commission` | 分润规则（多级分佣 + 等级极差策略、外部 SKU/类目覆盖）、订单行粒度拆账、待结算/已结算/冲正状态机、逆向精准/分摊冲正（当前已实现纯领域分润计算引擎，持久化与 Outbox 集成待后续实现） | 分润规则、分润单、分润明细、冲正单 |
 | 核心域 | `dms-settlement` | 结算账户（冻结/可提现/待抵扣欠款）、资金流水账本、负余额自动抵扣、提现审批与打款单 | 结算账户、账本流水、提现单、打款单 |
 | 集成层 | `dms-integration` | 外部防腐层（ACL）：上游商城/ERP 订单与售后回调适配、三方支付打款通道对接 | 外部回调日志、渠道映射与原始对账记录 |
-| 装配层 | `dms-app` | Spring Boot 启动装配、4 通道 API 入口（`/api/platform/**`、`/api/tenant/**`、`/api/distributor/**`、`/api/open/**`）与一期只读报表查询 | 无写表（只读聚合查询） |
+| 装配层 | `dms-app` | Spring Boot 启动装配、4 通道 API 入口（`/api/platform/**`、`/api/tenant/**`、`/api/distributor/**`、`/api/open/**`）、双端只读订单查询 Controller、`MyBatisOutboxEventPublisher`（Outbox 持久化）与 `OrderSettlementScheduler`（ShedLock 定时结算） | 经 `cmn_outbox_event` 写 Outbox 事件（无独立业务表归属） |
 
 ### 跨模块依赖与协作约定
 
@@ -50,7 +50,7 @@
 ## 数据归属与存储
 
 - **主存储与缓存**：**MySQL 8.0**（持久化与 Outbox 事件）+ **Redis / Redisson**（多端登录态、登录防爆破、分润规则缓存、租户级分布式锁）。一期不引入独立 MQ 与 XXL-JOB，定时任务采用 **Spring `@Scheduled` + ShedLock**。
-- **多租户隔离**：采用 **共享库共享表 + 全业务表强制 `tenant_id` 逻辑隔离**（MyBatis-Plus `TenantLineInnerInterceptor` 强制拦截），详见 [002-saas-shared-db-tenant-isolation.md](docs/design-docs/002-saas-shared-db-tenant-isolation.md)。
+- **多租户隔离**：采用 **共享库共享表 + 全业务表强制 `tenant_id` 逻辑隔离**（`MyBatisPlusConfig` 依次注册 `TenantLineInnerInterceptor`、`PaginationInnerInterceptor`（`Page<T>` 参数化分页）与 `OptimisticLockerInnerInterceptor`），详见 [002-saas-shared-db-tenant-isolation.md](docs/design-docs/002-saas-shared-db-tenant-isolation.md)。
 - **数据底线**：金额字段统一使用 `BIGINT`（单位：分）并由 `dms-common` 的 `Money` 值对象封装；业务主键统一采用雪花算法 `BIGINT` ID。
 - **数据库迁移与快照**：采用 **Flyway** 管理版本化 DDL 迁移（`V1__init_schema.sql`，26 张核心表）；数据库结构快照由实际 schema 通过 `make generate-db-schema` 生成至 [docs/generated/db-schema.md](docs/generated/db-schema.md)。
 

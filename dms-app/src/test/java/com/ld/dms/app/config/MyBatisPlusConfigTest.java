@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
 import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.tenant.domain.TenantEntity;
@@ -89,12 +90,13 @@ class MyBatisPlusConfigTest {
     }
 
     @Test
-    void interceptorRegistersTenantLineAndOptimisticLocker() {
+    void interceptorRegistersTenantLinePaginationAndOptimisticLocker() {
         MybatisPlusInterceptor interceptor = new MyBatisPlusConfig().mybatisPlusInterceptor();
 
-        assertThat(interceptor.getInterceptors()).hasSize(2);
+        assertThat(interceptor.getInterceptors()).hasSize(3);
         assertThat(interceptor.getInterceptors().get(0)).isInstanceOf(TenantLineInnerInterceptor.class);
-        assertThat(interceptor.getInterceptors().get(1)).isInstanceOf(OptimisticLockerInnerInterceptor.class);
+        assertThat(interceptor.getInterceptors().get(1)).isInstanceOf(PaginationInnerInterceptor.class);
+        assertThat(interceptor.getInterceptors().get(2)).isInstanceOf(OptimisticLockerInnerInterceptor.class);
         TenantLineInnerInterceptor tenantInterceptor = (TenantLineInnerInterceptor) interceptor.getInterceptors().get(0);
         AtomicLong tenantSeen = new AtomicLong(-1);
         AtomicBoolean platformIgnored = new AtomicBoolean(false);

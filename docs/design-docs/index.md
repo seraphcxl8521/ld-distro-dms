@@ -20,6 +20,7 @@
 | [007-commission-calculation-boundary.md](007-commission-calculation-boundary.md) | Accepted | 多级/极差/混合分润叠加、自购开关、SKU/类目覆盖与尾差守恒算法 | 2026-12-27 |
 | [008-iam-auth-rbac-and-tenant-context.md](008-iam-auth-rbac-and-tenant-context.md) | Accepted | IAM 多通道有状态认证、强类型枚举 RBAC、Fail-Closed 租户上下文与单向会话边界 | 2026-12-27 |
 | [009-distributor-hierarchy-auth-and-upgrade.md](009-distributor-hierarchy-auth-and-upgrade.md) | Accepted | 分销商认证入驻、物化路径层级治理、清退上移、归因快照契约与自动晋升设计 | 2026-12-28 |
+| [010-order-lifecycle-snapshot-and-reverse-flow.md](010-order-lifecycle-snapshot-and-reverse-flow.md) | Accepted | 正逆向分销订单生命周期、归因快照固化、逆向行分摊对齐、结算挂起与自包含 Outbox 事件设计 | 2026-12-28 |
 
 ## 状态约定
 

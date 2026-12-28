@@ -7,7 +7,7 @@
 - 基线日期：2026-12-28
 - 架构与技术栈：SaaS 多租户 B2B2C 多级分销商管理系统；后端 Java 21 + Spring Boot 3.4 + Maven 8 模块化单体 + MySQL 8.0 + MyBatis-Plus + Flyway + Sa-Token + Redis；前端 Vue 3（`frontend-admin` PC 管理端 + `frontend-mobile` uni-app H5/小程序）。
 - 当前阶段：**未上线（V1 迁移可压平为单一 `V1__init_schema.sql`，与 `db/demo/` 物理隔离；一旦发布生产，严禁修改任何已发布迁移脚本，一律追加 `V2+`）**。
-- 已完成文档与工程基线：领域术语表（`GLOSSARY.md`）、8+2 模块架构（`ARCHITECTURE.md`）、9 份架构决策（`docs/design-docs/001~009`）、核心业务流程规格（`docs/product-specs/core-business-flows.md`）、前端/安全/可靠性基线；已初始化 Maven 8 模块骨架、Flyway `V1__init_schema.sql`（26 张核心表）、`db/demo/` 演示种子、Schema 快照生成脚本与门禁测试、双端 Vue 3 前端骨架（`frontend-admin` 采用 Ant Design Vue）与根目录 `Makefile`；`dms-tenant-iam`、`dms-commission`（纯领域分润引擎）与 `dms-distributor` 模块均已实现并通过自动化测试与独立集成验收（详见 `docs/QUALITY_SCORE.md`）。
+- 已完成文档与工程基线：领域术语表（`GLOSSARY.md`）、8+2 模块架构（`ARCHITECTURE.md`）、10 份架构决策（`docs/design-docs/001~010`）、核心业务流程规格（`docs/product-specs/core-business-flows.md`）、前端/安全/可靠性基线；已初始化 Maven 8 模块骨架、Flyway `V1__init_schema.sql`（26 张核心表）、`db/demo/` 演示种子、Schema 快照生成脚本与门禁测试、双端 Vue 3 前端骨架（`frontend-admin` 采用 Ant Design Vue）与根目录 `Makefile`；`dms-tenant-iam`、`dms-commission`（纯领域分润引擎）、`dms-distributor` 与 `dms-order`（含 `dms-app` 的 `MyBatisOutboxEventPublisher`，已清偿 `TD-001`）模块均已实现，并通过自动化测试与集成验收（2026-12-28 `make verify` 680/680 后端测试 + 双端前端构建、`make verify-integration` 17/17 真实 MySQL/Redis 集成测试，`codex` 独立 HTTP/DB 验收 132/132 PASS（R1–R5 定向复测于 D1–D4 修复后，0 遗留缺陷）；详见 `docs/QUALITY_SCORE.md`）。
 - 本仓库资料按 Harness 风格维护；仍标注“待确认/待补充”的内容为未决问题，不代表已批准需求或已实现事实。
 
 ## 查询知识时的资料入口

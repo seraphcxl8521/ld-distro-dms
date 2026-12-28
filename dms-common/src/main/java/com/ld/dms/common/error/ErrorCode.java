@@ -21,12 +21,17 @@ public enum ErrorCode {
     TENANT_CODE_EXISTS(40901, 409, "租户编码已存在"),
     USERNAME_EXISTS(40902, 409, "用户名已存在"),
     ROLE_CODE_EXISTS(40903, 409, "角色编码已存在"),
+    ORDER_IDEMPOTENCY_CONFLICT(40904, 409, "外部订单号重复且核心信息不一致"),
     UNPROCESSABLE_ENTITY(42200, 422, "业务规则校验未通过"),
     ROLE_IMMUTABLE(42201, 422, "内置角色不可修改或删除"),
     LAST_ADMIN_PROTECTED(42202, 422, "至少需保留一名启用态管理员"),
     SELF_OPERATION_FORBIDDEN(42203, 422, "禁止对当前登录账号执行此操作"),
     DISTRIBUTOR_TREE_CYCLE(42204, 422, "移线操作会导致关系树成环"),
     DISTRIBUTOR_TREE_DEPTH_EXCEEDED(42205, 422, "分销商关系树深度超出上限"),
+    ORDER_AMOUNT_INVALID(42206, 422, "订单金额校验未通过"),
+    ORDER_STATE_INVALID(42207, 422, "订单当前状态不允许该操作"),
+    REVERSE_AMOUNT_EXCEEDED(42208, 422, "退款金额超出剩余可退金额"),
+    REVERSE_QUANTITY_EXCEEDED(42209, 422, "退货数量超出剩余可退数量"),
     TOO_MANY_REQUESTS(42900, 429, "请求过于频繁"),
     INTERNAL_ERROR(50000, 500, "服务内部错误");
 

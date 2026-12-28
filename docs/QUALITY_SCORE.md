@@ -1,22 +1,110 @@
 # Quality Score
 
 > 职责：给出可核查的质量基线、验证证据和已知缺口，不用主观打分掩盖未验证状态。
-> 当前状态：`dms-tenant-iam` 模块（含 `dms-common` 安全/分页基建、`dms-app` 三通道装配与 Fail-Closed 多租户隔离）、`dms-commission` 纯领域分润计算引擎及 `dms-distributor` 模块均已落地，并通过 `make verify`（550 项后端测试 + 双端前端构建，更新日期：2026-12-27）；`dms-distributor` 已通过 `make verify-integration`（12/12 真实 MySQL 8.0.46 + Redis 7 集成测试，commit `f0e7c34`）与 `codex` 独立 HTTP/DB 端到端验收（A1–A6，137/137 有效业务断言全绿、0 产品缺陷）；`dms-tenant-iam` 此前已通过 `make verify-integration`（5/5）与 R1–R4 HTTP 验收（78 项全绿）。其余业务域（订单、结算、集成）、生产备份恢复演练与真实浏览器 E2E 尚未执行，仍为 `Not measured`。
+> 当前状态：`dms-tenant-iam` 模块（含 `dms-common` 安全/分页基建、`dms-app` 三通道装配与 Fail-Closed 多租户隔离）、`dms-commission` 纯领域分润计算引擎、`dms-distributor` 模块与 `dms-order` 模块（含 `dms-app` 的 `MyBatisOutboxEventPublisher`，已清偿 `TD-001`）均已落地；2026-12-28 通过 `make verify`（680/680 后端测试 + 双端前端构建，0 漂移）与 `make verify-integration`（17/17 真实 MySQL 8.0.46 + Redis 7 集成测试，含 `OrderMysqlRedisIntegrationTest` 5/5）；`dms-distributor` 已通过 `codex` 独立 HTTP/DB 端到端验收（A1–A6，137/137 有效业务断言全绿、0 产品缺陷），`dms-tenant-iam` 已通过 R1–R4 HTTP 验收（78 项全绿）。`dms-order` 独立集成验收 A1–A10 捕获 D1–D4 后由 Claude 修复并补充回归测试（`make verify` 680/680 + `make verify-integration` 17/17），Codex 独立定向复测 R1–R5 全绿（0 代码修改）：独立 HTTP 黑盒累计 **132/132 PASS**（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），**0 遗留缺陷**，判定 **Passing**。其余业务域（结算、集成）、生产备份恢复演练与真实浏览器 E2E 尚未执行，仍为 `Not measured`。
 
 ## 当前基线
 
 | 维度 | 状态 | 当前证据 |
 | --- | --- | --- |
-| 产品验收 | Passing（IAM + distributor 模块）/ Baseline（其余业务域） | `dms-tenant-iam` 已通过平台端/租户端/安全红线真实 HTTP 端到端独立验收（R1–R4 共 78 项断言全过）；`dms-distributor` 已通过 Codex A3–A6 真实 HTTP/DB 端到端验收（A3 29/29 + A4 35/35 + A5 43/46 + A6 30/30 = 137 项有效业务断言全绿，0 产品缺陷；A5 唯一 3 项差异为 `affectedSubtreeCount` 含被移节点本身，与代码/单测/接口注释一致）；其余核心业务域仅完成规格批准（[core-business-flows.md](product-specs/core-business-flows.md)） |
-| 自动化测试 | Passing | 后端 JUnit 5：`dms-common` 38 项 + `dms-tenant-iam` 146 项 + `dms-distributor` 109 项 + `dms-commission` 98 项 + `dms-app` 159 项（含 `DistributorSecurityRegressionTest` 7 项、`IamSecurityRegressionTest` 6 组、架构守卫 4 项、Schema 门禁 10 项），合计 **550/550 通过**；`make verify-integration` 真实 MySQL 8.0.46 + Redis 7 共 **12/12 通过**（commit `f0e7c34`：`MysqlRuntimeIntegrationTest` 3/3 + `IamMysqlRedisIntegrationTest` 2/2 + `DistributorMysqlRedisIntegrationTest` 7/7）；首轮仅发现 2 处测试基线/造数问题（`MysqlRuntimeIntegrationTest` 仍断言 25 表、`DistributorMysqlRedisIntegrationTest` base36 含字母手机号被 `MobileValidator` 正常拦截），由 `f0e7c34` 修正后复测，无业务源码缺陷 |
-| 构建与静态检查 | Passing | `make verify-backend`（Maven 8 模块编译 + 550 项测试）与 `make verify-frontend`（`frontend-admin` vue-tsc + vite build；`frontend-mobile` type-check + H5 + mp-weixin build）全部通过 |
+| 产品验收 | Passing（IAM + distributor + dms-order 模块）/ Baseline（其余业务域） | `dms-tenant-iam` 已通过平台端/租户端/安全红线真实 HTTP 端到端独立验收（R1–R4 共 78 项断言全过）；`dms-distributor` 已通过 Codex A3–A6 真实 HTTP/DB 端到端验收（A3 29/29 + A4 35/35 + A5 43/46 + A6 30/30 = 137 项有效业务断言全绿，0 产品缺陷；A5 唯一 3 项差异为 `affectedSubtreeCount` 含被移节点本身，与代码/单测/接口注释一致）；`dms-order` 已完成 A1–A10 独立集成验收 -> D1–D4 修复 -> R1–R5 定向复测闭环：独立 HTTP 黑盒累计 **132/132 PASS**（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），**0 遗留缺陷**，判定 **Passing**，见下方验证记录；其余核心业务域仅完成规格批准（[core-business-flows.md](product-specs/core-business-flows.md)） |
+| 自动化测试 | Passing | 后端 JUnit 5：`dms-common` 38 项 + `dms-tenant-iam` 146 项 + `dms-distributor` 109 项 + `dms-order` 110 项 + `dms-commission` 98 项 + `dms-app` 179 项（含 `OrderMysqlRedisIntegrationTest` 默认排除、`OrderSettlementSchedulerTest` 7 项、`TenantOrderControllerTest` 5 项、`DistributorOrderControllerTest` 3 项、`MyBatisOutboxEventPublisherTest` 4 项、`DistributorSecurityRegressionTest` 7 项、`IamSecurityRegressionTest` 6 组、架构守卫 4 项、Schema 门禁 10 项及 D1–D4 回归测试），合计 **680/680 通过**（2026-12-28）；`make verify-integration` 真实 MySQL 8.0.46 + Redis 7 共 **17/17 通过**（2026-12-28：`OrderMysqlRedisIntegrationTest` 5/5 + `DistributorMysqlRedisIntegrationTest` 7/7 + `IamMysqlRedisIntegrationTest` 2/2 + `MysqlRuntimeIntegrationTest` 3/3） |
+| 构建与静态检查 | Passing | `make verify-backend`（Maven 8 模块编译 + 680 项测试）与 `make verify-frontend`（`frontend-admin` vue-tsc + vite build；`frontend-mobile` type-check + H5 + mp-weixin build）全部通过（2026-12-28） |
 | 数据与 schema 一致性 | Passing（静态 + 真实 MySQL 8.0.46 实测） | Flyway `V1__init_schema.sql` 共 26 张表，`make generate-db-schema` 生成 `docs/generated/db-schema.md` 无漂移（`sha256=5851481467b5c4f2e2334dbb19ad7870cac12e7ef34376106a257645374a3340`）；A1 在真实 MySQL 8.0.46 实测 26 张 InnoDB 用户表（含 `dst_distributor.password_hash varchar(128) NULL`、`cmn_event_consume_log` 及 `uk_tenant_consumer_event` 唯一键），连续两次 `make demo-up` 退出码 0，`demo_seed.sql` 二次幂等无报错且 `DEMO_TENANT` 中文名“演示品牌租户” `utf8mb4` 无乱码；`stl_account` 负余额 `CHECK` 约束此前已在真实 MySQL 8.0 实测通过 |
 | 安全与隐私 | Passing（IAM 三通道 + distributor 安全红线 + PII 加密/审计实测） | 三通道 Sa-Token 隔离、Fail-Closed `TenantContext`、防伪造 `X-Tenant-Id`、租户 `SUSPENDED` 即时拦截（`40302`）、RBAC 枚举权限、AES-256-GCM PII 加密与盲索引、明文解密 `SECURITY_AUDIT` 日志零明文泄露、5 次失败锁定（`40102`）与禁用/改密即时踢下线均已通过自动化回归与真实 HTTP 端到端实测；A6 实测 30/30 PASS：伪造 `X-Tenant-Id` 0 串租、三通道隔离 403、未登录白名单收紧 401、租户 `SUSPENDED` 即时 `40302` 与恢复 200；静态检查 0 处 `${}` SQL 拼接、0 处跨模块表/包引用、0 处明文 PII 日志；`/api/open/**` HMAC 回调验签与受控 CSV 导出随后续模块落地验证（`Not measured`） |
 | 可靠性与运维 | Baseline（本地仿真已通） | 本地 Colima + `docker-compose.demo.yml` + `make demo-up` 已实测连续两次退出码 0，MySQL 8.0.46（healthy）+ Redis 7（PONG）就绪，`/internal/health/*`、`/actuator/health` 探针已实测通过；生产部署配置与备份恢复演练为 `Not measured` |
 | 体验与无障碍 | Baseline | 双端 Vue 3 基础布局/欢迎页骨架已可构建（`frontend-admin` Ant Design Vue；`frontend-mobile` uni-app + Wot Design Uni），真实浏览器无障碍验证为 `Not measured` |
-| 文档完整性 | Passing | 术语表（含 IAM 平台超管/租户运营账号/权限点及分润术语）、架构、9 份 ADR（`001`~`009`，含 `008` IAM 认证授权与 Fail-Closed 租户上下文、`009` 分销商认证/层级治理/归因快照与自动晋升设计）、核心业务流程、安全与可靠性文档已全部对齐无冲突 |
+| 文档完整性 | Passing | 术语表（含 IAM 平台超管/租户运营账号/权限点及分润术语）、架构、10 份 ADR（`001`~`010`，含 `008` IAM 认证授权与 Fail-Closed 租户上下文、`009` 分销商认证/层级治理/归因快照与自动晋升设计、`010` 订单生命周期/归因快照/逆向分摊/自包含 Outbox 设计）、核心业务流程、安全与可靠性文档已全部对齐无冲突；`dms-order` 验收计划已归档至 `docs/exec-plans/completed/2026-12-28-dms-order-acceptance.md` |
 
 ## 验证记录
+
+```text
+Date: 2026-12-28
+Commit: working tree (dms-order D1–D4 修复 + Codex R1–R5 独立定向复测 PASS)
+Checks:
+- Claude 修复基线（D1–D4 已修复并补充回归测试）
+  -> make verify (JDK 21)：exit 0；generate-db-schema 26 tables 0 drift；双端前端构建通过
+  -> 后端 JUnit 5：680/680 通过（dms-common 38 + dms-tenant-iam 146 + dms-distributor 109 + dms-order 110 + dms-commission 98 + dms-app 179），0 failures/errors/skipped
+  -> make verify-integration (JDK 21)：exit 0；17/17 通过（Order 5/5 + Distributor 7/7 + Iam 2/2 + MysqlRuntime 3/3）
+- Codex 独立定向复测 R1–R4（0 代码修改）
+  -> R1（PASS）：重新打包 62M 可执行 JAR（/tmp/dms-app-retest.jar，JarLauncher verified）+ make verify-integration 17/17 PASS（Order 5/5、Distributor 7/7、Iam 2/2、MysqlRuntime 3/3）
+  -> R2（PASS，7/7；复测 A3 的 D1 & D2）：dms-order 内 .last( 命中 0 处；Page<T> 参数化分页且 PaginationInnerInterceptor 注册在 TenantLineInnerInterceptor 之后；ReverseOrderService 全部 3 个方法强制跨订单 orderId 归属校验并抛出 42207；SourceArchitectureGuardTest + MyBatisPlusConfigTest 13/13 PASS
+  -> R3（PASS，32/32，端口 18211；复测 A4 的 D1 & D3）：真实 MySQL Page<T> 分页（pageNo=1&pageSize=1 与 pageNo=2&pageSize=1 返回不同订单）+ 全部 29 项读/筛选/详情/404 断言 PASS + 全部 3 个写端点（POST /api/tenant/v1/orders、PUT/DELETE /api/tenant/v1/orders/{id}）返回 HTTP 405（code=40500）且 traceId 非空，/tmp/dms-r3.log 中 0 ERROR/堆栈；18211 端口已停止、测试租户已清理
+  -> R4（PASS；复测 A8 的 D2 & D4）：ReverseRefundAllocator 尾差分摊与 dms-commission CommissionReversalCalculator 100% 一致（(100,100,100)/T=2 -> {item1:2} 且后续 98 分 item 明细退款对齐；(5000,3000,2000)/T=3333 -> (1668,999,666) 对齐）；D2 跨订单 PROCESSING 归属守卫复验通过（零 DB 写入，42207）；mvn -pl dms-order test 110/110 PASS
+  -> R5（PASS）：文档收口与归档（QUALITY_SCORE 升级 Passing、验收计划归档、/tmp/dms-app-retest.jar 清理），未修改源码/测试/DDL
+- 独立 HTTP 黑盒累计：132/132 PASS（R3 32/32 + A5 25/25 + A6 38/38 + A7 37/37），0 遗留缺陷
+Result: 全部通过（PASS，0 遗留缺陷）
+Scope:
+- dms-order 模块（D1–D4 修复后的静态合规、真实 MySQL 分页与 405 写端点、尾差分摊对齐、跨订单归属守卫、真实 MySQL/Redis 集成测试与全量门禁）
+Unverified / failing:
+- 无遗留 dms-order 缺陷；dms-settlement / dms-integration（含 /api/open/** 验签与受控 CSV 导出）、生产备份恢复演练与真实浏览器 E2E 验收仍为 Not measured
+- dms-app/pom.xml 仍未绑定 spring-boot:repackage（R1 通过显式 repackage 验证 JarLauncher 可用，本次仅文档改动未修改 pom）
+```
+
+```text
+Date: 2026-12-28
+Commit: working tree (dms-order Codex A1–A10 独立集成验收)
+Checks:
+- A1 环境/Schema/JAR（PASS）
+  -> MySQL 8.0.46 healthy + Redis 7.4.12 PONG；26 张 InnoDB 表
+  -> make generate-db-schema：0 drift（sha256=5851481467b5c4f2e2334dbb19ad7870cac12e7ef34376106a257645374a3340）
+  -> dms-app 62M 可执行 JAR 构建并 smoke 测试 UP（注：dms-app/pom.xml 缺少 spring-boot:repackage execution binding）
+- A2 真实 MySQL/Redis 集成基线（PASS）
+  -> make verify-integration：17/17 PASS（13.67s，0 failures/errors/flakes）
+     Order 5/5 + Distributor 7/7 + Iam 2/2 + MysqlRuntime 3/3
+- A3 源码静态合规与 010 契约审计（FAIL，6/7）
+  -> 捕获 D1：TenantOrderQueryService.java:72,132 与 DistributorOrderQueryService.java:61 共 3 处 QueryWrapper.last("LIMIT " + offset + ", " + pageSize) 字符串拼接
+  -> 捕获 D2：ReverseOrderService.java:150-161 refundReverseOrder 在已有逆向单为 PROCESSING 时缺少跨订单 existing.orderId 归属校验
+- A4 租户端正向订单 HTTP 黑盒（FAIL，29/32，端口 18201）
+  -> 29 项读/列表/筛选/分页/详情/404 断言全 PASS
+  -> 3 项写端点断言 FAIL，捕获 D3：GlobalExceptionHandler.java 未处理 HttpRequestMethodNotSupportedException，对只读订单端点 POST/PUT/DELETE 返回 HTTP 500（code=50000）而非 405
+- A5 租户端逆向单与 RBAC HTTP 黑盒（PASS，25/25，端口 18202）
+  -> 逆向单列表/筛选/分页与低权限 RBAC（order:read -> 40300）25/25 PASS，0 缺陷
+- A6 分销商端订单与脱敏/冻结 HTTP 黑盒（PASS，38/38，端口 18203）
+  -> 列表/详情、buyerExternalId/attributionSnapshot 零泄露、归属隔离 40400、冻结即时踢出 40100，38/38 PASS，0 缺陷
+- A7 订单域安全红线与跨租户隔离 HTTP 黑盒（PASS，37/37，端口 18204）
+  -> 伪造 X-Tenant-Id 0 串租、跨通道 403、未登录 401、租户 SUSPENDED 即时 40302 与恢复 200、日志 0 堆栈/敏感泄露，37/37 PASS，0 缺陷
+- A8 正逆向状态机与尾差分摊边界对抗复验（FAIL；Check 3 107/107 PASS，Check 1/2 FAIL）
+  -> 捕获 D4：ReverseRefundAllocator.java:82-89 每行补 1 分，与 dms-commission CommissionReversalCalculator.java:141-145 的 min(delta, space) 尾差算法不一致，导致整单转明细混合退款在 delta >= 2 时出现 1 分漂移
+  -> 独立复现 D2：ReverseOrderService.java:150-161
+- A9 Outbox（TD-001）与 ShedLock 跨租户结算复验（PASS，15/15）
+  -> MyBatisOutboxEventPublisher、自包含 Order Outbox payload、OrderSettlementScheduler 的 ShedLock / REQUIRES_NEW / TenantContext 审计 15/15 PASS，0 缺陷
+- HTTP 黑盒合计：129/132 PASS（A4 29/32 + A5 25/25 + A6 38/38 + A7 37/37），0 读/RBAC/脱敏/安全缺陷，3 项失败全部来自 D3
+- 真实缺陷汇总：D1（SQL 字符串拼接，3 处）、D2（跨订单归属校验缺失）、D3（405 未处理）、D4（尾差分摊 1 分漂移）
+Result: Failing（待修复 D1–D4 后复测）
+Scope:
+- dms-order 模块（静态合规、租户端/分销商端/安全红线 HTTP 黑盒、正逆向边界、Outbox 与 ShedLock）独立集成验收 A1–A10
+Unverified / failing:
+- D1：TenantOrderQueryService.java:72,132、DistributorOrderQueryService.java:61 的 QueryWrapper.last("LIMIT ...") 字符串拼接
+- D2：ReverseOrderService.java:150-161 对已存在 PROCESSING 逆向单缺少跨订单 orderId 归属校验
+- D3：GlobalExceptionHandler.java 未处理 HttpRequestMethodNotSupportedException（只读端点写请求返回 500 而非 405）
+- D4：ReverseRefundAllocator.java:82-89 与 CommissionReversalCalculator.java:141-145 尾差算法不一致（1 分漂移）
+- dms-settlement / dms-integration（含 /api/open/** 验签与受控 CSV 导出）、生产备份恢复演练与真实浏览器 E2E 验收为 Not measured
+```
+
+```text
+Date: 2026-12-28
+Commit: working tree (dms-order 模块实现 + MyBatisOutboxEventPublisher 清偿 TD-001)
+Checks:
+- make verify (JDK 21, exit code 0)
+  -> JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" make verify
+  -> generate-db-schema: 26 tables (sha256=5851481467b5c4f2e2334dbb19ad7870cac12e7ef34376106a257645374a3340), 0 drift
+  -> verify-backend: dms-common 38 + dms-tenant-iam 146 + dms-distributor 109 + dms-order 107 + dms-commission 98 + dms-app 178 = 676 tests, 0 failures/errors/skipped
+     dms-order 分布：OrderAmountValidatorTest 19、ReverseRefundAllocatorTest 21、OrderCreationServiceTest 14、OrderFulfillmentServiceTest 15、ReverseOrderServiceTest 24、OrderQueryServiceTest 14
+     dms-app 新增：OrderSettlementSchedulerTest 7、TenantOrderControllerTest 5、DistributorOrderControllerTest 3、MyBatisOutboxEventPublisherTest 4
+     BUILD SUCCESS (8 模块 + parent)
+  -> verify-frontend: frontend-admin (vue-tsc + vite build) 与 frontend-mobile (type-check + build:h5 + build:mp-weixin) 全部通过
+- make verify-integration (JDK 21 + 本地真实 MySQL 8.0.46 + Redis 7, exit code 0)
+  -> set -a && . ./.env && set +a && JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" make verify-integration
+  -> 17/17 passed: OrderMysqlRedisIntegrationTest 5/5 + DistributorMysqlRedisIntegrationTest 7/7 + IamMysqlRedisIntegrationTest 2/2 + MysqlRuntimeIntegrationTest 3/3
+  -> OrderMysqlRedisIntegrationTest 真实 MySQL 验证：正向落单 + 归因快照 + cmn_outbox_event 持久化、履约节点推进/T+N 结算与挂起、逆向三态与尾差分摊、ShedLock 定时扫描、双端跨租户只读隔离
+  -> BUILD SUCCESS
+Result: 全部通过（make verify PASS + make verify-integration PASS）
+Scope:
+- dms-order 模块（领域实体/Mapper/正逆向服务/查询 Facade + 107 项单测）、dms-app MyBatisOutboxEventPublisher（4 项单测 + 集成落库验证，TD-001 Resolved）、租户/分销商只读订单 Controller、OrderSettlementScheduler（ShedLock）、OrderMysqlRedisIntegrationTest 5 项
+Unverified / failing:
+- dms-order 独立 HTTP 黑盒端到端验收、dms-settlement / dms-integration（含 /api/open/** 验签与受控 CSV 导出）、生产备份恢复演练与真实浏览器 E2E 验收为 Not measured
+```
 
 ```text
 Date: 2026-12-28
