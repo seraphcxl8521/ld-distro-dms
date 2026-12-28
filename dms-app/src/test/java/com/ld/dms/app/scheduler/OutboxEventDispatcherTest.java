@@ -140,7 +140,7 @@ class OutboxEventDispatcherTest {
     @Test
     void backoffFollowsExponentialSequence() {
         long[] expectedSeconds = {10, 30, 120, 600, 1800};
-        for (int retry = 0; retry < expectedSeconds.length - 1; retry++) {
+        for (int retry = 0; retry < expectedSeconds.length; retry++) {
             OutboxEventMapper localMapper = mock(OutboxEventMapper.class);
             OutboxEventEntity e = event(9L, "OrderPaid");
             e.setRetryCount(retry);
@@ -167,7 +167,7 @@ class OutboxEventDispatcherTest {
     @Test
     void marksFailedAfterMaxRetries() {
         OutboxEventEntity e = event(11L, "OrderPaid");
-        e.setRetryCount(4);
+        e.setRetryCount(5);
         when(mapper.selectDueNew(any(), anyInt())).thenReturn(List.of(e));
         OutboxEventConsumer failing = new OutboxEventConsumer() {
             @Override
@@ -183,7 +183,7 @@ class OutboxEventDispatcherTest {
 
         dispatcher(List.of(failing), defaultProps()).dispatchOnce();
 
-        verify(mapper).updateDeliveryState(11L, "FAILED", 5, null, NOW);
+        verify(mapper).updateDeliveryState(11L, "FAILED", 6, null, NOW);
         verify(mapper, never()).updateDeliveryState(eq(11L), eq("NEW"), anyInt(), any(), any());
     }
 

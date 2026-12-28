@@ -63,4 +63,8 @@
   - A8 PASS（**45/45**，`:18404`，关闭调度）：OpenAPI 18/18 分润端点、匿名 401、四通道路由零干扰、`X-Trace-Id` 一致性、日志 0 堆栈 0 明文全通过；记录全仓既有观察：应用未配全局 CORS，带 `Origin` 的浏览器预检 4 路径返回 403，普通 `OPTIONS` 200；0 残留。
   - A9 PASS（清理与核查）：`/tmp/dms-commission-accept.jar`、`/tmp/dms-cms-a1.log`、`/tmp/dms-cms-a6.log`、`/tmp/dms-cms-a7.log`、`/tmp/dms-cms-a8.log`、本次 A3 双轮日志与 `__pycache__` 验收缓存已删除；`lsof -nP -iTCP:<port> -sTCP:LISTEN` 核查 `18400`–`18405` 全部无监听；MySQL `tnt_tenant` 仅保留原有 `DEMO_TENANT`（id=1），`cmn_outbox_event` 0 行。
 - 与计划的偏差：无；A2/A8 发现的观察项按低危及全仓既有状态如实登记，不构成阻断缺陷。
-- 遗留技术债：无阻断性技术债；2 项低危规范/退避边界观察（`DatabaseActiveRuleProvider` 参数化分页、`OutboxEventDispatcher` 第 5 次退避边界）与 1 项全仓未配 CORS 既有观察待后续择机优化。
+- 遗留技术债：无阻断性技术债。3 项观察已于 2026-12-28 修复并完成全量回归：
+  1. `DatabaseActiveRuleProvider` 改用 `ruleMapper.selectPage(new Page<>(1, 1, false), wrapper)` 参数化分页，源码 0 处 `.last(`，新增 `DatabaseActiveRuleProviderTest` 4 项；
+  2. `OutboxEventDispatcher` 改为 `nextRetryCount <= maxRetries` 时保持 `NEW` 并依次应用 `[10s, 30s, 120s, 600s, 1800s]` 五档退避，`nextRetryCount > maxRetries`（第 6 次失败）置 `FAILED` 并输出结构化 `ERROR` 日志，`OutboxEventDispatcherTest` 完整断言五档退避与超限死信；
+  3. `IamWebMvcConfig` 新增可配置 CORS（`dms.cors.allowed-origin-patterns`，默认仅 `http://localhost:*` / `http://127.0.0.1:*`，生产 profile 默认空即拒绝全部来源，支持 `GET/POST/PUT/PATCH/DELETE/OPTIONS`、`Authorization/Content-Type/X-Trace-Id/X-App-Key/X-Timestamp/X-Nonce/X-Event-Id/X-Signature`，`exposedHeaders("X-Trace-Id")`，`maxAge(3600)`，不允许凭证），预检 `OPTIONS` 通过 `IamChannelInterceptor` 与 `OpenCallbackAuthFilter`，`IamWebMvcConfigTest` 断言合法来源 200 且返回 `Access-Control-Allow-Origin`、非法来源 403。
+  - 回归实测：`make verify-backend` **1097/1097** PASS（`dms-commission` 193 + `dms-app` 320 等，0 failures/errors/skipped）；`make verify-integration` 真实 MySQL/Redis **34/34** PASS。

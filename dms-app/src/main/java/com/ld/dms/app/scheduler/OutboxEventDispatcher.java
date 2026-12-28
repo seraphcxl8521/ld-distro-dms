@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * 跨租户定时派发 {@code cmn_outbox_event} 中到期 NEW 事件：按 id ASC 拉取、多消费者顺序广播、
- * 失败指数退避，达到 maxRetries 后置 FAILED。
+ * 失败指数退避（最多 maxRetries 次重试），超过 maxRetries 次重试仍失败后置 FAILED。
  */
 @Component
 public class OutboxEventDispatcher {
@@ -91,7 +91,7 @@ public class OutboxEventDispatcher {
                     retryCount, null, now);
         } catch (Exception ex) {
             int nextRetryCount = retryCount + 1;
-            if (nextRetryCount >= properties.getMaxRetries()) {
+            if (nextRetryCount > properties.getMaxRetries()) {
                 log.error("Outbox event exceeded max retries; marking FAILED eventId={} tenantId={} eventType={} "
                                 + "retryCount={}",
                         event.getId(), event.getTenantId(), event.getEventType(), nextRetryCount, ex);

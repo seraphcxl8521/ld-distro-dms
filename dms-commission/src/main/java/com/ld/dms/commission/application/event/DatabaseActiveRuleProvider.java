@@ -1,6 +1,7 @@
 package com.ld.dms.commission.application.event;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ld.dms.commission.domain.CommissionRuleSpec;
 import com.ld.dms.commission.domain.CommissionStrategyType;
 import com.ld.dms.commission.domain.ItemOverrideSpec;
@@ -34,16 +35,18 @@ public class DatabaseActiveRuleProvider implements ActiveRuleProvider {
 
     @Override
     public Optional<ActiveRuleSnapshot> getActiveDefaultRule(long tenantId) {
-        CommissionRuleEntity rule = ruleMapper.selectOne(new LambdaQueryWrapper<CommissionRuleEntity>()
-                .eq(CommissionRuleEntity::getTenantId, tenantId)
-                .eq(CommissionRuleEntity::getStatus, RuleStatus.ACTIVE)
-                .eq(CommissionRuleEntity::getIsDefault, true)
-                .isNull(CommissionRuleEntity::getDeletedAt)
-                .orderByDesc(CommissionRuleEntity::getId)
-                .last("LIMIT 1"));
-        if (rule == null) {
+        Page<CommissionRuleEntity> pageResult = ruleMapper.selectPage(new Page<>(1, 1, false),
+                new LambdaQueryWrapper<CommissionRuleEntity>()
+                        .eq(CommissionRuleEntity::getTenantId, tenantId)
+                        .eq(CommissionRuleEntity::getStatus, RuleStatus.ACTIVE)
+                        .eq(CommissionRuleEntity::getIsDefault, true)
+                        .isNull(CommissionRuleEntity::getDeletedAt)
+                        .orderByDesc(CommissionRuleEntity::getId));
+        List<CommissionRuleEntity> records = pageResult == null ? null : pageResult.getRecords();
+        if (records == null || records.isEmpty()) {
             return Optional.empty();
         }
+        CommissionRuleEntity rule = records.get(0);
         CommissionRuleSpec defaultRule = ruleConfigCodec.toRuleSpec(
                 rule.getId(), rule.getStrategyType(), rule.getRuleConfigJson());
         List<CommissionRuleOverrideEntity> overrideEntities = overrideMapper.selectList(

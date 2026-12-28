@@ -150,7 +150,7 @@ flowchart LR
 
 - **定时拉取**：Spring `@Scheduled`（默认每 2 秒，可通过配置调整/在单测中关闭自动调度并手动触发）+ `@SchedulerLock`（ShedLock 集群单实例保护），按 `id ASC` 每次拉取最多 `100` 条 `status = 'NEW'` 且 `(next_retry_at IS NULL OR next_retry_at <= NOW())` 的记录。
 - **多消费者广播**：按 `event_type` 匹配所有注册的 `OutboxEventConsumer` 并依次执行（例如 `DistributionOrderSettled` 同时路由至 `dms-commission` 分润结算与 `dms-distributor` 的 `DistributorUpgradeFacade.onOrderSettled` 自动晋升）；**全部匹配消费者均成功**后才将该行状态更新为 `SENT`。
-- **指数退避与死信**：任意消费者抛出异常时，`retry_count + 1` 并按退避序列 `10s -> 30s -> 2m -> 10m -> 30m` 更新 `next_retry_at`；当 `retry_count >= 5` 时置为 `FAILED` 并输出含 `eventId`/`tenantId`/`eventType` 的结构化 `ERROR` 日志，等待运维排查重放。
+- **指数退避与死信**：任意消费者抛出异常时，`retry_count + 1` 并按退避序列 `10s -> 30s -> 2m -> 10m -> 30m` 更新 `next_retry_at`（第 1..5 次失败各对应一档退避，仍保持 `NEW`）；当 `retry_count > maxRetries`（默认第 6 次失败）时置为 `FAILED`、`next_retry_at = null` 并输出含 `eventId`/`tenantId`/`eventType` 的结构化 `ERROR` 日志，等待运维排查重放。
 - **消费幂等端口复用**：`EventConsumeIdempotencyPort` 增加存在性查询（如 `isConsumed(tenantId, consumerGroup, eventKey)`，供乱序检测使用），底层继续统一落盘 `cmn_event_consume_log`。
 
 ### 5. 双端 API 契约与细分错误码
@@ -212,7 +212,7 @@ flowchart LR
    - 规则 CRUD、唯一默认切换、停用/删除保护、级联软删除覆盖、`maxCommissionDepth` 写时校验与算佣期截断、规则试算；
    - 规则缓存命中、空值防穿透、`afterCommit` 淘汰与 Redis 降级直查 DB；
    - 三类事件处理器幂等性、无生效规则 0 分润消费、`Settled`/`Refunded` 早于 `Created` 到达时的乱序重试 vs 0 分润跳过、`source_status` 权威判定；
-   - `OutboxEventDispatcher` 顺序拉取、多消费者广播、指数退避与 5 次失败转 `FAILED`。
+   - `OutboxEventDispatcher` 顺序拉取、多消费者广播、指数退避（五档 `10s/30s/120s/600s/1800s`）与超过 `maxRetries` 次重试后转 `FAILED`。
 2. **真实 MySQL + Redis 端到端集成测试（`make verify-integration`）**：
    - 开放回调落单 → Outbox 自动算佣 → 结算账户冻结入账 → 售后期结算 → 分润转已结算 + 结算账户冻结转可提现 + 分销商自动晋升 → 逆向退款 → 精准/分摊冲正 → 冻结扣减或转待抵扣欠款，全链路四桶守恒与多租户隔离验证。
 3. **统一验证门禁**：执行 `make verify-backend`、`make verify-integration` 与独立 HTTP/DB 验收，结果登记至 [QUALITY_SCORE.md](../QUALITY_SCORE.md)。
