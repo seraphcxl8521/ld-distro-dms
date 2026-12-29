@@ -35,12 +35,12 @@
 
 | 状态 | 编号 | 对应缺陷 | 任务名称 | 预估 | 难度 | 子分支名 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | F1.1 | B1（阻断） | 修复 `demo_seed.sql` 分润规则 `levelRates` 结构并补种子单测 | 4m | 2 | `fix/admin-acc-b1-seed-rule` | `pi` | [F1.1](specs/issue-11-bugfix/F1.1-seed-rule-config.md) |
-| [ ] | F1.2 | M2（中高危） | 修复 `TenantRoleFormDrawer.vue` 跨权限组勾选互相覆盖 | 5m | 3 | `fix/admin-acc-m2-role-checkbox` | `claude` | [F1.2](specs/issue-11-bugfix/F1.2-role-checkbox-group.md) |
-| [ ] | F1.3 | M3 + L1 | 修复分销商子树面包屑被重置 + 统一等级术语与 `tabular-nums` | 5m | 2 | `fix/admin-acc-m3-distributor-ux` | `pi` | [F1.3](specs/issue-11-bugfix/F1.3-distributor-breadcrumb-and-tier.md) |
-| [ ] | F1.4 | M1（中危） | 修复全仓 8 类单据 `ExportCsvButton` 实时读取当前候选筛选时间 | 6m | 3 | `fix/admin-acc-m1-export-query` | `claude` | [F1.4](specs/issue-11-bugfix/F1.4-export-live-query.md) |
-| [ ] | F1.5 | M4 + L3 | 修复订单行/逆向单空态 `hasActiveFilters` 区分 + 清理 `download.ts` 旧路径 | 5m | 2 | `fix/admin-acc-m4-empty-and-cleanup` | `pi` | [F1.5](specs/issue-11-bugfix/F1.5-empty-state-and-download-cleanup.md) |
-| [ ] | F1.6 | L2（低危） | 修复后端 `GET /users/{id}/mobile` 空手机号抛 500 问题并补单测 | 5m | 2 | `fix/admin-acc-l2-user-mobile-500` | `pi` | [F1.6](specs/issue-11-bugfix/F1.6-user-mobile-null-error.md) |
+| [x] | F1.1 | B1（阻断） | 修复 `demo_seed.sql` 分润规则 `levelRates` 结构并补种子单测 | 4m | 2 | `fix/admin-acc-b1-seed-rule` | `pi` | [F1.1](specs/issue-11-bugfix/F1.1-seed-rule-config.md) |
+| [x] | F1.2 | M2（中高危） | 修复 `TenantRoleFormDrawer.vue` 跨权限组勾选互相覆盖 | 5m | 3 | `fix/admin-acc-m2-role-checkbox` | `claude` | [F1.2](specs/issue-11-bugfix/F1.2-role-checkbox-group.md) |
+| [x] | F1.3 | M3 + L1 | 修复分销商子树面包屑被重置 + 统一等级术语与 `tabular-nums` | 5m | 2 | `fix/admin-acc-m3-distributor-ux` | `pi` | [F1.3](specs/issue-11-bugfix/F1.3-distributor-breadcrumb-and-tier.md) |
+| [x] | F1.4 | M1（中危） | 修复全仓 8 类单据 `ExportCsvButton` 实时读取当前候选筛选时间 | 6m | 3 | `fix/admin-acc-m1-export-query` | `claude` | [F1.4](specs/issue-11-bugfix/F1.4-export-live-query.md) |
+| [x] | F1.5 | M4 + L3 | 修复订单行/逆向单空态 `hasActiveFilters` 区分 + 清理 `download.ts` 旧路径 | 5m | 2 | `fix/admin-acc-m4-empty-and-cleanup` | `pi` | [F1.5](specs/issue-11-bugfix/F1.5-empty-state-and-download-cleanup.md) |
+| [x] | F1.6 | L2（低危） | 修复后端 `GET /users/{id}/mobile` 空手机号抛 500 问题并补单测 | 5m | 2 | `fix/admin-acc-l2-user-mobile-500` | `pi` | [F1.6](specs/issue-11-bugfix/F1.6-user-mobile-null-error.md) |
 
 ### Wave F2：合入、基础范围回归验证与文档同步（主工作树，串行，不开新工作树）
 
@@ -54,13 +54,23 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | startedAt（Unix 秒 / 本地时间） | 状态（running / done / stopped） | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| _待派发时登记_ | - | - | - | - | - |
+| F1.1 | ctx_45b4ab951683（task_838c2b608073） | `admin-acc-b1-seed-rule` / `fix/admin-acc-b1-seed-rule` | 1798520666 / 13:04:26 | done | pi；commit `507ac97`（规则 2001 JSON 改为 `levelRates` 对象 + `RuleConfigCodec` 解析单测），`DemoSeedSqlTest` 5/5；worker 以普通回复结束未发 worker_done，已核对输出与 diff 并补发消息 |
+| F1.2 | ctx_55efc6d032bf（task_f39e64c54205） | `admin-acc-m2-role-checkbox` / `fix/admin-acc-m2-role-checkbox` | 1798520666 / 13:04:26 | done | claude；commit `7225189`（单一顶层 a-checkbox-group），type-check/build 零报错、vitest 39/39；13:05 完成 |
+| F1.3 | ctx_1e018a235966（task_999d36fdf68b） | `admin-acc-m3-distributor-ux` / `fix/admin-acc-m3-distributor-ux` | 1798520666 / 13:04:26 | done | pi；commit `080e835`（trail 下钻追加/回填名称/截断回退，术语统一 + `.tabular-nums`），type-check/build 零报错、vitest 39/39；13:05 完成 |
+| F1.4 | ctx_46affc25e07b（task_8c428cf09124） | `admin-acc-m1-export-query` / `fix/admin-acc-m1-export-query` | 1798520666 / 13:04:26 | done | claude；commit `fe03f24`（`DocumentFilterBar` 新增 `draft-change` 实时同步草稿，8 类单据页导出参数改读 `draftFilter`），type-check/build 零报错、vitest 39/39；13:08 完成 |
+| F1.5 | ctx_b51ef14beaad（task_1dcd3e19f954） | `admin-acc-m4-empty-and-cleanup` / `fix/admin-acc-m4-empty-and-cleanup` | 1798520708 / 13:05:08 | done | pi；commit `5934f62`（空态按 `hasActiveFilters` 区分 + 一键重置，删除 `download.ts` 旧 `exportCsvBlob` 及参数类型），type-check/test 39/39/build 通过；13:06 完成 |
+| F1.6 | ctx_c1733a862791（task_2f7be1b7b96c） | `admin-acc-l2-user-mobile-500` / `fix/admin-acc-l2-user-mobile-500` | 1798520721 / 13:05:21 | done | pi；commit `2905e56`（`decryptUserMobile` 对 null/blank 抛 `UNPROCESSABLE_ENTITY` 42200/422，保留 FAIL 审计，新增 1 条单测），`mvn -pl dms-tenant-iam -am test` 147/147；13:06 完成 |
 
 ### 巡检日志（主任务对话内每 5 分钟巡检或唤醒时追加）
 
 | 巡检时间 | 触发方式（主任务5分钟巡检 / worker_done / 人工） | 在途任务与已运行时长（分钟） | 核对结果（liveness / git 变更） | 处置动作（继续 / 25m 预警 / 30m 熔断） |
 | --- | --- | --- | --- | --- |
-| _待巡检时登记_ | - | - | - | - |
+| 13:04:26（epoch 1798520666） | 派发登记（主任务） | F1.1–F1.4 0m | 4 个 Orca 子工作树已从 `b85a0b0` 基于 `feat/frontend-admin-integration` 创建并离线预装前端依赖；F1.1–F1.4 四个 worker 全部 start ready | 继续；F1.5/F1.6 待槽位滚动派发 |
+| 13:05:08（epoch 1798520708） | worker_done 唤醒（F1.2） | F1.1 0.7m / F1.3 0.7m / F1.4 0.7m / F1.5 0m | F1.2 完成：commit `7225189`，单一顶层 `a-checkbox-group` 包裹全部分组容器，改动 1 文件 +27/-17，无未提交改动；type-check、build 零报错、vitest 39/39 通过（未做浏览器真实交互验证）；F1.5 派发即 ready | 继续；滚动派发 F1.5；无 25m 预警 |
+| 13:05:21（epoch 1798520721） | worker_done 唤醒（F1.3） | F1.1 0.9m / F1.4 0.9m / F1.5 0.2m / F1.6 0m | F1.3 完成：commit `080e835`，3 文件 +12/-5，无未提交改动；`loadDetail` 命中已有 trail 节点只回填名称、未命中才初始化为单节点；`handleTrailClick` 先 `slice` 再 `resetState`；type-check/build 零报错、vitest 39/39；F1.6 派发即 ready | 继续；无 25m 预警 |
+| 13:05:46（epoch 1798520746） | escalation 唤醒（F1.1 finished） | F1.4 1.3m / F1.5 0.6m / F1.6 0.4m | F1.1 worker 正常结束但未发 `worker_done`（因子任务提示词误写“用普通方式结束”）；核对 `worker-read` 输出与提交 `507ac97`：`demo_seed.sql` 规则 2001 改为 `{"strategyType":"MULTI_LEVEL_RATE","calculationMode":"RATE_BPS","levelRates":{"1":500,"2":200}}`，`DemoSeedSqlTest` 新增解析断言 5/5 通过；worktree 无未提交改动。已发消息要求其补 `worker_done`；后续子任务提示词改回要求以 worker_done 回报 | 继续；无 25m 预警 |
+| 13:06:41（epoch 1798520801） | worker_done 唤醒（F1.5、F1.6） | F1.4 2.25m（13:04:26 派发） | F1.5 完成：commit `5934f62`，3 文件 +126/-72，`OrderItemListView`/`ReverseOrderListView` 空态按 `hasActiveFilters` 区分（`filterResetKey` 重置筛选栏），`download.ts` 删除未被生产调用的 `exportCsvBlob`/`ExportCsvBlobOptions`（`api/http.ts` 同名导出保留）；F1.6 完成：commit `2905e56`，`TenantUserService.decryptUserMobile` 空手机号抛 422 并记 FAIL 审计，新增单测通过；两者 worktree 均无未提交改动；F1.4 `ctx_46affc25e07b` 仍 working，已改 `DocumentFilterBar.vue`/`OrderListView.vue`/`OrderItemListView.vue`/`ReverseOrderListView.vue` 未提交 | 继续；等待 F1.4；无 25m 预警 |
+| 13:08:11（epoch 1798520891） | worker_done 唤醒（F1.4） | 0m（Wave F1 全部完成） | F1.4 完成：commit `fe03f24`，9 文件 +116/-67，无未提交改动；`DocumentFilterBar` 以 `watch([timeField, sortBy, sortDir, range], ... { immediate: true })` 发 `draft-change`，8 个单据页均绑定 `@draft-change` 并从 `draftFilter` 构建 `exportParams`，`SettlementLedgerListView` 移除旧 `:from`/`:to` 绑定；type-check、build、vitest 39/39 通过。Wave F1 六项全部完成 | 进入 Wave F2：主工作树串行合入与验证 |
 
 ## 验证
 
