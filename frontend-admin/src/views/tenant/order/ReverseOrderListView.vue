@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, type TableColumnsType, type TablePaginationConfig } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -45,25 +45,10 @@ const reverseTypeOptions = [
   { label: '退货退款', value: 'RETURN_REFUND' },
 ]
 
-const columns: TableColumnsType = [
-  { title: '逆向单ID', dataIndex: 'reverseOrderId', key: 'reverseOrderId', width: 110 },
-  { title: '系统逆向单号', dataIndex: 'reverseNo', key: 'reverseNo', width: 190 },
-  { title: '外部售后单号', dataIndex: 'externalReverseNo', key: 'externalReverseNo', width: 190 },
-  { title: '关联订单ID', dataIndex: 'orderId', key: 'orderId', width: 120 },
-  { title: '逆向类型', dataIndex: 'reverseType', key: 'reverseType', width: 120 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 110 },
-  { title: '退款金额（元）', dataIndex: 'refundAmount', key: 'refundAmount', width: 140, align: 'right' },
-  { title: '是否含行明细', dataIndex: 'hasItemDetail', key: 'hasItemDetail', width: 120 },
-  { title: '售后申请时间', dataIndex: 'appliedAt', key: 'appliedAt', width: 170 },
-  { title: '退款完成时间', dataIndex: 'refundedAt', key: 'refundedAt', width: 170 },
-  { title: '关闭时间', dataIndex: 'closedAt', key: 'closedAt', width: 170 },
-  { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-]
-
 const filters = reactive({
   reverseNo: '',
   externalReverseNo: '',
-  orderId: null as number | null,
+  orderId: undefined as number | undefined,
   status: undefined as ReverseOrderStatus | undefined,
   reverseType: undefined as ReverseType | undefined,
 })
@@ -71,7 +56,7 @@ const filters = reactive({
 function resetFilters() {
   filters.reverseNo = ''
   filters.externalReverseNo = ''
-  filters.orderId = null
+  filters.orderId = undefined
   filters.status = undefined
   filters.reverseType = undefined
 }
@@ -125,16 +110,6 @@ const hasActiveFilters = computed(() => {
   )
 })
 
-const pagination = computed<TablePaginationConfig>(() => ({
-  current: pageNo.value,
-  pageSize: pageSize.value,
-  total: total.value,
-  showSizeChanger: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showQuickJumper: true,
-  showTotal: (count: number) => `共 ${count} 条`,
-}))
-
 const exportParams = computed(() => {
   const { pageNo: _pageNo, pageSize: _pageSize, ...rest } = buildQuery(draftFilter.value, 1, pageSize.value)
   return rest
@@ -147,7 +122,7 @@ async function load() {
     rows.value = result.items ?? []
     total.value = result.total ?? 0
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '逆向订单加载失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '逆向订单加载失败')
   } finally {
     loading.value = false
   }
@@ -178,12 +153,16 @@ function handleResetAll() {
   void load()
 }
 
-function handleTableChange(next: TablePaginationConfig) {
-  const nextSize = next.pageSize ?? pageSize.value
-  const nextPage = nextSize !== pageSize.value ? 1 : (next.current ?? 1)
-  pageNo.value = nextPage
-  pageSize.value = nextSize
-  appliedQuery.value = { ...appliedQuery.value, pageNo: nextPage, pageSize: nextSize }
+function handlePageChange(page: number) {
+  pageNo.value = page
+  appliedQuery.value = { ...appliedQuery.value, pageNo: page, pageSize: pageSize.value }
+  void load()
+}
+
+function handlePageSizeChange(size: number) {
+  pageNo.value = 1
+  pageSize.value = size
+  appliedQuery.value = { ...appliedQuery.value, pageNo: 1, pageSize: size }
   void load()
 }
 
@@ -246,40 +225,57 @@ onMounted(() => {
     >
       <div class="filter-item">
         <span class="filter-label">系统逆向单号</span>
-        <a-input v-model:value="filters.reverseNo" class="filter-control" placeholder="系统逆向单号" allow-clear />
+        <el-input v-model="filters.reverseNo" class="filter-control" placeholder="系统逆向单号" clearable />
       </div>
       <div class="filter-item">
         <span class="filter-label">外部售后单号</span>
-        <a-input
-          v-model:value="filters.externalReverseNo"
+        <el-input
+          v-model="filters.externalReverseNo"
           class="filter-control"
           placeholder="外部售后单号"
-          allow-clear
+          clearable
         />
       </div>
       <div class="filter-item">
         <span class="filter-label">关联订单ID</span>
-        <a-input-number v-model:value="filters.orderId" class="filter-control" :min="1" placeholder="订单ID" />
+        <el-input-number
+          v-model="filters.orderId"
+          class="filter-control"
+          :min="1"
+          placeholder="订单ID"
+        />
       </div>
       <div class="filter-item">
         <span class="filter-label">状态</span>
-        <a-select
-          v-model:value="filters.status"
+        <el-select
+          v-model="filters.status"
           class="filter-control"
-          :options="statusOptions"
           placeholder="全部状态"
-          allow-clear
-        />
+          clearable
+        >
+          <el-option
+            v-for="option in statusOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">逆向类型</span>
-        <a-select
-          v-model:value="filters.reverseType"
+        <el-select
+          v-model="filters.reverseType"
           class="filter-control"
-          :options="reverseTypeOptions"
           placeholder="全部类型"
-          allow-clear
-        />
+          clearable
+        >
+          <el-option
+            v-for="option in reverseTypeOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
     </DocumentFilterBar>
 
@@ -290,7 +286,7 @@ onMounted(() => {
       </div>
 
       <div v-if="!loading && rows.length === 0" class="empty-state">
-        <a-empty :description="hasActiveFilters ? '当前筛选条件下无匹配记录' : '暂无数据'">
+        <el-empty>
           <template #description>
             <div class="empty-description">
               <span class="empty-title">{{ hasActiveFilters ? '当前筛选条件下无匹配记录' : '暂无数据' }}</span>
@@ -299,44 +295,66 @@ onMounted(() => {
               </span>
             </div>
           </template>
-          <a-button v-if="hasActiveFilters" @click="handleResetAll">重置筛选</a-button>
-        </a-empty>
+          <el-button v-if="hasActiveFilters" @click="handleResetAll">重置筛选</el-button>
+        </el-empty>
       </div>
 
-      <a-table
+      <el-table
         v-else
+        v-loading="loading"
         class="apple-table"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 1800 }"
+        :data="rows"
         row-key="reverseOrderId"
         size="small"
-        @change="handleTableChange"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'">
-            <StatusBadge :tone="statusTone(record.status)" :label="statusLabel(record.status)" />
+        <el-table-column prop="reverseOrderId" label="逆向单ID" width="110" />
+        <el-table-column prop="reverseNo" label="系统逆向单号" width="190" />
+        <el-table-column label="外部售后单号" width="190">
+          <template #default="{ row }">{{ row.externalReverseNo ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="orderId" label="关联订单ID" width="120" />
+        <el-table-column label="逆向类型" width="120">
+          <template #default="{ row }">{{ reverseTypeLabel(row.reverseType) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }">
+            <StatusBadge :tone="statusTone(row.status)" :label="statusLabel(row.status)" />
           </template>
-          <template v-else-if="column.key === 'refundAmount'">
-            <MoneyText :cents="record.refundAmount" />
+        </el-table-column>
+        <el-table-column label="退款金额（元）" width="140" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.refundAmount" />
           </template>
-          <template v-else-if="column.key === 'reverseType'">
-            {{ reverseTypeLabel(record.reverseType) }}
-          </template>
-          <template v-else-if="column.key === 'hasItemDetail'">
-            {{ record.hasItemDetail ? '是' : '否' }}
-          </template>
-          <template v-else-if="column.key === 'appliedAt'">{{ formatDateTime(record.appliedAt) }}</template>
-          <template v-else-if="column.key === 'refundedAt'">{{ formatDateTime(record.refundedAt) }}</template>
-          <template v-else-if="column.key === 'closedAt'">{{ formatDateTime(record.closedAt) }}</template>
-          <template v-else-if="column.key === 'createdAt'">{{ formatDateTime(record.createdAt) }}</template>
-          <template v-else-if="column.key === 'externalReverseNo'">
-            {{ record.externalReverseNo ?? '-' }}
-          </template>
-        </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column label="是否含行明细" width="120">
+          <template #default="{ row }">{{ row.hasItemDetail ? '是' : '否' }}</template>
+        </el-table-column>
+        <el-table-column label="售后申请时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.appliedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="退款完成时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.refundedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="关闭时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.closedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+        </el-table-column>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          :current-page="pageNo"
+          :page-size="pageSize"
+          :total="total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @current-change="handlePageChange"
+          @size-change="handlePageSizeChange"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -397,5 +415,11 @@ onMounted(() => {
 .empty-hint {
   color: #86868b;
   font-size: 12px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>
