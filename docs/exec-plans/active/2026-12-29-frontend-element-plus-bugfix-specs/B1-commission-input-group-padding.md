@@ -67,7 +67,11 @@ cd frontend-admin && pnpm type-check && pnpm test:unit -- --run
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending（待执行）
-- 已完成改动：-
-- 验证命令与结果：-
-- 剩余未完成项：-
+- 状态：Completed
+- 已完成改动：
+  - `frontend-admin/src/views/tenant/commission/components/RuleOverrideSection.vue`：在 `.entry-row` 紧邻补充 `:deep(.el-input-group__prepend), :deep(.el-input-group__append) { padding: 0 10px; }`；
+  - `frontend-admin/src/views/tenant/commission/components/RuleSimulatePanel.vue`：在 `.chain-row` 紧邻补充同款 `padding: 0 10px` 覆写。
+  - 未修改任何业务逻辑、模板结构、事件、文案或其他文件。
+- 验证命令与结果：
+  - `cd frontend-admin && pnpm type-check && pnpm test`：退出码 0，`vue-tsc --noEmit` 通过，Vitest 9 个测试文件 55/55 通过（注：`package.json` 无 `test:unit` 脚本，仅有 `test: vitest run`，故使用 `pnpm test` 执行同等单测）；
+- 剩余未完成项：无（待主任务 B3 合流与归档）。

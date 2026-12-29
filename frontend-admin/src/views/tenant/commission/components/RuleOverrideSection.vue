@@ -898,6 +898,11 @@ function previewRowScaled(val: string): string {
   gap: 8px;
 }
 
+.entry-row :deep(.el-input-group__prepend),
+.entry-row :deep(.el-input-group__append) {
+  padding: 0 10px;
+}
+
 .scaled-preview {
   min-width: 70px;
   color: var(--apple-text-secondary);

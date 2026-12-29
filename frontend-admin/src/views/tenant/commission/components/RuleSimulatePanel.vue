@@ -585,6 +585,11 @@ async function handleSimulate() {
   gap: 6px;
 }
 
+.chain-row :deep(.el-input-group__prepend),
+.chain-row :deep(.el-input-group__append) {
+  padding: 0 10px;
+}
+
 .node-tag {
   display: inline-flex;
   align-items: center;
