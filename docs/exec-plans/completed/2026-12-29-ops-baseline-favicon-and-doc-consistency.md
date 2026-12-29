@@ -123,6 +123,7 @@
 | T3.1 | ctx_508c34d63e64 / structworker_0ff7ad02-590c-4459-ba19-6a3f8278a76a | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（2） | 2026-12-29 22:04:30 +0800 | Completed | 合流 10 分支至 `aa08c3a`；清理 10 个 worktree/分支；静态校验与 463 链接 0 死链；worker 已 release |
 | T3.2a | ctx_8e07d41c3f9b / structworker_c33445fa-0351-4a24-980f-599d727b329e | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（2） | 2026-12-29 22:06:04 +0800 | Completed | `make verify` 一次通过：后端 1220/1220、前端 55/55、双端构建 PASS；提交 `88c8ff8`；worker 已 release |
 | T3.2b | 首轮 ctx_6dceb63b2522 / structworker_23644906-fb99-4d1d-b76e-5b001f9bb647；重跑 ctx_06ad2caee481 / task_e19f21ef340d（同 worker 续跑） | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（3） | 2026-12-29 22:06:04 +0800 | Completed | 重跑 `ctx_06ad2caee481` 完成；提交 `5433936`；原生 arm64 镜像/容器安全路径/favicon/readiness/JSON 日志、5s 切换与回滚、备份恢复、告警与清理均 PASS；worker 已 release |
+| T3.3 | ctx_7b05412f2abe / structworker_c5f6c5b9-399a-4742-b994-fd102371fb35 | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（1） | 2026-12-29 22:48:39 +0800 | Completed | 提交 `db3245e`；`QUALITY_SCORE` 更新、`TD-002` Resolved、主计划与 14 份 Spec 归档；464 链接 0 死链；worker 已 release |
 
 ### 执行期调整记录
 
@@ -149,6 +150,7 @@
 | 2026-12-29 22:06:04 +0800 | T3.2a worker_done | Wave 3 T3.1/T3.2a 完成，T3.2b 待派发 | 核验 `88c8ff8` 仅更新 T3.2a Spec；`make verify` exit 0，Schema 26 表无漂移、后端 1220/1220、admin Vitest 55/55、双端构建与 favicon 产物 PASS | 登记台账并 release T3.2a；提交台账后派发 T3.2b 容器冒烟 |
 | 2026-12-29 22:34:00 +0800 | 用户确认调整 T3.2b 本地架构 | T3.2b 首轮阻塞后重跑中 | 用户要求本地冒烟改用原生架构；已登记执行期调整记录，并向原 devin worker 发送 `PLATFORM=linux/arm64` 重跑指令（新 dispatch `ctx_06ad2caee481`） | 保留生产默认 `linux/amd64`；等待 T3.2b 最终实测结果 |
 | 2026-12-29 22:48:39 +0800 | T3.2b 重跑 worker_done | T3.1/T3.2a/T3.2b 完成，准备启动 T3.3 | 核验 `5433936` 仅更新 T3.2b Spec；工作树干净、临时 Dockerfile 改动与 `.maven-settings.tmp.xml` 已撤销；`/`、`/favicon.ico`、`/favicon.svg` 200，敏感路径 404，readiness UP，JSON traceId 生效，切换/回滚各 5s 且 MySQL/Redis 未重启，备份恢复 27 表一致，告警正常/异常符合预期，环境已清理 | 登记台账并 release T3.2b；提交台账后派发 T3.3 质量登记与归档 |
+| 2026-12-29 22:51:00 +0800 | T3.3 worker_done / Issue #15 收口 | 全部 Wave 与 T3.3 完成 | 核验 `db3245e`；`docs/QUALITY_SCORE.md` 仅 1 处 `## 验证记录`、`TD-002` Resolved、active 目录仅 `.gitkeep`、主计划与 14 份 Spec 已归档、168 文件 464 链接 0 死链 | 登记台账并 release T3.3；随后按用户要求永久落地 Aliyun Maven 镜像配置（`2626cba`） |
 ---
 
 ## 结果
