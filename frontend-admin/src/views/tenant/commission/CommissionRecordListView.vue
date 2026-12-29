@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import {
   COMMISSION_RECORD_SORT_BY_OPTIONS,
   COMMISSION_RECORD_TIME_FIELD_OPTIONS,
@@ -64,8 +64,8 @@ const loading = ref(false)
 const records = ref<CommissionRecordView[]>([])
 const errorMessage = ref('')
 const filters = reactive<{
-  orderId: number | undefined
-  beneficiaryDistributorId: number | undefined
+  orderId: number | null | undefined
+  beneficiaryDistributorId: number | null | undefined
   status: CommissionStatus | undefined
   commissionType: CommissionType | undefined
 }>({
@@ -79,8 +79,6 @@ const pagination = reactive({
   current: 1,
   pageSize: 20,
   total: 0,
-  showSizeChanger: true,
-  showTotal: (total: number) => `共 ${total} 条`,
 })
 
 const appliedQuery = ref<CommissionRecordQuery>({ ...DEFAULTS })
@@ -90,22 +88,6 @@ let requestSeq = 0
 
 const detailOpen = ref(false)
 const detailRecordId = ref<number | null>(null)
-
-const columns = [
-  { title: '明细 ID', dataIndex: 'id', key: 'id', width: 130 },
-  { title: '关联分销订单 / 订单行', key: 'orderRef', width: 190 },
-  { title: '受益分销商 ID', dataIndex: 'beneficiaryDistributorId', key: 'beneficiaryDistributorId', width: 140 },
-  { title: '分润类型 / 层级', key: 'commissionType', width: 160 },
-  { title: '分润基数', dataIndex: 'commissionableAmount', key: 'commissionableAmount', width: 130, align: 'right' },
-  { title: '分润比例', dataIndex: 'rateBps', key: 'rateBps', width: 110, align: 'right' },
-  { title: '分润金额', dataIndex: 'commissionAmount', key: 'commissionAmount', width: 130, align: 'right' },
-  { title: '累计冲正金额', dataIndex: 'reversedAmount', key: 'reversedAmount', width: 140, align: 'right' },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 130 },
-  { title: '结算完成时间', dataIndex: 'settledAt', key: 'settledAt', width: 180 },
-  { title: '全额冲正时间', dataIndex: 'reversedAt', key: 'reversedAt', width: 180 },
-  { title: '生成时间', dataIndex: 'createdAt', key: 'createdAt', width: 180 },
-  { title: '操作', key: 'action', width: 100, fixed: 'right' },
-]
 
 const hasActiveFilters = computed(() => {
   const query = appliedQuery.value
@@ -161,7 +143,7 @@ async function fetchRecords() {
     records.value = []
     pagination.total = 0
     errorMessage.value = error instanceof ApiError ? error.message : '加载分润明细失败'
-    message.error(errorMessage.value)
+    ElMessage.error(errorMessage.value)
   } finally {
     if (seq === requestSeq) {
       loading.value = false
@@ -199,9 +181,14 @@ function handleReset(query: FilterQuery) {
   void fetchRecords()
 }
 
-function handleTableChange(page: { current?: number; pageSize?: number }) {
-  pagination.current = page.current ?? 1
-  pagination.pageSize = page.pageSize ?? pagination.pageSize
+function handleCurrentChange(page: number) {
+  pagination.current = page
+  void fetchRecords()
+}
+
+function handleSizeChange(size: number) {
+  pagination.pageSize = size
+  pagination.current = 1
   void fetchRecords()
 }
 
@@ -235,8 +222,8 @@ void fetchRecords()
     >
       <div class="extra-filter">
         <span class="extra-filter-label">订单 ID</span>
-        <a-input-number
-          v-model:value="filters.orderId"
+        <el-input-number
+          v-model="filters.orderId"
           class="extra-filter-input"
           :min="1"
           :precision="0"
@@ -246,8 +233,8 @@ void fetchRecords()
       </div>
       <div class="extra-filter">
         <span class="extra-filter-label">受益分销商 ID</span>
-        <a-input-number
-          v-model:value="filters.beneficiaryDistributorId"
+        <el-input-number
+          v-model="filters.beneficiaryDistributorId"
           class="extra-filter-input"
           :min="1"
           :precision="0"
@@ -257,93 +244,141 @@ void fetchRecords()
       </div>
       <div class="extra-filter">
         <span class="extra-filter-label">分润状态</span>
-        <a-select
-          v-model:value="filters.status"
+        <el-select
+          v-model="filters.status"
           class="extra-filter-select"
-          allow-clear
+          clearable
           placeholder="全部状态"
-          :options="COMMISSION_STATUS_OPTIONS"
-        />
+        >
+          <el-option
+            v-for="option in COMMISSION_STATUS_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
       <div class="extra-filter">
         <span class="extra-filter-label">分润类型</span>
-        <a-select
-          v-model:value="filters.commissionType"
+        <el-select
+          v-model="filters.commissionType"
           class="extra-filter-select"
-          allow-clear
+          clearable
           placeholder="全部类型"
-          :options="COMMISSION_TYPE_OPTIONS"
-        />
+        >
+          <el-option
+            v-for="option in COMMISSION_TYPE_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
     </DocumentFilterBar>
 
     <div class="apple-card">
-      <a-alert v-if="errorMessage" class="page-alert" type="error" show-icon :message="errorMessage" />
-      <a-table
-        class="apple-table"
-        size="middle"
-        :columns="columns"
-        :data-source="records"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 1680 }"
-        row-key="id"
-        @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'orderRef'">
+      <el-alert
+        v-if="errorMessage"
+        class="page-alert"
+        type="error"
+        show-icon
+        :closable="false"
+        :title="errorMessage"
+      />
+      <el-table v-loading="loading" class="apple-table" :data="records" row-key="id">
+        <el-table-column label="明细 ID" width="130">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.id }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="关联分销订单 / 订单行" width="190">
+          <template #default="{ row }">
             <div class="id-stack tabular-nums">
-              <span>订单 {{ record.orderId }}</span>
-              <span class="secondary">订单行 {{ record.orderItemId }}</span>
+              <span>订单 {{ row.orderId }}</span>
+              <span class="secondary">订单行 {{ row.orderItemId }}</span>
             </div>
           </template>
-          <template v-else-if="column.key === 'commissionType'">
+        </el-table-column>
+        <el-table-column label="受益分销商 ID" width="140">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.beneficiaryDistributorId }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="分润类型 / 层级" width="160">
+          <template #default="{ row }">
             <div class="type-stack">
               <StatusBadge
-                :tone="TYPE_TONE[record.commissionType as CommissionType]"
-                :label="COMMISSION_TYPE_LABELS[record.commissionType as CommissionType] ?? record.commissionType"
+                :tone="TYPE_TONE[row.commissionType as CommissionType]"
+                :label="COMMISSION_TYPE_LABELS[row.commissionType as CommissionType] ?? row.commissionType"
               />
-              <span class="depth-text tabular-nums">第 {{ record.depthLevel }} 层</span>
+              <span class="depth-text tabular-nums">第 {{ row.depthLevel }} 层</span>
             </div>
           </template>
-          <template v-else-if="column.key === 'commissionableAmount'">
-            <MoneyText :cents="record.commissionableAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column label="分润基数" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.commissionableAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'rateBps'">
-            <PercentText :bps="record.rateBps" />
+        </el-table-column>
+        <el-table-column label="分润比例" width="110" align="right">
+          <template #default="{ row }">
+            <PercentText :bps="row.rateBps" />
           </template>
-          <template v-else-if="column.key === 'commissionAmount'">
-            <MoneyText :cents="record.commissionAmount" />
+        </el-table-column>
+        <el-table-column label="分润金额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.commissionAmount" />
           </template>
-          <template v-else-if="column.key === 'reversedAmount'">
-            <MoneyText :cents="record.reversedAmount" />
+        </el-table-column>
+        <el-table-column label="累计冲正金额" width="140" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.reversedAmount" />
           </template>
-          <template v-else-if="column.key === 'status'">
+        </el-table-column>
+        <el-table-column label="状态" width="130">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="STATUS_TONE[record.status as CommissionStatus]"
-              :label="COMMISSION_STATUS_LABELS[record.status as CommissionStatus] ?? record.status"
+              :tone="STATUS_TONE[row.status as CommissionStatus]"
+              :label="COMMISSION_STATUS_LABELS[row.status as CommissionStatus] ?? row.status"
             />
           </template>
-          <template v-else-if="column.key === 'settledAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.settledAt) }}</span>
+        </el-table-column>
+        <el-table-column label="结算完成时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.settledAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'reversedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.reversedAt) }}</span>
+        </el-table-column>
+        <el-table-column label="全额冲正时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.reversedAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column label="生成时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openDetail(record.id)">查看详情</a-button>
+        </el-table-column>
+        <el-table-column label="操作" width="100" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="openDetail(row.id)">查看详情</el-button>
           </template>
-          <template v-else>
-            <span class="tabular-nums">{{ record[column.dataIndex as keyof CommissionRecordView] }}</span>
-          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty :description="emptyText" />
         </template>
-        <template #emptyText>
-          <a-empty :description="emptyText" />
-        </template>
-      </a-table>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          layout="total, sizes, prev, pager, next"
+          :current-page="pagination.current"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="pagination.total"
+          @current-change="handleCurrentChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
     </div>
 
     <CommissionRecordDetailDrawer v-model:open="detailOpen" :record-id="detailRecordId" />
@@ -388,5 +423,11 @@ void fetchRecords()
 .depth-text {
   color: #86868b;
   font-size: 12px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

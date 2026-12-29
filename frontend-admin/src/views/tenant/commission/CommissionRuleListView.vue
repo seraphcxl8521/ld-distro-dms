@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import DangerConfirmModal, { type DangerSummaryItem } from '@/components/DangerConfirmModal.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -33,16 +33,6 @@ const STATUS_LABELS: Record<RuleStatus, string> = {
   INACTIVE: '停用',
 }
 
-const columns = [
-  { title: '规则名称', key: 'ruleName', dataIndex: 'ruleName' },
-  { title: '模式', key: 'strategyType', dataIndex: 'strategyType', width: 140 },
-  { title: '生效状态', key: 'status', dataIndex: 'status', width: 120 },
-  { title: '默认规则', key: 'isDefault', dataIndex: 'isDefault', width: 120 },
-  { title: '版本', key: 'version', dataIndex: 'version', width: 90 },
-  { title: '更新时间', key: 'updatedAt', dataIndex: 'updatedAt', width: 180 },
-  { title: '操作', key: 'actions', width: canWrite.value ? 300 : 120, fixed: 'right' as const },
-]
-
 const rules = ref<CommissionRuleView[]>([])
 const loading = ref(false)
 const query = reactive<{ status?: RuleStatus; pageNo: number; pageSize: number }>({
@@ -51,15 +41,6 @@ const query = reactive<{ status?: RuleStatus; pageNo: number; pageSize: number }
   pageSize: 20,
 })
 const total = ref(0)
-
-const pagination = computed(() => ({
-  current: query.pageNo,
-  pageSize: query.pageSize,
-  total: total.value,
-  showSizeChanger: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showTotal: (count: number) => `共 ${count} 条`,
-}))
 
 async function loadRules() {
   loading.value = true
@@ -72,15 +53,20 @@ async function loadRules() {
     rules.value = page.items
     total.value = page.total
   } catch (error) {
-    message.error(error instanceof Error ? error.message : '分润规则加载失败')
+    ElMessage.error(error instanceof Error ? error.message : '分润规则加载失败')
   } finally {
     loading.value = false
   }
 }
 
-function handleTableChange(pager: { current?: number; pageSize?: number }) {
-  query.pageNo = pager.current ?? 1
-  query.pageSize = pager.pageSize ?? query.pageSize
+function handleCurrentChange(page: number) {
+  query.pageNo = page
+  void loadRules()
+}
+
+function handleSizeChange(size: number) {
+  query.pageSize = size
+  query.pageNo = 1
   void loadRules()
 }
 
@@ -138,10 +124,10 @@ const dangerConfirmText = computed(() => (dangerAction.value === 'delete' ? '确
 async function handleActivate(rule: CommissionRuleView) {
   try {
     await activateCommissionRule(rule.id)
-    message.success('已启用规则')
+    ElMessage.success('已启用规则')
     await loadRules()
   } catch (error) {
-    message.error(error instanceof Error ? error.message : '启用规则失败')
+    ElMessage.error(error instanceof Error ? error.message : '启用规则失败')
   }
 }
 
@@ -165,18 +151,18 @@ async function handleDangerConfirm() {
   try {
     if (action === 'delete') {
       await deleteCommissionRule(rule.id)
-      message.success('已删除规则')
+      ElMessage.success('已删除规则')
       if (rules.value.length === 1 && query.pageNo > 1) {
         query.pageNo -= 1
       }
     } else {
       await deactivateCommissionRule(rule.id)
-      message.success('已停用规则')
+      ElMessage.success('已停用规则')
     }
     dangerOpen.value = false
     await loadRules()
   } catch (error) {
-    message.error(error instanceof Error ? error.message : '操作失败')
+    ElMessage.error(error instanceof Error ? error.message : '操作失败')
   } finally {
     dangerLoading.value = false
   }
@@ -191,94 +177,114 @@ onMounted(() => {
   <div class="commission-rule-list">
     <PageHeader title="分润规则" subtitle="管理多级比例、等级极差与混合分润规则，进入独立配置页维护覆盖与试算">
       <template #extra>
-        <a-button v-if="canWrite" type="primary" @click="goCreate">新建规则</a-button>
+        <el-button v-if="canWrite" type="primary" @click="goCreate">新建规则</el-button>
       </template>
     </PageHeader>
 
-    <a-card :bordered="false" class="rule-card">
+    <el-card :bordered="false" shadow="never" class="rule-card">
       <div class="filter-bar">
-        <a-select
-          v-model:value="query.status"
-          allow-clear
+        <el-select
+          v-model="query.status"
+          clearable
           placeholder="生效状态"
           style="width: 160px"
-          :options="[
-            { label: '生效', value: 'ACTIVE' },
-            { label: '停用', value: 'INACTIVE' },
-          ]"
           @change="handleStatusChange"
-        />
-        <a-button @click="handleSearch">查询</a-button>
+        >
+          <el-option label="生效" value="ACTIVE" />
+          <el-option label="停用" value="INACTIVE" />
+        </el-select>
+        <el-button @click="handleSearch">查询</el-button>
       </div>
 
-      <a-table
-        row-key="id"
-        :columns="columns"
-        :data-source="rules"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 1080 }"
-        @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'ruleName'">
-            <span class="rule-name">{{ record.ruleName }}</span>
+      <el-table v-loading="loading" :data="rules" row-key="id">
+        <el-table-column label="规则名称" min-width="180">
+          <template #default="{ row }">
+            <span class="rule-name">{{ row.ruleName }}</span>
           </template>
-          <template v-else-if="column.key === 'strategyType'">
-            {{ STRATEGY_LABELS[record.strategyType as CommissionStrategyType] ?? record.strategyType }}
+        </el-table-column>
+        <el-table-column label="模式" width="140">
+          <template #default="{ row }">
+            {{ STRATEGY_LABELS[row.strategyType as CommissionStrategyType] ?? row.strategyType }}
           </template>
-          <template v-else-if="column.key === 'status'">
+        </el-table-column>
+        <el-table-column label="生效状态" width="120">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="record.status === 'ACTIVE' ? 'success' : 'neutral'"
-              :label="STATUS_LABELS[record.status as RuleStatus] ?? record.status"
+              :tone="row.status === 'ACTIVE' ? 'success' : 'neutral'"
+              :label="STATUS_LABELS[row.status as RuleStatus] ?? row.status"
             />
           </template>
-          <template v-else-if="column.key === 'isDefault'">
-            <StatusBadge v-if="record.isDefault" tone="info" label="默认" />
+        </el-table-column>
+        <el-table-column label="默认规则" width="120">
+          <template #default="{ row }">
+            <StatusBadge v-if="row.isDefault" tone="info" label="默认" />
             <span v-else class="muted">-</span>
           </template>
-          <template v-else-if="column.key === 'updatedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+        </el-table-column>
+        <el-table-column label="版本" width="90">
+          <template #default="{ row }">{{ row.version }}</template>
+        </el-table-column>
+        <el-table-column label="更新时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'actions'">
-            <a-space :size="4">
-              <a-button type="link" size="small" @click="goEdit(record)">
+        </el-table-column>
+        <el-table-column label="操作" :width="canWrite ? 300 : 120" fixed="right">
+          <template #default="{ row }">
+            <div class="row-actions">
+              <el-button link type="primary" size="small" @click="goEdit(row)">
                 {{ canWrite ? '配置与试算' : '查看与试算' }}
-              </a-button>
+              </el-button>
               <template v-if="canWrite">
-                <a-button
-                  v-if="record.status === 'INACTIVE'"
-                  type="link"
+                <el-button
+                  v-if="row.status === 'INACTIVE'"
+                  link
+                  type="primary"
                   size="small"
-                  @click="handleActivate(record)"
+                  @click="handleActivate(row)"
                 >
                   启用
-                </a-button>
-                <a-button v-else type="link" size="small" danger @click="openDeactivate(record)">
+                </el-button>
+                <el-button v-else link type="danger" size="small" @click="openDeactivate(row)">
                   停用
-                </a-button>
-                <a-tooltip
-                  :title="record.status === 'ACTIVE' ? '生效中的规则不可删除，请先停用' : undefined"
+                </el-button>
+                <el-tooltip
+                  :content="row.status === 'ACTIVE' ? '生效中的规则不可删除，请先停用' : undefined"
+                  :disabled="row.status !== 'ACTIVE'"
                 >
-                  <a-button
-                    type="link"
-                    size="small"
-                    danger
-                    :disabled="record.status === 'ACTIVE'"
-                    @click="openDelete(record)"
-                  >
-                    删除
-                  </a-button>
-                </a-tooltip>
+                  <span>
+                    <el-button
+                      link
+                      type="danger"
+                      size="small"
+                      :disabled="row.status === 'ACTIVE'"
+                      @click="openDelete(row)"
+                    >
+                      删除
+                    </el-button>
+                  </span>
+                </el-tooltip>
               </template>
-            </a-space>
+            </div>
           </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="暂无分润规则" />
         </template>
-        <template #emptyText>
-          <a-empty description="暂无分润规则" />
-        </template>
-      </a-table>
-    </a-card>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          layout="total, sizes, prev, pager, next"
+          :current-page="query.pageNo"
+          :page-size="query.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="total"
+          @current-change="handleCurrentChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
+    </el-card>
 
     <DangerConfirmModal
       v-model:open="dangerOpen"
@@ -313,5 +319,17 @@ onMounted(() => {
 
 .muted {
   color: #86868b;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>
