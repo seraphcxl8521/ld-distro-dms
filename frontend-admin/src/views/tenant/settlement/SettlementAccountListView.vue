@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import PageHeader from '@/components/PageHeader.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -68,7 +68,7 @@ function buildQuery(): SettlementAccountListQuery {
 
 async function load() {
   if (filters.distributorId.trim() && buildQuery().distributorId === undefined) {
-    message.warning('分销商 ID 必须为整数')
+    ElMessage.warning('分销商 ID 必须为整数')
     return
   }
   loading.value = true
@@ -77,7 +77,7 @@ async function load() {
     rows.value = result.items ?? []
     total.value = result.total ?? 0
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '加载结算账户失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '加载结算账户失败')
   } finally {
     loading.value = false
   }
@@ -183,30 +183,30 @@ async function handleDangerConfirm(payload: DangerConfirmPayload) {
   const target = dangerTarget.value
   if (!target) return
   if (dangerAction.value === 'clearance' && hasPendingWithdraw.value) {
-    message.error('账户存在在途提现金额，禁止人工核销')
+    ElMessage.error('账户存在在途提现金额，禁止人工核销')
     return
   }
   dangerLoading.value = true
   try {
     if (dangerAction.value === 'freeze') {
       await freezeSettlementAccount(target.distributorId, { reason: payload.reason })
-      message.success('账户已止付')
+      ElMessage.success('账户已止付')
     } else if (dangerAction.value === 'unfreeze') {
       await unfreezeSettlementAccount(target.distributorId, { reason: payload.reason })
-      message.success('已解除账户止付')
+      ElMessage.success('已解除账户止付')
     } else {
       const result = await manualClearanceSettlementAccount(target.distributorId, { reason: payload.reason })
       if (result.clearedFrozenAmount === 0 && result.clearedWithdrawableAmount === 0 && result.clearedArrearsAmount === 0) {
-        message.info('账户三桶余额均为 0，无需核销')
+        ElMessage.info('账户三桶余额均为 0，无需核销')
       } else {
-        message.success('人工核销已完成')
+        ElMessage.success('人工核销已完成')
       }
     }
     dangerOpen.value = false
     drawerRefreshKey.value += 1
     await load()
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '操作失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '操作失败')
   } finally {
     dangerLoading.value = false
   }
@@ -237,7 +237,7 @@ onMounted(() => {
   <div class="settlement-account-page">
     <PageHeader title="结算账户" subtitle="按分销商查看四桶余额，执行账户止付、解除止付与不可逆人工核销">
       <template #extra>
-        <a-button :loading="loading" @click="load">刷新</a-button>
+        <el-button :loading="loading" @click="load">刷新</el-button>
       </template>
     </PageHeader>
 
@@ -245,130 +245,131 @@ onMounted(() => {
       <div class="filter-fields">
         <div class="filter-item">
           <span class="filter-label">分销商 ID</span>
-          <a-input
-            v-model:value="filters.distributorId"
+          <el-input
+            v-model="filters.distributorId"
             class="filter-input tabular-nums"
-            allow-clear
+            clearable
             placeholder="精确匹配"
-            @press-enter="handleSearch"
+            @keyup.enter="handleSearch"
           />
         </div>
         <div class="filter-item">
           <span class="filter-label">账户状态</span>
-          <a-select
-            v-model:value="filters.status"
-            class="filter-select"
-            allow-clear
-            placeholder="全部状态"
-            :options="[
-              { label: '正常', value: 'NORMAL' },
-              { label: '已止付', value: 'FROZEN' },
-            ]"
-          />
+          <el-select v-model="filters.status" class="filter-select" clearable placeholder="全部状态">
+            <el-option label="正常" value="NORMAL" />
+            <el-option label="已止付" value="FROZEN" />
+          </el-select>
         </div>
         <div class="filter-item">
           <span class="filter-label">待抵扣欠款</span>
-          <a-select
-            v-model:value="filters.hasArrears"
-            class="filter-select"
-            allow-clear
-            placeholder="全部"
-            :options="[
-              { label: '存在欠款', value: true },
-              { label: '无欠款', value: false },
-            ]"
-          />
+          <el-select v-model="filters.hasArrears" class="filter-select" clearable placeholder="全部">
+            <el-option label="存在欠款" :value="true" />
+            <el-option label="无欠款" :value="false" />
+          </el-select>
         </div>
       </div>
       <div class="filter-actions">
-        <a-button type="primary" :loading="loading" @click="handleSearch">查询</a-button>
-        <a-button @click="handleReset">重置</a-button>
+        <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
     <div class="apple-card apple-table">
-      <a-table
+      <el-table
+        v-loading="loading"
         row-key="distributorId"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="{
-          current: pageNo,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (value: number) => `共 ${value} 条`,
-          onChange: handlePageChange,
-        }"
-        :scroll="{ x: 1320 }"
+        :data="rows"
+        :style="{ width: '100%' }"
       >
-        <template #emptyText>
-          <a-empty :description="searched && hasActiveFilter ? '当前筛选条件下无匹配记录' : '暂无数据'">
-            <a-button v-if="searched && hasActiveFilter" @click="handleReset">重置筛选</a-button>
-          </a-empty>
-        </template>
-
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'distributorId'">
-            <span class="tabular-nums">{{ record.distributorId }}</span>
+        <el-table-column label="分销商 ID" width="130">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.distributorId }}</span>
           </template>
-          <template v-else-if="column.key === 'accountId'">
-            <span class="tabular-nums">{{ record.accountId }}</span>
+        </el-table-column>
+        <el-table-column label="账户 ID" width="150">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.accountId }}</span>
           </template>
-          <template v-else-if="column.key === 'frozenAmount'">
-            <MoneyText :cents="record.frozenAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column label="冻结余额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.frozenAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'withdrawableAmount'">
-            <MoneyText :cents="record.withdrawableAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column label="可提现余额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.withdrawableAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'pendingWithdrawAmount'">
-            <MoneyText :cents="record.pendingWithdrawAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column label="提现中金额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.pendingWithdrawAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'arrearsAmount'">
+        </el-table-column>
+        <el-table-column label="待抵扣欠款" width="130" align="right">
+          <template #default="{ row }">
             <MoneyText
-              :cents="record.arrearsAmount"
+              :cents="row.arrearsAmount"
               :colorize="false"
-              :class="{ 'is-arrears': record.arrearsAmount > 0 }"
+              :class="{ 'is-arrears': row.arrearsAmount > 0 }"
             />
           </template>
-          <template v-else-if="column.key === 'status'">
+        </el-table-column>
+        <el-table-column label="账户状态" width="100">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="record.status === 'FROZEN' ? 'warning' : 'success'"
-              :label="record.status === 'FROZEN' ? '已止付' : '正常'"
+              :tone="row.status === 'FROZEN' ? 'warning' : 'success'"
+              :label="row.status === 'FROZEN' ? '已止付' : '正常'"
             />
           </template>
-          <template v-else-if="column.key === 'updatedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+        </el-table-column>
+        <el-table-column label="更新时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'actions'">
-            <a-space :size="4">
-              <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
+        </el-table-column>
+        <el-table-column label="操作" width="260" fixed="right">
+          <template #default="{ row }">
+            <el-space :size="4">
+              <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
               <template v-if="canApprove">
-                <a-button
-                  v-if="record.status === 'NORMAL'"
-                  type="link"
+                <el-button
+                  v-if="row.status === 'NORMAL'"
+                  link
+                  type="danger"
                   size="small"
-                  danger
-                  @click="openWrite('freeze', record)"
+                  @click="openWrite('freeze', row)"
                 >
                   账户止付
-                </a-button>
-                <a-button
-                  v-else
-                  type="link"
-                  size="small"
-                  @click="openWrite('unfreeze', record)"
-                >
+                </el-button>
+                <el-button v-else link type="primary" size="small" @click="openWrite('unfreeze', row)">
                   解除止付
-                </a-button>
-                <a-button type="link" size="small" danger @click="openWrite('clearance', record)">
+                </el-button>
+                <el-button link type="danger" size="small" @click="openWrite('clearance', row)">
                   人工核销
-                </a-button>
+                </el-button>
               </template>
-            </a-space>
+            </el-space>
           </template>
+        </el-table-column>
+
+        <template #empty>
+          <el-empty :description="searched && hasActiveFilter ? '当前筛选条件下无匹配记录' : '暂无数据'">
+            <el-button v-if="searched && hasActiveFilter" @click="handleReset">重置筛选</el-button>
+          </el-empty>
         </template>
-      </a-table>
+      </el-table>
+
+      <div class="pagination-bar">
+        <el-pagination
+          v-model:current-page="pageNo"
+          v-model:page-size="pageSize"
+          :total="total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next"
+          @change="handlePageChange"
+        />
+      </div>
     </div>
 
     <SettlementAccountDetailDrawer
@@ -446,5 +447,11 @@ onMounted(() => {
 .is-arrears {
   color: var(--apple-error);
   font-weight: 600;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
 }
 </style>
