@@ -103,6 +103,7 @@ make demo-up
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
 - **部署、备份与可靠性基线**：[docs/RELIABILITY.md](docs/RELIABILITY.md)
 - **质量基线与实测验证记录**：[docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)
+- **执行计划与独立验收归档**：[docs/exec-plans/completed/](docs/exec-plans/completed/)（含 Issue #11 `frontend-admin` 实现、首轮验收、缺陷修复与二次复测计划及子任务 Spec）
 
 ## 许可证
 

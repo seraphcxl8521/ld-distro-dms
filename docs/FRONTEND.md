@@ -1,7 +1,7 @@
 # Frontend
 
 > 职责：记录前端技术选型、目录边界、实现约定和验证方式。
-> 当前状态：已完成双端骨架初始化及前端设计对齐（2026-12-28）；按两阶段推进——先完整交付并验收 `frontend-admin`，再实施 `frontend-mobile`。PC 端组件库采用 `Ant Design Vue 4`（已与 `004` ADR 同步），视觉规范见 [DESIGN.md](DESIGN.md)。
+> 当前状态：`frontend-admin` 已完成 Issue #11 全部页面后端对接，并通过独立集成验收与二次复测（Passing，2026-12-29）；`frontend-mobile` 按后续阶段实施。PC 端组件库采用 `Ant Design Vue 4`（已与 `004` ADR 同步），视觉规范见 [DESIGN.md](DESIGN.md)。
 
 ## 技术栈与终端划分
 
@@ -17,11 +17,11 @@
 - 两套前端工程独立构建与发布，避免 PC 后台与移动端/小程序打包耦合。
 - `frontend-admin/src/` 模块划分：
   - `api/`：按通道与业务域封装 HTTP 客户端、类型定义与导出下载器（`/api/platform/v1/**`、`/api/tenant/v1/**`）。
-  - `components/`：跨页面复用业务与安全组件（`DocumentFilterBar`、`ExportCsvButton`、`MoneyText`、`PercentText`、`PiiPlaintextButton`、`DangerConfirmModal`、`PageHeader` 等）。
+  - `components/`：跨页面复用业务与安全组件（`DocumentFilterBar`、`ExportCsvButton`、`MoneyText`、`PercentText`、`PiiPlaintextButton`、`DangerConfirmModal`、`PageHeader` 等）。`DocumentFilterBar` 在任一筛选字段变化时通过 `draft-change` 实时向外抛出当前草稿查询（不触发列表刷新）；`ExportCsvButton` 读取该实时草稿构造导出参数（无需先点查询），导出前预检时间非空与 ≤ 93 天，命中 `422/42219` 弹窗引导缩小范围，命中 `429/42900` 按 `Retry-After` 进入按钮倒计时禁用。
   - `layouts/`：Apple 风格浅色侧边栏 + 毛玻璃顶栏后台外壳。
   - `router/`：双通道独立路由树（`/platform/*`、`/tenant/*`）与认证/RBAC 守卫。
   - `stores/`：独立会话存储（`platformAuth`、`tenantAuth`）与 UI 状态（`app`）。
-  - `utils/`：纯函数工具（分/元金额换算、万分比换算、ISO 时间范围与 93 天校验、CSV Blob 下载与 `Retry-After` 解析、RBAC 权限判定）。
+  - `utils/`：纯函数工具（`format.ts` 分/元金额与万分比换算、`time.ts` ISO 时间范围与 93 天校验、`json.ts` 雪花 ID 保精度解析、`permission.ts` 权限判定、`rolePermission.ts` 权限分组与跨组勾选、`distributorTrail.ts` 分销商详情面包屑栈、`documentExport.ts` 筛选草稿与导出请求准备、`download.ts` 导出错误/文件名/`Retry-After` 解析与 Blob 下载副作用；CSV 请求由 `api/http.ts` 的 `exportCsvBlob` 发起）。
   - `views/`：按 `auth/`、`platform/`、`tenant/`、`error/` 分域组织页面与抽屉组件。
 - `frontend-mobile/src/` 模块划分：
   - `api/`：对接 `/api/distributor/v1/**`，浏览器专属下载逻辑严格使用 `#ifdef H5` 条件编译，保证 `build:mp-weixin` 零报错。
@@ -54,7 +54,7 @@
 
 ## 构建与测试
 
-- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
+- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，当前 9 个测试文件 55 项，含 `rolePermission`/`distributorTrail`/`documentExport` 3 个纯函数单测文件共 16 项）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
 - `frontend-mobile`：`pnpm install`、`pnpm type-check`、`pnpm build:h5`、`pnpm build:mp-weixin`。
 - 统一入口：根目录 `make verify-frontend` 依次执行两端检查、单测与构建；交付验收另须结合真实后端执行浏览器核心链路联调验证。
 

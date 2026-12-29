@@ -6,6 +6,11 @@
 
 | ID | 区域 | 问题与证据 | 影响 | 状态 | 下一步 / 关联计划 |
 | --- | --- | --- | --- | --- | --- |
+| TD-002 | `frontend-admin` 静态资源 | 二次独立集成复测观察 O1：`/favicon.ico` 返回 404（`frontend-admin/index.html` 未配 favicon），浏览器 console 产生 1 条 404 | 仅控制台噪声，不影响功能与验收 | Open | 补充 favicon 或显式声明忽略；见 [二次复测计划](completed/2026-12-29-frontend-admin-retest-acceptance.md) R1.2/R1.3 |
+| TD-003 | `frontend-admin` 导出按钮 | 二次复测观察 O2：导出成功后按钮不主动预置 10 秒冷却，需后端 `429` 后才进入倒计时 | 连续导出会多一次 `429` 往返；符合当前 Spec 预期 | Accepted | 若频繁触发限流再在成功响应预置冷却；见 [二次复测计划](completed/2026-12-29-frontend-admin-retest-acceptance.md) R2.1 |
+| TD-004 | `frontend-admin` 外部渠道页 | 二次复测观察 O3：外部渠道页无只读详情抽屉，只读查看以列表与编辑抽屉验证 | 只读账号无法单独打开无编辑权限的详情视图 | Accepted | 若只读账号需要完整渠道详情再补只读抽屉；见 [二次复测计划](completed/2026-12-29-frontend-admin-retest-acceptance.md) R1.4 |
+| TD-005 | `frontend-admin` 运营账号 | 二次复测观察 O4：`mobileMasked` 为空时前端不渲染明文按钮；接口 `/users/{id}/mobile` 已由 L2 修复为 HTTP 422/code `42200` | 无手机号账号在 UI 上无显式提示，仅能以接口层验证 | Accepted | 如需显式提示可为空脱敏值展示禁用态/说明；见 [二次复测计划](completed/2026-12-29-frontend-admin-retest-acceptance.md) R1.4 |
+| TD-006 | `db/demo/demo_seed.sql` | 二次复测观察 O5：演示种子分销商子树仅 1 层（4001→4002），2–3 层下钻以路由注入受控响应验证 | 演示数据无法直接覆盖多层下钻场景 | Accepted | 需要真实多层下钻验收时扩充种子层级；见 [二次复测计划](completed/2026-12-29-frontend-admin-retest-acceptance.md) R1.3 |
 | TD-001 | `dms-distributor` / Outbox | `OutboxEventPublisher` 全仓库尚无 Spring Bean 持久化实现，`DistributorAuthService` / `TenantDistributorService` 通过 `ObjectProvider<OutboxEventPublisher>.getIfAvailable()` 可选注入，缺失时静默跳过 `DistributorActivated` 事件发布，`cmn_outbox_event` 运行期不会写入 | `DistributorActivated` 事件在运行期丢失，下游模块收不到分销商激活事件；后续订单/结算依赖该事件时会出现数据缺失 | Resolved | 2026-12-28 已修复：`MyBatisOutboxEventPublisher` 实现于 `dms-app`（`dms-app/src/main/java/com/ld/dms/app/infrastructure/outbox/`），由 `MyBatisOutboxEventPublisherTest` 4/4 覆盖单测，并经 `OrderMysqlRedisIntegrationTest` 5/5 在真实 MySQL 验证 `cmn_outbox_event` 持久化写入（`DistributionOrderCreated`/`DistributionOrderSettled`）；见 [2026-12-28-dms-order-implementation.md](completed/2026-12-28-dms-order-implementation.md) |
 
 ## 记录格式
