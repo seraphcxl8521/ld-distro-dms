@@ -3,7 +3,7 @@
 - **状态**：Active（计划已确认并落盘，暂未启动执行）
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#15 feat(ops): 落地单机运维与发布基线（192.168.0.200:10020 + frp）、修复 favicon 404 与全仓文档一致性](https://github.com/seraphcxl8521/ld-distro-dms/issues/15)
-- **关联 Draft PR**：创建后回填
+- **关联 Draft PR**：[#16 feat(ops): 落地单机运维与发布基线、修复 favicon 404 与全仓文档一致性 (#15)](https://github.com/seraphcxl8521/ld-distro-dms/pull/16)
 - **主工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline`
 - **主分支**：`feat/ops-baseline-and-cleanup`（基于 `main` `58395cd`）
 - **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/`
