@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { message } from 'ant-design-vue'
-import type { TableColumnsType, TablePaginationConfig } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PiiPlaintextButton from '@/components/PiiPlaintextButton.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -112,7 +111,7 @@ async function loadDistributors() {
     rows.value = page.items
     pagination.total = page.total
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '加载分销商列表失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '加载分销商列表失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -143,9 +142,14 @@ function handleReset() {
   void loadDistributors()
 }
 
-function handleTableChange(page: TablePaginationConfig) {
-  pagination.pageNo = page.current ?? 1
-  pagination.pageSize = page.pageSize ?? 20
+function handlePageChange(page: number) {
+  pagination.pageNo = page
+  void loadDistributors()
+}
+
+function handlePageSizeChange(pageSize: number) {
+  pagination.pageSize = pageSize
+  pagination.pageNo = 1
   void loadDistributors()
 }
 
@@ -172,93 +176,13 @@ function handleCreated() {
   void loadDistributors()
 }
 
+function statusMeta(status: DistributorStatus) {
+  return DISTRIBUTOR_STATUS_META[status]
+}
+
 function revealMobile(row: DistributorSummaryView): Promise<string> {
   return revealDistributorPlainMobile(row.id).then((result) => result.mobile)
 }
-
-const columns = computed<TableColumnsType<DistributorSummaryView>>(() => [
-  {
-    title: '分销商编号',
-    dataIndex: 'distributorNo',
-    key: 'distributorNo',
-    width: 150,
-    customRender: ({ text }) => h('span', { class: 'tabular-nums' }, String(text)),
-  },
-  {
-    title: '手机号',
-    dataIndex: 'mobileMasked',
-    key: 'mobileMasked',
-    width: 190,
-  },
-  {
-    title: '昵称',
-    dataIndex: 'nickname',
-    key: 'nickname',
-    width: 120,
-    customRender: ({ text }) => (text ? String(text) : '-'),
-  },
-  {
-    title: '邀请码',
-    dataIndex: 'inviteCode',
-    key: 'inviteCode',
-    width: 120,
-    customRender: ({ text }) => h('span', { class: 'tabular-nums' }, String(text)),
-  },
-  {
-    title: '分销商等级',
-    dataIndex: 'tierId',
-    key: 'tierId',
-    width: 130,
-    customRender: ({ record }) => {
-      const name = record.tierId !== null ? tierNameById.value.get(record.tierId) : undefined
-      return name ? `${name}（Lv.${record.tierLevel}）` : `Lv.${record.tierLevel}`
-    },
-  },
-  {
-    title: '上级分销商 ID',
-    dataIndex: 'parentId',
-    key: 'parentId',
-    width: 120,
-    customRender: ({ text }) => h('span', { class: 'tabular-nums' }, Number(text) === 0 ? '根节点' : String(text)),
-  },
-  {
-    title: '层级深度',
-    dataIndex: 'depth',
-    key: 'depth',
-    width: 100,
-    customRender: ({ text }) => h('span', { class: 'tabular-nums' }, String(text)),
-  },
-  {
-    title: '直推有效数',
-    dataIndex: 'directActiveCount',
-    key: 'directActiveCount',
-    width: 110,
-    customRender: ({ text }) => h('span', { class: 'tabular-nums' }, String(text)),
-  },
-  {
-    title: '状态',
-    dataIndex: 'status',
-    key: 'status',
-    width: 100,
-    customRender: ({ record }) => {
-      const meta = DISTRIBUTOR_STATUS_META[record.status]
-      return h(StatusBadge, { tone: meta.tone, label: meta.label })
-    },
-  },
-  {
-    title: '创建时间',
-    dataIndex: 'createdAt',
-    key: 'createdAt',
-    width: 170,
-    customRender: ({ text }) => h('span', { class: 'tabular-nums' }, String(text ?? '').replace('T', ' ')),
-  },
-  {
-    title: '操作',
-    key: 'actions',
-    fixed: 'right',
-    width: 420,
-  },
-])
 
 const approvingId = ref<EntityId | null>(null)
 
@@ -267,10 +191,10 @@ async function handleApprove(record: DistributorSummaryView) {
   approvingId.value = record.id
   try {
     await approveDistributor(record.id)
-    message.success('审核通过')
+    ElMessage.success('审核通过')
     handleActionSuccess('approve')
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '审核通过失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '审核通过失败，请稍后重试')
   } finally {
     approvingId.value = null
   }
@@ -295,14 +219,14 @@ onMounted(() => {
   <div class="distributor-list-page">
     <PageHeader title="分销商列表" subtitle="管理分销商建档、审核、状态治理、调级与移线清退">
       <template #extra>
-        <a-button :loading="loading" @click="loadDistributors">
-          <template #icon><ReloadOutlined /></template>
+        <el-button :loading="loading" @click="loadDistributors">
+          <el-icon><Refresh /></el-icon>
           刷新
-        </a-button>
-        <a-button v-if="canCreate" type="primary" @click="createOpen = true">
-          <template #icon><PlusOutlined /></template>
+        </el-button>
+        <el-button v-if="canCreate" type="primary" @click="createOpen = true">
+          <el-icon><Plus /></el-icon>
           新建分销商
-        </a-button>
+        </el-button>
       </template>
     </PageHeader>
 
@@ -310,116 +234,183 @@ onMounted(() => {
       <div class="filter-fields">
         <div class="filter-item">
           <span class="filter-label">状态</span>
-          <a-select
-            v-model:value="filters.status"
-            allow-clear
+          <el-select
+            v-model="filters.status"
+            clearable
             placeholder="全部状态"
-            :options="statusOptions"
             class="filter-select"
-          />
+          >
+            <el-option
+              v-for="item in statusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
         </div>
         <div class="filter-item">
           <span class="filter-label">分销商等级</span>
-          <a-select
-            v-model:value="filters.tierId"
-            allow-clear
+          <el-select
+            v-model="filters.tierId"
+            clearable
             placeholder="全部等级"
-            :options="tierOptions"
             class="filter-select"
-          />
+          >
+            <el-option
+              v-for="item in tierOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
         </div>
         <div class="filter-item">
           <span class="filter-label">昵称关键词</span>
-          <a-input v-model:value="filters.keyword" allow-clear placeholder="模糊匹配昵称" class="filter-input" />
+          <el-input v-model="filters.keyword" clearable placeholder="模糊匹配昵称" class="filter-input" />
         </div>
         <div class="filter-item">
           <span class="filter-label">分销商编号</span>
-          <a-input v-model:value="filters.distributorNo" allow-clear placeholder="精确匹配" class="filter-input" />
+          <el-input v-model="filters.distributorNo" clearable placeholder="精确匹配" class="filter-input" />
         </div>
         <div class="filter-item">
           <span class="filter-label">邀请码</span>
-          <a-input v-model:value="filters.inviteCode" allow-clear placeholder="精确匹配" class="filter-input" />
+          <el-input v-model="filters.inviteCode" clearable placeholder="精确匹配" class="filter-input" />
         </div>
         <div class="filter-item">
           <span class="filter-label">手机号</span>
-          <a-input v-model:value="filters.mobile" allow-clear placeholder="完整 11 位手机号" class="filter-input" />
+          <el-input v-model="filters.mobile" clearable placeholder="完整 11 位手机号" class="filter-input" />
         </div>
       </div>
       <div class="filter-actions">
-        <a-button type="primary" :loading="loading" @click="handleSearch">查询</a-button>
-        <a-button @click="handleReset">重置</a-button>
+        <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
     <div class="apple-card table-card">
-      <a-table
+      <el-table
+        v-loading="loading"
         class="apple-table"
         row-key="id"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :scroll="{ x: 1580 }"
-        :pagination="{
-          current: pagination.pageNo,
-          pageSize: pagination.pageSize,
-          total: pagination.total,
-          showSizeChanger: true,
-          showTotal: (total: number) => `共 ${total} 条`,
-        }"
-        :locale="{ emptyText: hasActiveFilters() ? '当前筛选条件下无匹配记录' : '暂无数据' }"
-        @change="handleTableChange"
+        :data="rows"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'mobileMasked'">
-            <PiiPlaintextButton :masked-value="record.mobileMasked" :fetcher="() => revealMobile(record)" />
+        <el-table-column prop="distributorNo" label="分销商编号" width="150">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.distributorNo }}</span>
           </template>
-
-          <template v-else-if="column.key === 'actions'">
+        </el-table-column>
+        <el-table-column label="手机号" width="190">
+          <template #default="{ row }">
+            <PiiPlaintextButton :masked-value="row.mobileMasked" :fetcher="() => revealMobile(row)" />
+          </template>
+        </el-table-column>
+        <el-table-column prop="nickname" label="昵称" width="120">
+          <template #default="{ row }">{{ row.nickname || '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="inviteCode" label="邀请码" width="120">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.inviteCode }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="分销商等级" width="130">
+          <template #default="{ row }">
+            {{
+              tierNameById.get(row.tierId)
+                ? `${tierNameById.get(row.tierId)}（Lv.${row.tierLevel}）`
+                : `Lv.${row.tierLevel}`
+            }}
+          </template>
+        </el-table-column>
+        <el-table-column label="上级分销商 ID" width="120">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ Number(row.parentId) === 0 ? '根节点' : row.parentId }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="depth" label="层级深度" width="100">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.depth }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="directActiveCount" label="直推有效数" width="110">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.directActiveCount }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <StatusBadge :tone="statusMeta(row.status).tone" :label="statusMeta(row.status).label" />
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ String(row.createdAt ?? '').replace('T', ' ') }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" fixed="right" width="420">
+          <template #default="{ row }">
             <div class="row-actions">
-              <a-button type="link" size="small" @click="handleViewDetail(record)">
+              <el-button link type="primary" size="small" @click="handleViewDetail(row)">
                 查看详情
-              </a-button>
+              </el-button>
 
-              <template v-if="canAudit && record.status === 'PENDING'">
-                <a-popconfirm
+              <template v-if="canAudit && row.status === 'PENDING'">
+                <el-popconfirm
                   title="确认审核通过该分销商？"
-                  ok-text="审核通过"
-                  cancel-text="取消"
-                  @confirm="handleApprove(record)"
+                  confirm-button-text="审核通过"
+                  cancel-button-text="取消"
+                  @confirm="handleApprove(row)"
                 >
-                  <a-button type="link" size="small" :loading="approvingId === record.id">审核通过</a-button>
-                </a-popconfirm>
-                <a-button type="link" size="small" danger @click="handleRowAction('reject', record)">驳回</a-button>
+                  <template #reference>
+                    <el-button link type="primary" size="small" :loading="approvingId === row.id">审核通过</el-button>
+                  </template>
+                </el-popconfirm>
+                <el-button link type="danger" size="small" @click="handleRowAction('reject', row)">驳回</el-button>
               </template>
 
-              <template v-if="canFreeze && record.status === 'ACTIVE'">
-                <a-button type="link" size="small" danger @click="handleRowAction('freeze', record)">冻结</a-button>
+              <template v-if="canFreeze && row.status === 'ACTIVE'">
+                <el-button link type="danger" size="small" @click="handleRowAction('freeze', row)">冻结</el-button>
               </template>
-              <template v-if="canFreeze && record.status === 'FROZEN'">
-                <a-button type="link" size="small" @click="handleRowAction('unfreeze', record)">解冻</a-button>
-              </template>
-
-              <template v-if="canAdjustTier && (record.status === 'ACTIVE' || record.status === 'FROZEN')">
-                <a-button type="link" size="small" @click="handleRowAction('adjustTier', record)">调级</a-button>
+              <template v-if="canFreeze && row.status === 'FROZEN'">
+                <el-button link type="primary" size="small" @click="handleRowAction('unfreeze', row)">解冻</el-button>
               </template>
 
-              <template v-if="canFreeze && record.status !== 'TERMINATED'">
-                <a-button type="link" size="small" @click="handleRowAction('resetPassword', record)">
+              <template v-if="canAdjustTier && (row.status === 'ACTIVE' || row.status === 'FROZEN')">
+                <el-button link type="primary" size="small" @click="handleRowAction('adjustTier', row)">调级</el-button>
+              </template>
+
+              <template v-if="canFreeze && row.status !== 'TERMINATED'">
+                <el-button link type="primary" size="small" @click="handleRowAction('resetPassword', row)">
                   重置密码
-                </a-button>
+                </el-button>
               </template>
 
-              <template v-if="canReparent && (record.status === 'ACTIVE' || record.status === 'FROZEN')">
-                <a-button type="link" size="small" @click="handleRowAction('reparent', record)">移线</a-button>
+              <template v-if="canReparent && (row.status === 'ACTIVE' || row.status === 'FROZEN')">
+                <el-button link type="primary" size="small" @click="handleRowAction('reparent', row)">移线</el-button>
               </template>
 
-              <template v-if="canTerminate && (record.status === 'ACTIVE' || record.status === 'FROZEN')">
-                <a-button type="link" size="small" danger @click="handleRowAction('terminate', record)">清退</a-button>
+              <template v-if="canTerminate && (row.status === 'ACTIVE' || row.status === 'FROZEN')">
+                <el-button link type="danger" size="small" @click="handleRowAction('terminate', row)">清退</el-button>
               </template>
             </div>
           </template>
+        </el-table-column>
+
+        <template #empty>
+          <span>{{ hasActiveFilters() ? '当前筛选条件下无匹配记录' : '暂无数据' }}</span>
         </template>
-      </a-table>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          v-model:current-page="pagination.pageNo"
+          v-model:page-size="pagination.pageSize"
+          :total="pagination.total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @current-change="handlePageChange"
+          @size-change="handlePageSizeChange"
+        />
+      </div>
     </div>
 
     <DistributorCreateDrawer v-model:open="createOpen" :tiers="tiers" @created="handleCreated" />
@@ -488,8 +479,14 @@ onMounted(() => {
   gap: 0;
 }
 
-.row-actions :deep(.ant-btn-link) {
+.row-actions :deep(.el-button.is-link) {
   padding: 0 4px;
   height: 24px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

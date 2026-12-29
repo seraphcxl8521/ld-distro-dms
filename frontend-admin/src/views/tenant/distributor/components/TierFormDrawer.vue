@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
-import type { FormInstance } from 'ant-design-vue'
+import type { FormInstance, FormRules } from 'element-plus'
 import type { TierSaveParams, TierView, UpgradeMatchMode } from '@/api/tier'
 import { formatCentsToYuan, parseYuanToCents } from '@/utils/format'
 
@@ -43,7 +43,7 @@ const form = reactive<FormState>({
   minDirectActiveCount: null,
 })
 
-const rules = {
+const rules: FormRules = {
   tierCode: [{ required: true, message: '请输入等级编码', trigger: 'blur' }],
   tierName: [{ required: true, message: '请输入等级名称', trigger: 'blur' }],
   tierLevel: [{ required: true, message: '请输入等级数值', trigger: 'change' }],
@@ -98,7 +98,11 @@ function serializeRule(): string {
 async function handleSubmit() {
   const instance = formRef.value
   if (instance) {
-    await instance.validate()
+    try {
+      await instance.validate()
+    } catch {
+      return
+    }
   }
   emit('submit', {
     tierCode: form.tierCode.trim(),
@@ -110,57 +114,68 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <a-drawer
-    v-model:open="open"
+  <el-drawer
+    v-model="open"
     :title="isEdit() ? '编辑分销商等级' : '新建分销商等级'"
-    :width="520"
-    :mask-closable="false"
+    size="520px"
+    :close-on-click-modal="false"
     destroy-on-close
   >
-    <a-form ref="formRef" :model="form" :rules="rules" layout="vertical" @finish="handleSubmit">
-      <a-form-item label="等级编码" name="tierCode">
-        <a-input v-model:value="form.tierCode" placeholder="如 T1，租户内唯一" :maxlength="32" />
-      </a-form-item>
-      <a-form-item label="等级名称" name="tierName">
-        <a-input v-model:value="form.tierName" placeholder="请输入等级名称" :maxlength="64" />
-      </a-form-item>
-      <a-form-item label="等级数值" name="tierLevel" extra="等级数值须大于等于 1 且在租户内唯一">
-        <a-input-number v-model:value="form.tierLevel" :min="1" :precision="0" style="width: 100%" />
-      </a-form-item>
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+      @submit.prevent="handleSubmit"
+    >
+      <el-form-item label="等级编码" prop="tierCode">
+        <el-input v-model="form.tierCode" placeholder="如 T1，租户内唯一" :maxlength="32" />
+      </el-form-item>
+      <el-form-item label="等级名称" prop="tierName">
+        <el-input v-model="form.tierName" placeholder="请输入等级名称" :maxlength="64" />
+      </el-form-item>
+      <el-form-item label="等级数值" prop="tierLevel">
+        <el-input-number v-model="form.tierLevel" :min="1" :precision="0" style="width: 100%" />
+        <div class="form-hint">等级数值须大于等于 1 且在租户内唯一</div>
+      </el-form-item>
 
-      <a-divider orientation="left">晋升条件</a-divider>
-      <a-form-item label="匹配模式">
-        <a-radio-group v-model:value="form.matchMode">
-          <a-radio-button value="ALL">全部条件满足</a-radio-button>
-          <a-radio-button value="ANY">任一条件满足</a-radio-button>
-        </a-radio-group>
-      </a-form-item>
-      <a-form-item label="最低已结算销售金额（元）" name="minSettledSalesAmount" extra="留空或填 0 表示不限制">
-        <a-input
-          v-model:value="form.minSettledSalesAmount"
+      <el-divider content-position="left">晋升条件</el-divider>
+      <el-form-item label="匹配模式">
+        <el-radio-group v-model="form.matchMode">
+          <el-radio-button value="ALL">全部条件满足</el-radio-button>
+          <el-radio-button value="ANY">任一条件满足</el-radio-button>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item label="最低已结算销售金额（元）" prop="minSettledSalesAmount">
+        <el-input
+          v-model="form.minSettledSalesAmount"
           placeholder="如 10000.00"
           :maxlength="20"
-          addon-before="¥"
-        />
-      </a-form-item>
-      <a-form-item label="最低已结算订单数" name="minSettledOrderCount" extra="留空或填 0 表示不限制">
-        <a-input-number v-model:value="form.minSettledOrderCount" :min="0" :precision="0" style="width: 100%" />
-      </a-form-item>
-      <a-form-item label="最低直推有效分销商数" name="minDirectActiveCount" extra="留空或填 0 表示不限制">
-        <a-input-number v-model:value="form.minDirectActiveCount" :min="0" :precision="0" style="width: 100%" />
-      </a-form-item>
-      <a-alert type="info" show-icon message="全部条件均未配置时不会触发自动晋升。" />
-    </a-form>
+        >
+          <template #prepend>¥</template>
+        </el-input>
+        <div class="form-hint">留空或填 0 表示不限制</div>
+      </el-form-item>
+      <el-form-item label="最低已结算订单数" prop="minSettledOrderCount">
+        <el-input-number v-model="form.minSettledOrderCount" :min="0" :precision="0" style="width: 100%" />
+        <div class="form-hint">留空或填 0 表示不限制</div>
+      </el-form-item>
+      <el-form-item label="最低直推有效分销商数" prop="minDirectActiveCount">
+        <el-input-number v-model="form.minDirectActiveCount" :min="0" :precision="0" style="width: 100%" />
+        <div class="form-hint">留空或填 0 表示不限制</div>
+      </el-form-item>
+      <el-alert type="info" :closable="false" show-icon title="全部条件均未配置时不会触发自动晋升。" />
+    </el-form>
 
     <template #footer>
       <div class="drawer-footer">
-        <a-button @click="open = false">取消</a-button>
-        <a-button type="primary" :loading="props.submitting" @click="handleSubmit">
+        <el-button @click="open = false">取消</el-button>
+        <el-button type="primary" :loading="props.submitting" @click="handleSubmit">
           {{ isEdit() ? '保存' : '新建' }}
-        </a-button>
+        </el-button>
       </div>
     </template>
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped>
@@ -168,5 +183,11 @@ async function handleSubmit() {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.form-hint {
+  color: #6e6e73;
+  font-size: 12px;
+  line-height: 18px;
 }
 </style>
