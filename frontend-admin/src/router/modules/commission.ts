@@ -5,7 +5,7 @@ export const commissionRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/commission/rules',
     name: 'tenant-commission-rules',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/commission/CommissionRuleListView.vue'),
     meta: {
       channel: 'tenant',
       title: '分润规则',
