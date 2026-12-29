@@ -5,7 +5,7 @@ export const distributorRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/distributors',
     name: 'tenant-distributors',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/distributor/DistributorListView.vue'),
     meta: {
       channel: 'tenant',
       title: '分销商列表',
