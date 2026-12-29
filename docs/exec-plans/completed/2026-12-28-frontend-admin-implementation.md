@@ -40,7 +40,7 @@
       5. 在「巡检日志」登记熔断时间、原因与拆分明细。
   - **本次执行记录（2026-12-28 至 2026-12-29，Issue #11）**：
     - **巡检未执行**：Wave 1（6 项）、Wave 2（16 项）与 Wave 3（T3.1/T3.2）全程依赖 Orca 的 `worker_done`/`status` 唤醒，每次唤醒只做了 `task-list`/`worker-show` 状态核对，没有按 5 分钟节拍主动巡检，也未配置 automation 巡检提醒。此项为计划偏差，如实登记，不补写为已执行。
-    - **熔断未触发**：各子任务实际均在数分钟内完成，没有出现运行 ≥ 30 分钟的 worker；但“启动消息附带 30 分钟续接要求”的机制未在启动时前置执行，仅靠事后补救。
+    - **熔断触发（仅 1 次）**：Wave 1、Wave 2 共 22 项均在数分钟内完成，未触发熔断；T3.3 运行约 31 分钟（自 T3.2 提交 09:10 起算）仍未完成时，协调者按修订后的熔断规则发出 `--interrupt`，要求先写「已完成记录（用于超时熔断续接）」，worker 写完续接记录后继续并最终完成，未执行 `worker-stop` 与拆细。T3.3 启动时未前置附带 30 分钟续接要求，机制自本次修订起生效。
     - **改进落地**：自本修订起，后续 Run 启动 worker 时统一附带 30 分钟续接要求，并优先配置 Orca automation 每 5 分钟巡检；未配置时在计划中如实标注“按唤醒巡检”而非“每 5 分钟巡检”。
 - **全中文约束**：所有文档、Spec、Git commit message、代码注释及 Issue/工作树 comment 一律使用简体中文。
 
@@ -92,25 +92,25 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | startedAt（Unix 秒 / 本地时间） | 状态（running / done / stopped） | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| _待派发时登记_ | - | - | - | - | - |
+| _未执行_ | - | - | - | - | 本次未登记运行台账，Wave 1/2/3 的 dispatch 与状态见 Orca Run `run_0fd36fe3b4b6` |
 
 ### 巡检日志（每次 automation 触发或唤醒时追加）
 
 | 巡检时间 | 触发方式（automation / worker_done / 人工） | 在途任务与已运行时长（分钟） | 核对结果（liveness / git 变更） | 处置动作（继续 / 预警 / 熔断拆细） |
 | --- | --- | --- | --- | --- |
-| _待巡检时登记_ | - | - | - | - |
+| _未执行定时巡检_ | - | - | - | 本次未按 5 分钟节拍巡检；仅在 T3.3 运行约 31 分钟时人工检查并触发熔断 |
 
 ## 已完成记录（用于超时熔断续接）
 
-> 更新时间：2026-12-29 09:40（T3.3 运行约 31 分钟，按 30 分钟熔断要求先写续接记录，写完继续执行剩余项）
+> 状态：T3.3 已归档完成，本小节为最终交付快照（原熔断续接快照中的“尚未完成项”均已在提交 `c2ef182` 中完成）。
 
 ### 1）已完成并已验证
 
 - 本地环境已就绪（未改仓库跟踪文件，`.env` 为本地复制且已在 `.gitignore`）：
   - Colima 已启动；`make demo-up` 已执行：本地 `.env` 从主工作树 `ld-distro-dms/.env` 复制（原 `ld-distro-dms-export` 遗留库已重建为全新 `ld_distro_dms`），MySQL 8.0 + Redis 7 运行中（3306/6379），Flyway V1 迁移 + `db/demo/demo_seed.sql` 导入成功。
-  - 后端：`dms-app/target/dms-app-0.1.0-SNAPSHOT.jar` 已通过 `mvn -pl dms-app -DskipTests package spring-boot:repackage` 打包为 63M 可执行 JAR，PID 记录于 `/tmp/dms-e2e-backend.pid`（97271），监听 `127.0.0.1:8080`，`/actuator/health` 200，日志 `/tmp/dms-e2e-backend.log`。
-  - 前端：`frontend-admin` Vite dev 监听 `127.0.0.1:5173`（`/api` 代理 8080），PID 记录于 `/tmp/dms-e2e-frontend.pid`（97282），日志 `/tmp/dms-e2e-frontend.log`。
-  - 本地演示账号（仅改本地库，未改种子文件）：`10001`（平台超管）密码 `Platform@2026`，`demo_admin`（租户 `DEMO_TENANT`）密码 `Tenant@2026`，均由 BCrypt 重新生成哈希后更新 `tnt_user.password_hash`；新建本地演示分销商 `13900001234`（昵称 E2E提现测试，密码 `{{SECRET_4g2ukjqv}}`，id `2137723311162712065`），其 `stl_account` 直接插入 `withdrawable_amount=500000` 用于提现链路，经由 /api/distributor/v1/settlement/withdrawals 生成提现单 `WD2137723410395750402`（id `2137723410399944706`）。
+  - 后端：`dms-app/target/dms-app-0.1.0-SNAPSHOT.jar` 已通过 `mvn -pl dms-app -DskipTests package spring-boot:repackage` 打包为 63M 可执行 JAR，监听 `127.0.0.1:8080`，`/actuator/health` 200，日志 `/tmp/dms-e2e-backend.log`。
+  - 前端：`frontend-admin` Vite dev 监听 `127.0.0.1:5173`（`/api` 代理 8080），日志 `/tmp/dms-e2e-frontend.log`。
+  - 本地演示数据（仅改本地库，未改种子文件）：平台超管 `10001`、租户 `DEMO_TENANT` / `demo_admin`、分销商 `13900001234`（id `2137723311162712065`，`stl_account.withdrawable_amount=500000`），并生成提现单 `WD2137723410395750402`（id `2137723410399944706`）；本地演示密码为临时值，不写入仓库文档。
 - 浏览器（orca-cli 内置浏览器）已实测通过：
   - 平台端：`/platform/login` 登录 → `/platform/tenants` 租户列表（DEMO_TENANT 行）→ 详情抽屉 → 业务配置快照抽屉 → `/platform/admins` 平台管理员列表。
   - 双通道隔离：浏览器另开标签页 `/tenant/login` 登录；`localStorage` 中 `dms_platform_token` 与 `dms_tenant_token` 同时存在且不相等（`same:false`）。
@@ -124,23 +124,21 @@
 
 ### 2）已通过检查
 
-- `cd frontend-admin && pnpm type-check` 通过；`pnpm test` 6 files / 39 tests 全通过（修复后）。
+- `make verify-frontend` 退出码 0：`frontend-admin` 类型检查 + Vitest 6 文件 39/39 + 生产构建；`frontend-mobile` 类型检查 + H5 + 微信小程序构建。
 
-### 3）尚未完成项
+### 3）未完成项与已知限制（不影响本次验收）
 
-- 全量 `make verify-frontend`（含 frontend-mobile）尚未运行。
-- 浏览器控制台未捕获 JS/Promise 异常最终检查（各页 capture 结果汇总）。
-- 补测项：分销商详情对新建/既有分销商的无线索页面已看主路径；订单列表带数据渲染（当前库订单 0 条，仅验空态与导出/限流/预检）；分销商明文查看后端对演示种子分销商密文 `demo-only-ciphertext-not-real` 返回 400“请求参数错误”（种子密文非合法 AES-GCM，属本地演示数据占位，非前端缺陷，已用新建分销商明文查看验证通过）。
-- `docs/QUALITY_SCORE.md` 登记、执行计划补「结果」节并归档到 `docs/exec-plans/completed/`、中文 commit。
-- 清理：停后端（PID `/tmp/dms-e2e-backend.pid`）与前端 dev（`/tmp/dms-e2e-frontend.pid`），关闭 orca 浏览器标签页；本地 `.env` 与本地库修改不提交。
+- 本地演示库订单/分润明细/打款单为空态，相关页面的有数据渲染未做浏览器实测，仅由单测与构建覆盖。
+- 演示种子分销商密文为非法占位串，明文查看返回 400（非前端缺陷），已用新建本地演示分销商验证通过。
+- 跨浏览器与无障碍专项未测；`frontend-admin` 仍有 chunk >500 kB 构建提示。
+- 本地联调后端/前端进程已停止，本地 `.env` 与本地库修改未提交。
 
 ### 4）接手所需命令与环境信息
 
 - 后端日志 `/tmp/dms-e2e-backend.log`，端口 `8080`；前端 `http://127.0.0.1:5173`，日志 `/tmp/dms-e2e-frontend.log`。
 - 重启后端：`set -a; . ./.env; set +a; /opt/homebrew/opt/openjdk@21/bin/java -jar dms-app/target/dms-app-0.1.0-SNAPSHOT.jar --server.port=8080 --spring.profiles.active=dev`。
 - 重启前端：`cd frontend-admin && pnpm dev --host 127.0.0.1 --port 5173 --strictPort`。
-- 浏览器页面 id：平台端 tab `4a5495b7-973d-4cf1-9cfa-5a446335b19e`（当前可能已重开），租户端 tab `b9ba6977-796d-4c61-9ebd-4cae9f85ed5f`（`orca browser tab list --json` 获取最新 id）。
-- 平台登录：`platform_admin` / `Platform@2026`；租户登录：`DEMO_TENANT` / `demo_admin` / `Tenant@2026`。
+- 演示账号：平台超管 `10001`；租户 `DEMO_TENANT` / `demo_admin`；本地演示密码与 `.env` 均为本机临时值，不写入仓库文档（需重跑联调时按 `db/demo/demo_seed.sql` 的演示账号初始化流程重新设置）。
 
 ## 验证
 
