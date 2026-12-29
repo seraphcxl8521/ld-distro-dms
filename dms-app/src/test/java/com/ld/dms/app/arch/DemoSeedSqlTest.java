@@ -1,5 +1,9 @@
 package com.ld.dms.app.arch;
 
+import com.ld.dms.commission.domain.CalculationMode;
+import com.ld.dms.commission.domain.CommissionStrategyType;
+import com.ld.dms.commission.infrastructure.codec.RuleConfigCodec;
+import com.ld.dms.commission.infrastructure.codec.RuleConfigPayload;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +43,9 @@ class DemoSeedSqlTest {
             "int_callback_log");
     private static final List<String> SENSITIVE_PATTERNS = List.of(
             "sk-", "Bearer ", "BEGIN PRIVATE KEY", "jdbc:mysql://", "password=");
+    private static final Pattern RULE_2001_CONFIG = Pattern.compile(
+            "2001,\\s*1,\\s*'[^']*',\\s*1,\\s*'MULTI_LEVEL_RATE',\\s*'(\\{[^']*\\})'",
+            Pattern.DOTALL);
 
     private static String sql;
 
@@ -77,6 +84,19 @@ class DemoSeedSqlTest {
             assertThat(sql).as("演示种子不得包含敏感内容：%s", pattern)
                     .doesNotContain(pattern);
         }
+    }
+
+    @Test
+    void rule2001ConfigIsParsableByRuleConfigCodec() {
+        Matcher matcher = RULE_2001_CONFIG.matcher(sql);
+        assertThat(matcher.find()).as("演示种子必须包含规则 2001 的 JSON 配置").isTrue();
+        RuleConfigPayload payload = new RuleConfigCodec().parse(matcher.group(1));
+        assertThat(payload.strategyType()).isEqualTo(CommissionStrategyType.MULTI_LEVEL_RATE);
+        assertThat(payload.calculationMode()).isEqualTo(CalculationMode.RATE_BPS);
+        assertThat(payload.levelRates())
+                .as("演示规则 2001 必须解析出第 1/2 级万分比费率")
+                .containsEntry(1, 500)
+                .containsEntry(2, 200);
     }
 
     @Test

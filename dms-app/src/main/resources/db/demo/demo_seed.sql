@@ -30,7 +30,7 @@ INSERT IGNORE INTO cms_rule (
     is_default, status
 ) VALUES (
     2001, 1, '演示多级分润规则', 1, 'MULTI_LEVEL_RATE',
-    JSON_OBJECT('levels', JSON_ARRAY(JSON_OBJECT('depth', 1, 'rateBps', 500), JSON_OBJECT('depth', 2, 'rateBps', 200))),
+    '{"strategyType":"MULTI_LEVEL_RATE","calculationMode":"RATE_BPS","levelRates":{"1":500,"2":200}}',
     1, 'ACTIVE'
 );
 
