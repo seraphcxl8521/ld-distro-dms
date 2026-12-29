@@ -5,7 +5,7 @@ export const orderRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/orders',
     name: 'tenant-orders',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/order/OrderListView.vue'),
     meta: {
       channel: 'tenant',
       title: '分销订单',
