@@ -9,6 +9,7 @@ import { orderRoutes } from './modules/order'
 import { commissionRoutes } from './modules/commission'
 import { settlementRoutes } from './modules/settlement'
 import { systemRoutes } from './modules/system'
+import { workbenchRoutes } from './modules/workbench'
 
 /** 路由 meta 约定：channel 标识通道，tenant 端 permission 由全局守卫校验 */
 declare module 'vue-router' {
@@ -71,12 +72,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/layouts/AdminLayout.vue'),
     redirect: CHANNEL_HOME_PATH.tenant,
     children: [
-      {
-        path: 'workbench',
-        name: 'tenant-workbench',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { channel: 'tenant', title: '运营工作台' },
-      },
+      ...workbenchRoutes,
       ...distributorRoutes,
       ...orderRoutes,
       ...commissionRoutes,

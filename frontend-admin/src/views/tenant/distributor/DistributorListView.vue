@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import type { TableColumnsType, TablePaginationConfig } from 'ant-design-vue'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
@@ -10,12 +11,10 @@ import { ApiError } from '@/api/http'
 import {
   DISTRIBUTOR_STATUS_META,
   approveDistributor,
-  getDistributor,
   listDistributors,
   listDistributorTiers,
   revealDistributorPlainMobile,
   type DistributorActionType,
-  type DistributorDetailView,
   type DistributorPageQuery,
   type DistributorStatus,
   type DistributorSummaryView,
@@ -25,18 +24,9 @@ import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import DistributorActionModals from './components/DistributorActionModals.vue'
 import DistributorCreateDrawer from './components/DistributorCreateDrawer.vue'
+import DistributorDetailDrawer from './components/DistributorDetailDrawer.vue'
 
-/** 列表行「查看详情」事件载荷：供 T2.5 详情抽屉挂接 */
-export interface DistributorDetailEventPayload {
-  distributorId: number
-  row: DistributorSummaryView
-  detail: DistributorDetailView
-}
-
-const emit = defineEmits<{
-  viewDetail: [payload: DistributorDetailEventPayload]
-}>()
-
+const route = useRoute()
 const tenantAuth = useTenantAuthStore()
 
 const canCreate = computed(() => hasPermission(tenantAuth.permissions, 'distributor:status:write'))
@@ -71,7 +61,8 @@ const pagination = reactive({ pageNo: 1, pageSize: 20, total: 0 })
 const rows = ref<DistributorSummaryView[]>([])
 const tiers = ref<TierView[]>([])
 const loading = ref(false)
-const detailLoadingId = ref<number | null>(null)
+const detailOpen = ref(false)
+const detailId = ref<number | null>(null)
 
 const createOpen = ref(false)
 const activeAction = ref<DistributorActionType | null>(null)
@@ -162,18 +153,9 @@ function openAction(type: DistributorActionType, row: DistributorSummaryView) {
   activeAction.value = type
 }
 
-async function handleViewDetail(row: DistributorSummaryView) {
-  if (detailLoadingId.value !== null) return
-  detailLoadingId.value = row.id
-  try {
-    const detail = await getDistributor(row.id)
-    // 预留事件钩子：T2.5 详情抽屉通过 @view-detail 挂接，未挂接时给出基础提示
-    emit('viewDetail', { distributorId: row.id, row, detail })
-  } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '加载分销商详情失败，请稍后重试')
-  } finally {
-    detailLoadingId.value = null
-  }
+function handleViewDetail(row: DistributorSummaryView) {
+  detailId.value = row.id
+  detailOpen.value = true
 }
 
 function handleActionSuccess(action: DistributorActionType) {
@@ -298,6 +280,11 @@ function handleRowAction(type: DistributorActionType, record: DistributorSummary
 }
 
 onMounted(() => {
+  // 工作台卡片可携带 ?status=PENDING 直达待审核筛选态
+  const status = typeof route.query.status === 'string' ? route.query.status : ''
+  if (status && Object.prototype.hasOwnProperty.call(DISTRIBUTOR_STATUS_META, status)) {
+    filters.status = status as DistributorStatus
+  }
   void loadTiers()
   void loadDistributors()
 })
@@ -388,7 +375,7 @@ onMounted(() => {
 
           <template v-else-if="column.key === 'actions'">
             <div class="row-actions">
-              <a-button type="link" size="small" :loading="detailLoadingId === record.id" @click="handleViewDetail(record)">
+              <a-button type="link" size="small" @click="handleViewDetail(record)">
                 查看详情
               </a-button>
 
@@ -437,6 +424,8 @@ onMounted(() => {
     <DistributorCreateDrawer v-model:open="createOpen" :tiers="tiers" @created="handleCreated" />
 
     <DistributorActionModals v-model:action="activeAction" :distributor="activeRow" :tiers="tiers" @success="handleActionSuccess" />
+
+    <DistributorDetailDrawer :open="detailOpen" :distributor-id="detailId" @close="detailOpen = false" />
   </div>
 </template>
 

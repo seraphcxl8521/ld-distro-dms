@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message, type TableColumnsType, type TablePaginationConfig } from 'ant-design-vue'
 import DocumentFilterBar, {
   type DocumentFilterQuery,
@@ -79,13 +80,20 @@ const columns: TableColumnsType<WithdrawalSummaryView> = [
   { title: '操作', key: 'action', width: 90, fixed: 'right' },
 ]
 
+const route = useRoute()
 const tenantAuth = useTenantAuthStore()
 const canExport = computed(() => hasPermission(tenantAuth.permissions, ['settlement:read', 'export:execute']))
+
+// 工作台卡片可携带 ?status=PENDING_REVIEW 直达筛选态
+const initialStatus =
+  typeof route.query.status === 'string' && Object.prototype.hasOwnProperty.call(WITHDRAWAL_STATUS_META, route.query.status)
+    ? (route.query.status as WithdrawalStatus)
+    : undefined
 
 const draft = reactive<DraftFilters>({
   distributorId: '',
   withdrawNo: '',
-  status: undefined,
+  status: initialStatus,
   payoutChannel: undefined,
 })
 
@@ -95,6 +103,7 @@ const applied = ref<AppliedQuery>({
   to: undefined,
   sortBy: 'createdAt',
   sortDir: 'DESC',
+  status: initialStatus,
 })
 
 const pageNo = ref(1)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ApiError, type ExportQueryParams } from '@/api/http'
 import {
@@ -87,11 +88,19 @@ const appliedQuery = ref<PayoutListQuery>({
   sortDir: 'DESC',
 })
 
+const route = useRoute()
+
+// 工作台卡片可携带 ?status=PAY_FAILED 直达筛选态
+const initialStatus =
+  typeof route.query.status === 'string' && Object.prototype.hasOwnProperty.call(PAYOUT_STATUS_META, route.query.status)
+    ? (route.query.status as PayoutOrderStatus)
+    : undefined
+
 const filters = reactive<PayoutFilterState>({
   payoutNo: '',
   withdrawalId: '',
   payoutChannel: undefined,
-  status: undefined,
+  status: initialStatus,
   channelTradeNo: '',
 })
 

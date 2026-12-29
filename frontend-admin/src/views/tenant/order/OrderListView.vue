@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ApiError, type ExportQueryParams } from '@/api/http'
 import {
@@ -57,16 +58,24 @@ const SETTLEMENT_HOLD_OPTIONS = [
   { label: '正常', value: false },
 ]
 
+const route = useRoute()
+
+// 工作台卡片可携带 ?orderStatus=RECEIVED 直达筛选态
+const initialOrderStatus =
+  typeof route.query.orderStatus === 'string' && Object.prototype.hasOwnProperty.call(ORDER_STATUS_META, route.query.orderStatus)
+    ? (route.query.orderStatus as OrderStatus)
+    : undefined
+
 const businessFilters = reactive({
   orderNo: '',
   externalOrderNo: '',
   distributorId: undefined as number | undefined,
-  orderStatus: undefined as OrderStatus | undefined,
+  orderStatus: initialOrderStatus,
   settlementHold: undefined as boolean | undefined,
 })
 
 const filterResetKey = ref(0)
-const appliedQuery = ref<TenantOrderQuery>(createDefaultQuery())
+const appliedQuery = ref<TenantOrderQuery>({ ...createDefaultQuery(), orderStatus: initialOrderStatus })
 const loading = ref(false)
 const items = ref<OrderSummary[]>([])
 const total = ref(0)
