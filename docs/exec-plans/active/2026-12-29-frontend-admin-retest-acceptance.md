@@ -1,0 +1,101 @@
+# frontend-admin 二次独立集成复测验收计划（Issue #11 / PR #12）
+
+- 状态：Active（待启动执行）
+- 主协调者：主任务协调者（负责测试环境搭建维护、台账登记、主任务对话内 5 分钟巡检、25/30 分钟熔断与最终汇总清理）
+- 独立验收执行体：`codex` 智能体（只验不改代码，严禁碰测试环境）
+- 创建日期：2026-12-29
+- 关联 Issue：[seraphcxl8521/ld-distro-dms#11](https://github.com/seraphcxl8521/ld-distro-dms/issues/11)
+- 关联 Draft PR：[seraphcxl8521/ld-distro-dms#12](https://github.com/seraphcxl8521/ld-distro-dms/pull/12)
+- 主工作树：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-admin`（Orca identity：`wt2:local:caa79052-a502-4979-a0c1-ca9687b180b6`）
+- 验收分支：`feat/frontend-admin-integration`（基线提交 `2635b06`）
+- 子任务 Spec 目录：`docs/exec-plans/active/specs/issue-11-retest/`
+- 前序文档：[首轮验收报告](../completed/2026-12-29-frontend-admin-acceptance.md)、[缺陷修复计划](../completed/2026-12-29-frontend-admin-acceptance-bugfix.md)、[QUALITY_SCORE.md](../../QUALITY_SCORE.md)
+
+## 验收目标与大范围覆盖边界
+
+对首轮独立集成验收暴露的 **8 项已修复缺陷（B1、M2、M3、M1、M4、L1、L2、L3）** 进行完整闭环复测，并对平台端与租户端大范围核心链路做回归抽检（覆盖高风险大面，不穷举未改动边角），确认无新引入缺陷，支撑最终验收判定转 Passing。
+
+- **独立验收原则**：`codex` 验收子任务**只验不改代码**，只输出结构化断言与缺陷证据。
+
+## 测试环境管理与防冲突红线
+
+- **主任务独占环境管理**：由主任务在 Wave R0 统一拉起并健康检查一套隔离测试环境，Wave R3 彻底销毁，端口与宿主机默认端口错开：
+  - 隔离 MySQL：`127.0.0.1:18601`（独立临时容器，导入 Flyway V1 与修复后 `db/demo/demo_seed.sql`）
+  - 隔离 Redis：`127.0.0.1:18602`（独立临时容器）
+  - 隔离后端 `dms-app`：`http://127.0.0.1:18603`
+  - 隔离前端 `frontend-admin`：`http://127.0.0.1:18604`（代理指向 `:18603`）
+- **子智能体环境禁令（防冲突、防错杀组件）**：
+  1. 严禁执行 `docker`、`kill`/`pkill`、`make demo-up`、启停后端或前端进程；
+  2. 严禁清库、删表、修改核心演示账号密码或停用核心演示租户；
+  3. 浏览器验收使用独立无痕上下文，互不共享 `localStorage`；
+  4. 所有验收子任务均不开新工作树。
+- **并行与串行分层依据**：
+  - **Wave R1（4 项只读并行，3 并发滚动）**：静态门禁、`B1` 纯计算试算、`M3/L1/M4` 只读查询、`L2` 空手机号只读接口无写库与限流冲突；
+  - **Wave R2（2 项串行独占）**：`R2.1`（`M1` 受控导出与 10 秒 Redis 限流桶）与 `R2.2`（`M2` 跨权限组写操作与临时账号 RBAC 403）涉及共享限流桶与写库，必须串行防互相污染。
+
+## 验收子任务总表
+
+### Wave R0：隔离测试环境搭建与基线探针（主任务独占执行）
+
+- [x] **R0**：启动隔离 MySQL(`:18601`)、Redis(`:18602`)、后端 `dms-app`(`:18603`)、前端 `frontend-admin`(`:18604`)，导入 Flyway V1 与修复后 `demo_seed.sql`（核实规则 2001 为 `levelRates` 结构），确认探针与双端登录就绪。
+
+### Wave R1：只读与无副作用闭环复测（并行，3 并发滚动，不开新工作树）
+
+| 状态 | 编号 | 验收子任务名称 | 预估 | 难度 | 工作树 | 委派智能体 | Spec |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [ ] | R1.1 | L3 清理复核 + 静态合规与新增回归单测门禁 | 4m | 2 | 主工作树（只读） | `codex` | [R1.1](specs/issue-11-retest/R1.1-static-and-regression-tests.md) |
+| [ ] | R1.2 | B1（阻断）闭环复测 + 分润域核心回归 | 5m | 3 | 主工作树（只读） | `codex` | [R1.2](specs/issue-11-retest/R1.2-b1-commission-simulate.md) |
+| [ ] | R1.3 | M3 + L1 + M4 闭环复测 + 分销商/订单/双通道抽检 | 5m | 2 | 主工作树（只读） | `codex` | [R1.3](specs/issue-11-retest/R1.3-m3-l1-m4-distributor-order.md) |
+| [ ] | R1.4 | L2 闭环复测 + 结算/系统集成只读回归 | 4m | 2 | 主工作树（只读） | `codex` | [R1.4](specs/issue-11-retest/R1.4-l2-user-mobile-and-readonly.md) |
+
+### Wave R2：限流与写操作闭环复测（串行独占，不开新工作树）
+
+| 状态 | 编号 | 验收子任务名称 | 预估 | 难度 | 工作树 | 委派智能体 | Spec |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [ ] | R2.1 | M1（中危）闭环复测 + 受控 CSV 导出与 10 秒限流回归 | 5m | 3 | 主工作树（只读） | `codex` | [R2.1](specs/issue-11-retest/R2.1-m1-export-live-query.md) |
+| [ ] | R2.2 | M2（中高危）闭环复测 + 高危护栏与 RBAC 403 回归 | 5m | 3 | 主工作树（只读） | `codex` | [R2.2](specs/issue-11-retest/R2.2-m2-role-checkbox-and-rbac.md) |
+
+### Wave R3：汇总判定与隔离环境清理（主任务独占执行）
+
+- [ ] **R3**：汇总 `R1.1`–`R2.2` 全部断言与 8 项缺陷闭环状态，给出最终判定（Passing / Failing），登记至 `docs/QUALITY_SCORE.md`，彻底停止并清理隔离前端、后端、MySQL 与 Redis 容器，确认零残留。
+
+## 主任务对话内 5 分钟巡检与 25/30 分钟熔断治理协议（强制执行）
+
+1. **派发即登记台账**：每次派发 `codex` 子任务后，立即在下表登记 `dispatchId/sessionId`、`startedAt`（`date +%s`）与状态。
+2. **每 5 分钟在主任务对话内巡检（不开独立 automation、严禁派完结束回合、严禁无超时死等）**：
+   - 由主任务协调者在**当前主任务对话内**直接执行每 5 分钟巡检（禁止使用阻塞 shell `sleep`/watch 轮询吞掉 `worker_done` 唤醒）；
+   - 每次巡检核对 `task-list`、`worker-show` 与真实已运行时长 `elapsed`，并将结果写入「巡检日志」。
+3. **第 25 分钟预警交接 + 第 30 分钟硬熔断拆细**：
+   - 子任务启动消息前置约定：运行满 25 分钟仍未完成时，先停止新测试，将已执行用例、已确认断言、已发现问题、未执行部分与接续点写入对应 Spec 的「已完成记录」节；
+   - 协调者发现运行 ≥ 25 分钟（或连续 2 次巡检无进展）时立即发 `--interrupt` 要求交接，最多等 3 分钟；满 30 分钟无论是否回报，未写入则由协调者读取 `worker-show` 输出代为补全「已完成记录」，再执行 `worker-stop` 停止该子任务并按断点二次拆细重派，跳过已完成部分。
+4. **全中文约束**：全部文档、Spec、巡检日志、缺陷记录与 PR 评论一律使用简体中文。
+
+## 运行台账与巡检日志
+
+### 运行台账（派发即登记）
+
+| 任务编号 | dispatchId / sessionId | 验收范围 | startedAt（Unix 秒 / 本地时间） | 状态（running / done / stopped） | 断言统计 / 备注 |
+| --- | --- | --- | --- | --- | --- |
+| R0 | -（主任务独占） | 隔离环境搭建与基线探针 | - | done | 见下方 R0 说明 |
+| R1.1 | ctx_fc943cd9b3a5（task_7675c9b8dc64） | L3 清理复核 + 静态合规与新增回归单测门禁 | 1798522220 / 13:30:20 | running | codex；Orca Run `run_2293c95c9c21` |
+| R1.2 | ctx_251de4c624b1（task_705f7b15396c） | B1 闭环复测 + 分润域核心回归 | 1798522220 / 13:30:20 | running | codex；Orca Run `run_2293c95c9c21` |
+| R1.3 | ctx_203749864f63（task_f30476c40995） | M3+L1+M4 闭环复测 + 分销商/订单/双通道抽检 | 1798522220 / 13:30:20 | running | codex；Orca Run `run_2293c95c9c21` |
+| R1.4 | 待派发 | L2 闭环复测 + 结算/系统集成只读回归 | - | pending | codex；等 3 并发槽位空出后滚动派发 |
+| R2.1 | 待派发 | M1 闭环复测 + 受控 CSV 导出与 10 秒限流回归 | - | pending | 等 Wave R1 全部完成 |
+| R2.2 | 待派发 | M2 闭环复测 + 高危护栏与 RBAC 403 回归 | - | pending | 等 R2.1 完成 |
+
+> R0 完成记录（13:29，主协调者）：隔离 MySQL `ld-distro-dms-retest-mysql`（`127.0.0.1:18601`，Flyway V1 迁移 1 项成功、导入修复后 `demo_seed.sql`，`cms_rule` 2001 `rule_config_json` 实测为 `{"levelRates":{"1":500,"2":200},"strategyType":"MULTI_LEVEL_RATE","calculationMode":"RATE_BPS"}`）；隔离 Redis `ld-distro-dms-retest-redis`（`127.0.0.1:18602`，`PING` PONG）；隔离后端 `dms-app`（`127.0.0.1:18603`，由当前 HEAD `2635b06` 重新打包的 jar 启动，`/actuator/health` 200）；隔离前端 `frontend-admin`（`127.0.0.1:18604`，Vite dev 代理 `/api`→`18603`，首页 200，代理登录接口可达）。平台端与租户端登录接口均 `code=0`；演示账号密码仅在隔离库内重置为本地临时值（不写入仓库）。测试凭据文件 `/private/tmp/dms-retest/creds.env`（仅本机临时，权限 600）。
+
+### 巡检日志（主任务对话内每 5 分钟巡检或唤醒时追加）
+
+| 巡检时间 | 触发方式（主任务5分钟巡检 / worker_done / 人工） | 在途任务与已运行时长（分钟） | 核对结果（liveness / 进展） | 处置动作（继续 / 25m 预警 / 30m 熔断） |
+| --- | --- | --- | --- | --- |
+| 13:29:04（epoch 1798522144） | R0 搭建完成（主任务） | R1 待派发 | 隔离环境 18601–18604 全部就绪（MySQL/Redis 容器、后端 18603、前端 18604），平台/租户登录接口 `code=0`；Orca Run `run_2293c95c9c21` 已创建 | 继续；准备派发 Wave R1（3 并发滚动 R1.1/R1.2/R1.3，R1.4 待槽位） |
+| 13:30:20（epoch 1798522220） | 派发登记（主任务） | R1.1–R1.3 0m | 隔离环境 18601–18604 就绪；R1.1/R1.2/R1.3 三个 codex worker 均 start ready（Orca Run `run_2293c95c9c21`）；R1.4 待槽位滚动派发 | 继续；无 25m 预警 |
+
+## 结果（完成时填写）
+
+- 最终判定：待执行
+- 8 项缺陷闭环矩阵（B1/M2/M3/M1/M4/L1/L2/L3）：待执行
+- 断言汇总与新增发现：待执行
+- 隔离环境清理确认：待执行
