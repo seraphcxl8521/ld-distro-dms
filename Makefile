@@ -16,7 +16,7 @@ verify-integration:
 	set -a && . ./.env && set +a && $(MVN) -pl dms-app -am test -Dgroups=integration -Ddms.test.excludedGroups=none
 
 verify-frontend:
-	cd frontend-admin && pnpm install && pnpm build
+	cd frontend-admin && pnpm install && pnpm type-check && pnpm test && pnpm build
 	cd frontend-mobile && pnpm install && pnpm type-check && pnpm build:h5 && pnpm build:mp-weixin
 
 verify: generate-db-schema verify-backend verify-frontend
