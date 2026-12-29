@@ -11,7 +11,11 @@ const route = useRoute()
 const router = useRouter()
 const auth = usePlatformAuthStore()
 
-const form = reactive({ username: '', password: '' })
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
+const form = reactive({
+  username: demoMode ? 'platform_admin' : '',
+  password: demoMode ? 'demo1234' : '',
+})
 const submitting = ref(false)
 
 function switchChannel(value: string | number | boolean) {
@@ -76,6 +80,7 @@ async function handleSubmit() {
           登录
         </el-button>
       </el-form>
+      <p v-if="demoMode" class="demo-hint">Demo 平台账号：platform_admin / {{ form.password }}</p>
     </div>
   </div>
 </template>
@@ -118,5 +123,12 @@ async function handleSubmit() {
 
 .login-submit {
   width: 100%;
+}
+
+.demo-hint {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--apple-text-tertiary);
+  text-align: center;
 }
 </style>

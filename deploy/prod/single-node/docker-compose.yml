@@ -115,6 +115,8 @@ services:
     build:
       context: ../../..
       dockerfile: deploy/docker/web.Dockerfile
+      args:
+        VITE_DEMO_MODE: "${VITE_DEMO_MODE:-false}"
     restart: unless-stopped
     environment:
       BACKEND_UPSTREAM: dms-app:8080
