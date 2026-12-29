@@ -129,6 +129,8 @@ const defaultQuery: DocumentFilterQuery = {
 }
 
 const appliedQuery = ref<OrderItemQuery>(buildQuery(defaultQuery, 1, 20))
+// 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
+const draftFilter = ref<DocumentFilterQuery>({ ...defaultQuery })
 const rows = ref<OrderItemRowView[]>([])
 const total = ref(0)
 const pageNo = ref(1)
@@ -147,34 +149,8 @@ const pagination = computed<TablePaginationConfig>(() => ({
 }))
 
 const exportParams = computed(() => {
-  const {
-    orderNo,
-    externalOrderNo,
-    distributorId,
-    orderStatus,
-    settlementHold,
-    externalSkuId,
-    externalCategoryId,
-    timeField,
-    from,
-    to,
-    sortBy,
-    sortDir,
-  } = appliedQuery.value
-  return {
-    orderNo,
-    externalOrderNo,
-    distributorId,
-    orderStatus,
-    settlementHold,
-    externalSkuId,
-    externalCategoryId,
-    timeField,
-    from,
-    to,
-    sortBy,
-    sortDir,
-  }
+  const { pageNo: _pageNo, pageSize: _pageSize, ...rest } = buildQuery(draftFilter.value, 1, pageSize.value)
+  return rest
 })
 
 async function load() {
@@ -195,6 +171,10 @@ function handleSearch(doc: DocumentFilterQuery) {
   pageNo.value = 1
   appliedQuery.value = buildQuery(doc, 1, pageSize.value)
   void load()
+}
+
+function handleDraftChange(doc: DocumentFilterQuery) {
+  draftFilter.value = doc
 }
 
 function handleReset(doc: DocumentFilterQuery) {
@@ -262,6 +242,7 @@ onMounted(() => {
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
+      @draft-change="handleDraftChange"
     >
       <div class="filter-item">
         <span class="filter-label">系统订单号</span>

@@ -106,6 +106,14 @@ const applied = ref<AppliedQuery>({
   sortDir: 'DESC',
   status: initialStatus,
 })
+// 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
+const draftFilter = ref<DocumentFilterQuery>({
+  timeField: 'createdAt',
+  from: undefined,
+  to: undefined,
+  sortBy: 'createdAt',
+  sortDir: 'DESC',
+})
 
 const pageNo = ref(1)
 const pageSize = ref(20)
@@ -141,17 +149,20 @@ const hasAppliedCondition = computed(() => {
 })
 
 const exportParams = computed<ExportQueryParams>(() => {
-  const query = applied.value
+  const query = draftFilter.value
+  const distributorText = draft.distributorId.trim()
+  const withdrawNo = draft.withdrawNo.trim()
   return {
     timeField: query.timeField,
     from: query.from,
     to: query.to,
     sortBy: query.sortBy,
     sortDir: query.sortDir,
-    distributorId: query.distributorId,
-    withdrawNo: query.withdrawNo,
-    status: query.status,
-    payoutChannel: query.payoutChannel,
+    // 非法值原样交给后端校验拒绝，避免静默放宽筛选范围
+    distributorId: distributorText ? (/^[1-9]\d*$/.test(distributorText) ? Number(distributorText) : distributorText) : undefined,
+    withdrawNo: withdrawNo || undefined,
+    status: draft.status,
+    payoutChannel: draft.payoutChannel,
   }
 })
 
@@ -220,6 +231,10 @@ function handleSearch(query: DocumentFilterQuery) {
   void loadList()
 }
 
+function handleDraftChange(query: DocumentFilterQuery) {
+  draftFilter.value = query
+}
+
 function handleReset(query: DocumentFilterQuery) {
   draft.distributorId = ''
   draft.withdrawNo = ''
@@ -267,6 +282,7 @@ onMounted(() => {
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
+      @draft-change="handleDraftChange"
     >
       <div class="filter-field">
         <span class="filter-caption">提现单号</span>

@@ -18,7 +18,7 @@ export interface DocumentFilterQuery {
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getQuickRange, type QuickRangeKey } from '@/utils/time'
 
 interface Props {
@@ -46,6 +46,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   search: [query: DocumentFilterQuery]
   reset: [query: DocumentFilterQuery]
+  /** 草稿筛选变化时实时通知，供导出等场景读取当前候选参数（不触发列表刷新） */
+  'draft-change': [query: DocumentFilterQuery]
 }>()
 
 const QUICK_RANGES: { key: QuickRangeKey; label: string }[] = [
@@ -87,6 +89,12 @@ function buildQuery(): DocumentFilterQuery {
     sortDir: sortDir.value,
   }
 }
+
+watch(
+  [timeField, sortBy, sortDir, range],
+  () => emit('draft-change', buildQuery()),
+  { immediate: true },
+)
 
 function handleSearch() {
   emit('search', buildQuery())

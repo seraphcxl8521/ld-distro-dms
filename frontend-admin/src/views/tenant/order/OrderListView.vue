@@ -76,6 +76,14 @@ const businessFilters = reactive({
 
 const filterResetKey = ref(0)
 const appliedQuery = ref<TenantOrderQuery>({ ...createDefaultQuery(), orderStatus: initialOrderStatus })
+// 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
+const draftFilter = ref<DocumentFilterQuery>({
+  timeField: 'createdAt',
+  from: undefined,
+  to: undefined,
+  sortBy: 'createdAt',
+  sortDir: 'DESC',
+})
 const loading = ref(false)
 const items = ref<OrderSummary[]>([])
 const total = ref(0)
@@ -122,7 +130,7 @@ const hasActiveFilters = computed(() => {
 })
 
 const exportParams = computed<ExportQueryParams>(() => {
-  const q = appliedQuery.value
+  const q = buildAppliedQuery(draftFilter.value)
   return {
     timeField: q.timeField,
     from: q.from,
@@ -190,6 +198,10 @@ function handleSearch(doc: DocumentFilterQuery) {
   appliedQuery.value = buildAppliedQuery(doc)
   pageNo.value = 1
   void loadOrders()
+}
+
+function handleDraftChange(doc: DocumentFilterQuery) {
+  draftFilter.value = doc
 }
 
 function handleReset(doc: DocumentFilterQuery) {
@@ -261,6 +273,7 @@ onMounted(() => {
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
+      @draft-change="handleDraftChange"
     >
       <div class="filter-item">
         <span class="filter-label">系统订单号</span>
