@@ -1,4 +1,7 @@
 logging:
+  structured:
+    format:
+      console: logstash
   level:
     root: WARN
     com.ld.dms: INFO
@@ -18,6 +21,8 @@ dms:
     hmac-secret: ${OPEN_API_HMAC_SECRET}
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
   sql:
     init:
       mode: never
