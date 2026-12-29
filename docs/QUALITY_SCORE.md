@@ -20,6 +20,23 @@
 
 ```text
 Date: 2026-12-29
+Commit: working tree (feat/frontend-admin-integration，Issue #11 演示种子补充与测试验证)
+Checks:
+- 演示种子 `dms-app/src/main/resources/db/demo/demo_seed.sql` 补充订单/订单行/归因快照/逆向单/分润明细/冲正/流水/提现/打款/回调日志/待审核分销商演示数据，固定 ID、`INSERT IGNORE` 幂等、金额/比例/时间均使用演示静态值，不含真实密钥或个人信息。
+- 新增 `DemoSeedSqlTest`（静态门禁 4 项）：覆盖 10 张业务单据表、全部 INSERT 使用 `INSERT IGNORE`、无敏感模板、含 `PAY_FAILED`/`PENDING_REVIEW`/`PENDING` 示例。
+- 新增 `DemoSeedDataMysqlRedisIntegrationTest`（真实 MySQL + Redis 1 项）：连续两次执行 `demo_seed.sql` 幂等；租户 1 经真实查询服务可读出订单 4、订单行 5、逆向单 1、分润明细 8（SETTLED/PENDING/FULLY_REVERSED）、冲正 1、账户四桶余额、流水 22、提现 4、打款 2、回调 2、待审核分销商 ≥1；账户余额与流水按桶汇总严格一致（5001=460/0/500/0，5002=400/2000/3000/0）。
+- `make verify-backend` 退出码 0：dms-app 373/373 通过（含新增静态 4 项），全部 8 模块 BUILD SUCCESS。
+- `make verify-integration` 退出码 0：39/39 通过（原 38 + 新增 1）。
+- 真实 HTTP 冒烟（本地 8080，dev profile，租户账号 DEMO_TENANT/demo_admin）：`/orders` total=4、`/orders/items` total=5、`/reverse-orders` total=1、`/commission/records` total=8、`/commission/reversals` total=1、`/settlement/accounts` total=3、`/settlement/ledger` total=22、`/settlement/withdrawals` total=4（含 PENDING_REVIEW WD20260002）、`/settlement/payouts` total=2（含 PAY_FAILED PO20260002）、`/integration/callbacks` total=2、`/distributors` total=4。
+Result: 全部通过（后端 373/373、集成 39/39、HTTP 冒烟各列表均有数据）
+Scope:
+- Issue #11 演示种子补充与测试验证；未改后端业务逻辑与数据库迁移脚本
+Unverified / failing:
+- 无失败；本次未做浏览器端重跑（改由 HTTP 接口与查询服务断言覆盖）
+```
+
+```text
+Date: 2026-12-29
 Commit: working tree (feat/frontend-admin-integration，T3.3 真实后端 + 浏览器核心链路联调验收)
 Checks:
 - make verify-frontend（退出码 0）
