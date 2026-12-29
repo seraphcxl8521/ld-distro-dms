@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { message, type TableColumnsType } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import DangerConfirmModal, {
   type DangerConfirmPayload,
   type DangerSummaryItem,
@@ -100,7 +100,7 @@ let detailSeq = 0
 function notifyError(error: unknown, fallback: string) {
   // 普通 403 已由 HTTP 拦截器统一提示
   if (error instanceof ApiError && error.httpStatus === 403) return
-  message.error(error instanceof ApiError && error.message ? error.message : fallback)
+  ElMessage.error(error instanceof ApiError && error.message ? error.message : fallback)
 }
 
 async function loadDetail(id: EntityId) {
@@ -217,13 +217,13 @@ async function handleDangerConfirm(payload: DangerConfirmPayload) {
   try {
     if (action === 'approve') {
       // 后端 /approve 与 /retry-payout 不接收 reason，确认原因仅在前端强制校验
-      message.success(describePayoutResult(await approveWithdrawal(current.id)))
+      ElMessage.success(describePayoutResult(await approveWithdrawal(current.id)))
     } else if (action === 'reject') {
-      message.success(describeOperationResult(await rejectWithdrawal(current.id, payload.reason)))
+      ElMessage.success(describeOperationResult(await rejectWithdrawal(current.id, payload.reason)))
     } else if (action === 'terminate') {
-      message.success(describeOperationResult(await terminateWithdrawal(current.id, payload.reason)))
+      ElMessage.success(describeOperationResult(await terminateWithdrawal(current.id, payload.reason)))
     } else {
-      message.success(describePayoutResult(await retryPayout(current.id)))
+      ElMessage.success(describePayoutResult(await retryPayout(current.id)))
     }
     dangerOpen.value = false
     emit('changed')
@@ -236,29 +236,17 @@ async function handleDangerConfirm(payload: DangerConfirmPayload) {
     submitting.value = false
   }
 }
-
-const attemptColumns: TableColumnsType<PayoutOrderView> = [
-  { title: '打款单号', dataIndex: 'payoutNo', key: 'payoutNo', width: 170 },
-  { title: '尝试次数', dataIndex: 'attemptNo', key: 'attemptNo', width: 88, align: 'right' },
-  { title: '打款金额', dataIndex: 'amount', key: 'amount', width: 120, align: 'right' },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
-  { title: '通道流水号', dataIndex: 'channelTradeNo', key: 'channelTradeNo', width: 170 },
-  { title: '失败原因', dataIndex: 'failMessage', key: 'failMessage', width: 180, ellipsis: true },
-  { title: '发起时间', dataIndex: 'createdAt', key: 'createdAt', width: 165 },
-  { title: '打款成功时间', dataIndex: 'paidAt', key: 'paidAt', width: 165 },
-  { title: '打款失败时间', dataIndex: 'failedAt', key: 'failedAt', width: 165 },
-]
 </script>
 
 <template>
-  <a-drawer
-    :open="props.open"
+  <el-drawer
+    :model-value="props.open"
     title="提现申请详情"
-    :width="820"
-    destroy-on-close
-    @update:open="handleOpenChange"
+    :size="820"
+    :destroy-on-close="true"
+    @update:model-value="handleOpenChange"
   >
-    <a-spin :spinning="loading">
+    <div v-loading="loading" class="drawer-loading">
       <div v-if="props.open && withdrawal" class="withdrawal-detail">
         <div class="detail-top">
           <div class="detail-heading">
@@ -270,123 +258,138 @@ const attemptColumns: TableColumnsType<PayoutOrderView> = [
           </div>
           <div class="detail-actions">
             <template v-if="withdrawal.status === 'PENDING_REVIEW'">
-              <a-button v-if="canApprove" type="primary" danger @click="openDanger('approve')">
+              <el-button v-if="canApprove" type="danger" @click="openDanger('approve')">
                 审批通过
-              </a-button>
-              <a-button v-if="canApprove" danger @click="openDanger('reject')">拒绝</a-button>
+              </el-button>
+              <el-button v-if="canApprove" type="danger" plain @click="openDanger('reject')">拒绝</el-button>
             </template>
             <template v-else-if="withdrawal.status === 'PAY_FAILED'">
-              <a-button v-if="canRetry" type="primary" @click="openDanger('retry')">重试打款</a-button>
-              <a-button v-if="canApprove" danger @click="openDanger('terminate')">终止</a-button>
+              <el-button v-if="canRetry" type="primary" @click="openDanger('retry')">重试打款</el-button>
+              <el-button v-if="canApprove" type="danger" plain @click="openDanger('terminate')">终止</el-button>
             </template>
           </div>
         </div>
 
         <section class="detail-section">
           <h3 class="section-title">基本信息</h3>
-          <a-descriptions :column="2" size="small" bordered>
-            <a-descriptions-item label="提现单号">
+          <el-descriptions :column="2" size="small" border>
+            <el-descriptions-item label="提现单号">
               <span class="tabular-nums">{{ withdrawal.withdrawNo }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="状态">
+            </el-descriptions-item>
+            <el-descriptions-item label="状态">
               <StatusBadge
                 :tone="WITHDRAWAL_STATUS_META[withdrawal.status]?.tone ?? 'neutral'"
                 :label="WITHDRAWAL_STATUS_META[withdrawal.status]?.label ?? withdrawal.status"
               />
-            </a-descriptions-item>
-            <a-descriptions-item label="分销商 ID">
+            </el-descriptions-item>
+            <el-descriptions-item label="分销商 ID">
               <span class="tabular-nums">{{ withdrawal.distributorId }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="结算账户 ID">
+            </el-descriptions-item>
+            <el-descriptions-item label="结算账户 ID">
               <span class="tabular-nums">{{ withdrawal.accountId }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="申请金额">
+            </el-descriptions-item>
+            <el-descriptions-item label="申请金额">
               <MoneyText :cents="withdrawal.applyAmount" :colorize="false" />
-            </a-descriptions-item>
-            <a-descriptions-item label="手续费">
+            </el-descriptions-item>
+            <el-descriptions-item label="手续费">
               <MoneyText :cents="withdrawal.feeAmount" :colorize="false" />
-            </a-descriptions-item>
-            <a-descriptions-item label="实到金额">
+            </el-descriptions-item>
+            <el-descriptions-item label="实到金额">
               <MoneyText :cents="withdrawal.actualAmount" :colorize="false" />
-            </a-descriptions-item>
-            <a-descriptions-item label="打款渠道">
+            </el-descriptions-item>
+            <el-descriptions-item label="打款渠道">
               {{ PAYOUT_CHANNEL_LABELS[withdrawal.payoutChannel] ?? withdrawal.payoutChannel }}
-            </a-descriptions-item>
-            <a-descriptions-item label="收款信息" :span="2">
+            </el-descriptions-item>
+            <el-descriptions-item label="收款信息" :span="2">
               <PiiPlaintextButton :masked-value="withdrawal.payeeInfoMasked || '-'" :fetcher="payeeFetcher" />
-            </a-descriptions-item>
-            <a-descriptions-item label="申请时间">
+            </el-descriptions-item>
+            <el-descriptions-item label="申请时间">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.createdAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="审核人 ID">
+            </el-descriptions-item>
+            <el-descriptions-item label="审核人 ID">
               <span class="tabular-nums">{{ withdrawal.reviewerId ?? '-' }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="审核时间">
+            </el-descriptions-item>
+            <el-descriptions-item label="审核时间">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.reviewedAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="打款时间">
+            </el-descriptions-item>
+            <el-descriptions-item label="打款时间">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.paidAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="终止时间" :span="2">
+            </el-descriptions-item>
+            <el-descriptions-item label="终止时间" :span="2">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.terminatedAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="驳回/终止原因" :span="2">
+            </el-descriptions-item>
+            <el-descriptions-item label="驳回/终止原因" :span="2">
               {{ withdrawal.rejectOrTerminateReason || '-' }}
-            </a-descriptions-item>
-          </a-descriptions>
+            </el-descriptions-item>
+          </el-descriptions>
         </section>
 
         <section class="detail-section">
           <h3 class="section-title">打款执行单</h3>
-          <a-table
+          <el-table
             row-key="id"
             class="apple-table"
             size="small"
-            :columns="attemptColumns"
-            :data-source="payoutAttempts"
-            :pagination="false"
-            :scroll="{ x: 1160 }"
+            :data="payoutAttempts"
+            style="width: 100%"
           >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'payoutNo'">
-                <span class="tabular-nums">{{ record.payoutNo }}</span>
+            <el-table-column prop="payoutNo" label="打款单号" width="170">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ row.payoutNo }}</span>
               </template>
-              <template v-else-if="column.key === 'attemptNo'">
-                <span class="tabular-nums">{{ record.attemptNo }}</span>
+            </el-table-column>
+            <el-table-column prop="attemptNo" label="尝试次数" width="88" align="right">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ row.attemptNo }}</span>
               </template>
-              <template v-else-if="column.key === 'amount'">
-                <MoneyText :cents="record.amount" :colorize="false" />
+            </el-table-column>
+            <el-table-column prop="amount" label="打款金额" width="120" align="right">
+              <template #default="{ row }">
+                <MoneyText :cents="row.amount" :colorize="false" />
               </template>
-              <template v-else-if="column.key === 'status'">
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="100">
+              <template #default="{ row }">
                 <StatusBadge
-                  :tone="PAYOUT_ORDER_STATUS_META[record.status as PayoutOrderStatus]?.tone ?? 'neutral'"
-                  :label="PAYOUT_ORDER_STATUS_META[record.status as PayoutOrderStatus]?.label ?? record.status"
+                  :tone="PAYOUT_ORDER_STATUS_META[row.status as PayoutOrderStatus]?.tone ?? 'neutral'"
+                  :label="PAYOUT_ORDER_STATUS_META[row.status as PayoutOrderStatus]?.label ?? row.status"
                 />
               </template>
-              <template v-else-if="column.key === 'channelTradeNo'">
-                <span class="tabular-nums">{{ record.channelTradeNo || '-' }}</span>
+            </el-table-column>
+            <el-table-column prop="channelTradeNo" label="通道流水号" width="170">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ row.channelTradeNo || '-' }}</span>
               </template>
-              <template v-else-if="column.key === 'failMessage'">
-                {{ record.failMessage || '-' }}
+            </el-table-column>
+            <el-table-column prop="failMessage" label="失败原因" width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                {{ row.failMessage || '-' }}
               </template>
-              <template v-else-if="column.key === 'createdAt'">
-                <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+            </el-table-column>
+            <el-table-column prop="createdAt" label="发起时间" width="165">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
               </template>
-              <template v-else-if="column.key === 'paidAt'">
-                <span class="tabular-nums">{{ formatDateTime(record.paidAt) }}</span>
+            </el-table-column>
+            <el-table-column prop="paidAt" label="打款成功时间" width="165">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
               </template>
-              <template v-else-if="column.key === 'failedAt'">
-                <span class="tabular-nums">{{ formatDateTime(record.failedAt) }}</span>
+            </el-table-column>
+            <el-table-column prop="failedAt" label="打款失败时间" width="165">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ formatDateTime(row.failedAt) }}</span>
               </template>
+            </el-table-column>
+
+            <template #empty>
+              <el-empty description="暂无打款执行单" />
             </template>
-            <template #emptyText>
-              <a-empty description="暂无打款执行单" />
-            </template>
-          </a-table>
+          </el-table>
         </section>
       </div>
-      <a-empty v-else-if="!loading" description="暂无提现申请详情" />
-    </a-spin>
+      <el-empty v-else-if="!loading" description="暂无提现申请详情" />
+    </div>
 
     <DangerConfirmModal
       v-if="dangerMeta"
@@ -400,10 +403,14 @@ const attemptColumns: TableColumnsType<PayoutOrderView> = [
       :confirm-loading="submitting"
       @confirm="handleDangerConfirm"
     />
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped>
+.drawer-loading {
+  min-height: 120px;
+}
+
 .withdrawal-detail {
   display: flex;
   flex-direction: column;
@@ -448,7 +455,7 @@ const attemptColumns: TableColumnsType<PayoutOrderView> = [
   font-weight: 600;
 }
 
-.withdrawal-detail :deep(.ant-descriptions-item-label) {
+.withdrawal-detail :deep(.el-descriptions__label) {
   width: 128px;
   color: var(--apple-text-secondary);
   font-size: 12px;

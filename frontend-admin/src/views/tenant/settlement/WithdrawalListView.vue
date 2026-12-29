@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { message, type TableColumnsType, type TablePaginationConfig } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import DocumentFilterBar, {
   type DocumentFilterQuery,
   type FilterOption,
@@ -67,21 +67,6 @@ const channelOptions = (Object.keys(PAYOUT_CHANNEL_LABELS) as PayoutChannel[]).m
   label: PAYOUT_CHANNEL_LABELS[value],
 }))
 
-const columns: TableColumnsType<WithdrawalSummaryView> = [
-  { title: '提现单号', dataIndex: 'withdrawNo', key: 'withdrawNo', width: 180, fixed: 'left' },
-  { title: '分销商 ID', dataIndex: 'distributorId', key: 'distributorId', width: 110 },
-  { title: '申请金额', dataIndex: 'applyAmount', key: 'applyAmount', width: 130, align: 'right' },
-  { title: '手续费', dataIndex: 'feeAmount', key: 'feeAmount', width: 110, align: 'right' },
-  { title: '实到金额', dataIndex: 'actualAmount', key: 'actualAmount', width: 130, align: 'right' },
-  { title: '打款渠道', dataIndex: 'payoutChannel', key: 'payoutChannel', width: 100 },
-  { title: '收款信息（脱敏）', dataIndex: 'payeeInfoMasked', key: 'payeeInfoMasked', width: 220, ellipsis: true },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
-  { title: '申请时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '审核时间', dataIndex: 'reviewedAt', key: 'reviewedAt', width: 170 },
-  { title: '打款时间', dataIndex: 'paidAt', key: 'paidAt', width: 170 },
-  { title: '操作', key: 'action', width: 90, fixed: 'right' },
-]
-
 const route = useRoute()
 const tenantAuth = useTenantAuthStore()
 const canExport = computed(() => hasPermission(tenantAuth.permissions, ['settlement:read', 'export:execute']))
@@ -127,16 +112,6 @@ const selectedId = ref<EntityId | null>(null)
 
 let listSeq = 0
 
-const pagination = computed<TablePaginationConfig>(() => ({
-  current: pageNo.value,
-  pageSize: pageSize.value,
-  total: total.value,
-  showSizeChanger: true,
-  showQuickJumper: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showTotal: (count: number) => `共 ${count} 条`,
-}))
-
 const hasAppliedCondition = computed(() => {
   const query = applied.value
   return Boolean(
@@ -165,7 +140,7 @@ const exportParams = computed<ExportQueryParams>(() => {
 function notifyError(error: unknown, fallback: string) {
   // 普通 403 已由 HTTP 拦截器统一提示
   if (error instanceof ApiError && error.httpStatus === 403) return
-  message.error(error instanceof ApiError && error.message ? error.message : fallback)
+  ElMessage.error(error instanceof ApiError && error.message ? error.message : fallback)
 }
 
 function buildListParams(): WithdrawalListQuery {
@@ -206,7 +181,7 @@ async function loadList() {
 function snapshotQuery(query: DocumentFilterQuery): AppliedQuery | null {
   const distributorText = draft.distributorId.trim()
   if (distributorText && !/^[1-9]\d*$/.test(distributorText)) {
-    message.warning('分销商 ID 必须为正整数')
+    ElMessage.warning('分销商 ID 必须为正整数')
     return null
   }
   const withdrawNo = draft.withdrawNo.trim()
@@ -241,9 +216,14 @@ function handleReset(query: DocumentFilterQuery) {
   void loadList()
 }
 
-function handleTableChange(next: TablePaginationConfig) {
-  pageNo.value = next.current ?? 1
-  pageSize.value = next.pageSize ?? pageSize.value
+function handleCurrentChange(page: number) {
+  pageNo.value = page
+  void loadList()
+}
+
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
   void loadList()
 }
 
@@ -282,103 +262,144 @@ onMounted(() => {
     >
       <div class="filter-field">
         <span class="filter-caption">提现单号</span>
-        <a-input
-          v-model:value="draft.withdrawNo"
+        <el-input
+          v-model="draft.withdrawNo"
           class="filter-control"
           placeholder="提现单号"
-          allow-clear
+          clearable
         />
       </div>
       <div class="filter-field">
         <span class="filter-caption">分销商 ID</span>
-        <a-input
-          v-model:value="draft.distributorId"
+        <el-input
+          v-model="draft.distributorId"
           class="filter-control filter-control--short"
           placeholder="分销商 ID"
-          allow-clear
+          clearable
           inputmode="numeric"
         />
       </div>
       <div class="filter-field">
         <span class="filter-caption">状态</span>
-        <a-select
-          v-model:value="draft.status"
+        <el-select
+          v-model="draft.status"
           class="filter-control"
           placeholder="全部状态"
-          :options="statusOptions"
-          allow-clear
-        />
+          clearable
+        >
+          <el-option
+            v-for="item in statusOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
       </div>
       <div class="filter-field">
         <span class="filter-caption">打款渠道</span>
-        <a-select
-          v-model:value="draft.payoutChannel"
+        <el-select
+          v-model="draft.payoutChannel"
           class="filter-control filter-control--short"
           placeholder="全部渠道"
-          :options="channelOptions"
-          allow-clear
-        />
+          clearable
+        >
+          <el-option
+            v-for="item in channelOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
       </div>
     </DocumentFilterBar>
 
     <div class="apple-card table-card">
-      <a-table
+      <el-table
         row-key="id"
         class="apple-table"
-        size="middle"
-        :columns="columns"
-        :data-source="items"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 1500 }"
-        @change="handleTableChange"
+        :data="items"
+        v-loading="loading"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'withdrawNo'">
-            <span class="tabular-nums">{{ record.withdrawNo }}</span>
+        <el-table-column prop="withdrawNo" label="提现单号" width="180" fixed="left">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.withdrawNo }}</span>
           </template>
-          <template v-else-if="column.key === 'distributorId'">
-            <span class="tabular-nums">{{ record.distributorId }}</span>
+        </el-table-column>
+        <el-table-column prop="distributorId" label="分销商 ID" width="110">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.distributorId }}</span>
           </template>
-          <template v-else-if="column.key === 'applyAmount'">
-            <MoneyText :cents="record.applyAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column prop="applyAmount" label="申请金额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.applyAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'feeAmount'">
-            <MoneyText :cents="record.feeAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column prop="feeAmount" label="手续费" width="110" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.feeAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'actualAmount'">
-            <MoneyText :cents="record.actualAmount" :colorize="false" />
+        </el-table-column>
+        <el-table-column prop="actualAmount" label="实到金额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.actualAmount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'payoutChannel'">
-            {{ PAYOUT_CHANNEL_LABELS[record.payoutChannel as PayoutChannel] ?? record.payoutChannel }}
+        </el-table-column>
+        <el-table-column prop="payoutChannel" label="打款渠道" width="100">
+          <template #default="{ row }">
+            {{ PAYOUT_CHANNEL_LABELS[row.payoutChannel as PayoutChannel] ?? row.payoutChannel }}
           </template>
-          <template v-else-if="column.key === 'payeeInfoMasked'">
-            {{ record.payeeInfoMasked || '-' }}
+        </el-table-column>
+        <el-table-column prop="payeeInfoMasked" label="收款信息（脱敏）" width="220" show-overflow-tooltip>
+          <template #default="{ row }">
+            {{ row.payeeInfoMasked || '-' }}
           </template>
-          <template v-else-if="column.key === 'status'">
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="WITHDRAWAL_STATUS_META[record.status as WithdrawalStatus]?.tone ?? 'neutral'"
-              :label="WITHDRAWAL_STATUS_META[record.status as WithdrawalStatus]?.label ?? record.status"
+              :tone="WITHDRAWAL_STATUS_META[row.status as WithdrawalStatus]?.tone ?? 'neutral'"
+              :label="WITHDRAWAL_STATUS_META[row.status as WithdrawalStatus]?.label ?? row.status"
             />
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="createdAt" label="申请时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'reviewedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.reviewedAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="reviewedAt" label="审核时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.reviewedAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'paidAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.paidAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="paidAt" label="打款时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openDetail(record as WithdrawalSummaryView)">详情</a-button>
+        </el-table-column>
+        <el-table-column label="操作" width="90" fixed="right">
+          <template #default="{ row }">
+            <el-button link size="small" @click="openDetail(row as WithdrawalSummaryView)">详情</el-button>
           </template>
-        </template>
+        </el-table-column>
 
-        <template #emptyText>
-          <a-empty :description="hasAppliedCondition ? '当前筛选条件下无匹配记录' : '暂无提现申请'" />
+        <template #empty>
+          <el-empty :description="hasAppliedCondition ? '当前筛选条件下无匹配记录' : '暂无提现申请'" />
         </template>
-      </a-table>
+      </el-table>
+
+      <el-pagination
+        class="table-pagination"
+        :current-page="pageNo"
+        :page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="handleCurrentChange"
+        @size-change="handleSizeChange"
+      />
     </div>
 
     <WithdrawalDetailDrawer v-model:open="drawerOpen" :withdrawal-id="selectedId" @changed="loadList" />
@@ -410,5 +431,11 @@ onMounted(() => {
 .table-card {
   padding: 0;
   overflow: hidden;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
 }
 </style>
