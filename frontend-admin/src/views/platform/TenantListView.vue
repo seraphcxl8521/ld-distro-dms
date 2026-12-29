@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { Modal, message, type TableColumnsType } from 'ant-design-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   forceKickoutTenant,
   listTenants,
@@ -46,7 +46,7 @@ async function loadList() {
     rows.value = result.items
     total.value = result.total
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '加载租户列表失败')
+    ElMessage.error(error instanceof ApiError ? error.message : '加载租户列表失败')
   } finally {
     loading.value = false
   }
@@ -70,6 +70,14 @@ function handlePageChange(page: number, pageSize: number) {
   void loadList()
 }
 
+function handleCurrentChange(page: number) {
+  handlePageChange(page, query.pageSize)
+}
+
+function handleSizeChange(size: number) {
+  handlePageChange(1, size)
+}
+
 function formatTime(value: string | null | undefined): string {
   if (!value) return '-'
   return value.replace('T', ' ').slice(0, 19)
@@ -82,17 +90,6 @@ function statusTone(status: TenantStatus): 'success' | 'warning' {
 function statusLabel(status: TenantStatus): string {
   return status === 'ACTIVE' ? '启用' : '停用'
 }
-
-const columns: TableColumnsType<TenantDetailView> = [
-  { title: '租户 ID', dataIndex: 'id', key: 'id', width: 100 },
-  { title: '租户编码', dataIndex: 'tenantCode', key: 'tenantCode', width: 160 },
-  { title: '租户名称', dataIndex: 'tenantName', key: 'tenantName', width: 180 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 90 },
-  { title: '联系人', dataIndex: 'contactName', key: 'contactName', width: 110 },
-  { title: '联系人手机号', dataIndex: 'contactPhoneMasked', key: 'contactPhoneMasked', width: 140 },
-  { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '操作', key: 'actions', width: 300, fixed: 'right' },
-]
 
 /** 新建 / 编辑抽屉 */
 const formOpen = ref(false)
@@ -133,25 +130,34 @@ function openSetting(tenant: TenantDetailView) {
 function handleToggleStatus(tenant: TenantDetailView) {
   const targetStatus: TenantStatus = tenant.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
   const actionText = targetStatus === 'ACTIVE' ? '启用' : '停用'
-  Modal.confirm({
-    title: `确认${actionText}租户？`,
-    content:
-      targetStatus === 'SUSPENDED'
-        ? `停用后租户「${tenant.tenantName}」下所有账号将无法登录，确认继续？`
-        : `启用后租户「${tenant.tenantName}」下账号将恢复正常登录，确认继续？`,
-    okText: `确认${actionText}`,
-    okType: targetStatus === 'SUSPENDED' ? 'danger' : 'primary',
-    cancelText: '取消',
-    async onOk() {
-      try {
-        const updated = await updateTenantStatus(tenant.id, { status: targetStatus })
-        message.success(`租户「${updated.tenantName}」已${actionText}`)
-        await loadList()
-      } catch (error) {
-        message.error(error instanceof ApiError ? error.message : `${actionText}租户失败`)
-      }
+  void ElMessageBox.confirm(
+    targetStatus === 'SUSPENDED'
+      ? `停用后租户「${tenant.tenantName}」下所有账号将无法登录，确认继续？`
+      : `启用后租户「${tenant.tenantName}」下账号将恢复正常登录，确认继续？`,
+    `确认${actionText}租户？`,
+    {
+      confirmButtonText: `确认${actionText}`,
+      cancelButtonText: '取消',
+      type: 'warning',
+      confirmButtonClass: targetStatus === 'SUSPENDED' ? 'el-button--danger' : undefined,
+      beforeClose: async (action, instance, done) => {
+        if (action !== 'confirm') {
+          done()
+          return
+        }
+        instance.confirmButtonLoading = true
+        try {
+          const updated = await updateTenantStatus(tenant.id, { status: targetStatus })
+          ElMessage.success(`租户「${updated.tenantName}」已${actionText}`)
+          await loadList()
+          done()
+        } catch (error) {
+          instance.confirmButtonLoading = false
+          ElMessage.error(error instanceof ApiError ? error.message : `${actionText}租户失败`)
+        }
+      },
     },
-  })
+  ).catch(() => undefined)
 }
 
 /** 重置租户管理员密码弹窗 */
@@ -174,27 +180,27 @@ async function handleResetPassword() {
   if (!resetTarget.value) return
   const userIdText = resetForm.userId.trim()
   if (!/^\d+$/.test(userIdText)) {
-    message.warning('请输入有效的管理员用户 ID（正整数）')
+    ElMessage.warning('请输入有效的管理员用户 ID（正整数）')
     return
   }
   const userId = Number.parseInt(userIdText, 10)
   if (!Number.isSafeInteger(userId) || userId < 1) {
-    message.warning('请输入有效的管理员用户 ID（正整数）')
+    ElMessage.warning('请输入有效的管理员用户 ID（正整数）')
     return
   }
   if (!resetForm.newPassword) {
-    message.warning('请输入新密码')
+    ElMessage.warning('请输入新密码')
     return
   }
   resetSubmitting.value = true
   try {
     await resetTenantAdminPassword(resetTarget.value.id, userId, { newPassword: resetForm.newPassword })
     resetOpen.value = false
-    message.success(
+    ElMessage.success(
       `租户「${resetTarget.value.tenantName}」管理员（用户 ID：${userId}）密码已重置，该管理员原会话已被强制下线`,
     )
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '重置管理员密码失败')
+    ElMessage.error(error instanceof ApiError ? error.message : '重置管理员密码失败')
   } finally {
     resetSubmitting.value = false
   }
@@ -216,9 +222,9 @@ async function handleKickoutConfirm() {
   try {
     const result = await forceKickoutTenant(kickoutTarget.value.id)
     kickoutOpen.value = false
-    message.success(`已强制踢出租户「${kickoutTarget.value.tenantName}」下 ${result.kickedCount} 个账号的在线会话`)
+    ElMessage.success(`已强制踢出租户「${kickoutTarget.value.tenantName}」下 ${result.kickedCount} 个账号的在线会话`)
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '强制踢出失败')
+    ElMessage.error(error instanceof ApiError ? error.message : '强制踢出失败')
   } finally {
     kickoutSubmitting.value = false
   }
@@ -233,81 +239,101 @@ onMounted(() => {
   <div class="tenant-list-page">
     <PageHeader title="租户管理" subtitle="管理租户生命周期、业务配置快照与跨租户运维操作">
       <template #extra>
-        <a-button type="primary" @click="openCreate">新建租户</a-button>
+        <el-button type="primary" @click="openCreate">新建租户</el-button>
       </template>
     </PageHeader>
 
     <div class="apple-card">
       <div class="filter-bar">
-        <a-input
-          v-model:value="query.keyword"
+        <el-input
+          v-model="query.keyword"
           placeholder="搜索租户编码 / 名称"
-          allow-clear
+          clearable
           style="width: 240px"
-          @press-enter="handleSearch"
+          @keydown.enter="handleSearch"
         />
-        <a-select
-          v-model:value="query.status"
+        <el-select
+          v-model="query.status"
           placeholder="全部状态"
-          allow-clear
-          :options="statusOptions"
+          clearable
           style="width: 140px"
-        />
-        <a-button type="primary" @click="handleSearch">查询</a-button>
-        <a-button @click="handleReset">重置</a-button>
+        >
+          <el-option
+            v-for="option in statusOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
       </div>
 
-      <a-table
+      <el-table
         class="apple-table"
         row-key="id"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="{
-          current: query.pageNo,
-          pageSize: query.pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (t: number) => `共 ${t} 条`,
-          onChange: handlePageChange,
-        }"
-        :scroll="{ x: 1300 }"
+        :data="rows"
+        v-loading="loading"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'id'">
-            <span class="tabular-nums">{{ record.id }}</span>
+        <el-table-column prop="id" label="租户 ID" width="100">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.id }}</span>
           </template>
-          <template v-else-if="column.key === 'tenantCode'">
-            <span class="tabular-nums">{{ record.tenantCode }}</span>
+        </el-table-column>
+        <el-table-column prop="tenantCode" label="租户编码" width="160">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.tenantCode }}</span>
           </template>
-          <template v-else-if="column.key === 'status'">
-            <StatusBadge :tone="statusTone(record.status)" :label="statusLabel(record.status)" />
+        </el-table-column>
+        <el-table-column prop="tenantName" label="租户名称" width="180" />
+        <el-table-column prop="status" label="状态" width="90">
+          <template #default="{ row }">
+            <StatusBadge :tone="statusTone(row.status)" :label="statusLabel(row.status)" />
           </template>
-          <template v-else-if="column.key === 'contactPhoneMasked'">
-            <span class="tabular-nums">{{ record.contactPhoneMasked || '-' }}</span>
+        </el-table-column>
+        <el-table-column prop="contactName" label="联系人" width="110" />
+        <el-table-column prop="contactPhoneMasked" label="联系人手机号" width="140">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.contactPhoneMasked || '-' }}</span>
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="createdAt" label="创建时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'actions'">
+        </el-table-column>
+        <el-table-column label="操作" width="300" fixed="right">
+          <template #default="{ row }">
             <div class="row-actions">
-              <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
-              <a-button type="link" size="small" @click="openEdit(record)">编辑</a-button>
-              <a-button type="link" size="small" @click="openSetting(record)">业务配置</a-button>
-              <a-button type="link" size="small" @click="openResetPassword(record)">重置密码</a-button>
-              <a-button
-                type="link"
+              <el-button link size="small" @click="openDetail(row)">详情</el-button>
+              <el-button link size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button link size="small" @click="openSetting(row)">业务配置</el-button>
+              <el-button link size="small" @click="openResetPassword(row)">重置密码</el-button>
+              <el-button
+                link
                 size="small"
-                :danger="record.status === 'ACTIVE'"
-                @click="handleToggleStatus(record)"
+                :danger="row.status === 'ACTIVE'"
+                @click="handleToggleStatus(row)"
               >
-                {{ record.status === 'ACTIVE' ? '停用' : '启用' }}
-              </a-button>
-              <a-button type="link" size="small" danger @click="openKickout(record)">强制踢出</a-button>
+                {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
+              </el-button>
+              <el-button link size="small" danger @click="openKickout(row)">强制踢出</el-button>
             </div>
           </template>
-        </template>
-      </a-table>
+        </el-table-column>
+      </el-table>
+
+      <el-pagination
+        class="table-pagination"
+        :current-page="query.pageNo"
+        :page-size="query.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handleCurrentChange"
+        @size-change="handleSizeChange"
+      />
     </div>
 
     <TenantFormDrawer
@@ -327,33 +353,37 @@ onMounted(() => {
 
     <TenantSettingDrawer v-model:open="settingOpen" :tenant="settingTenant" />
 
-    <a-modal
-      v-model:open="resetOpen"
+    <el-dialog
+      v-model="resetOpen"
       title="重置租户管理员密码"
       :width="480"
-      :mask-closable="false"
-      :confirm-loading="resetSubmitting"
-      ok-text="确认重置"
-      cancel-text="取消"
-      @ok="handleResetPassword"
+      :close-on-click-modal="false"
     >
-      <a-form layout="vertical" :model="resetForm" @submit.prevent="handleResetPassword">
-        <a-form-item label="目标租户">
-          <a-input :value="resetTarget?.tenantName ?? ''" disabled />
-        </a-form-item>
-        <a-form-item label="管理员用户 ID" required>
-          <a-input v-model:value="resetForm.userId" placeholder="请输入目标管理员的用户 ID" />
-        </a-form-item>
-        <a-form-item label="新密码" required>
-          <a-input-password
-            v-model:value="resetForm.newPassword"
+      <el-form label-position="top" :model="resetForm" @submit.prevent="handleResetPassword">
+        <el-form-item label="目标租户">
+          <el-input :model-value="resetTarget?.tenantName ?? ''" disabled />
+        </el-form-item>
+        <el-form-item label="管理员用户 ID" required>
+          <el-input v-model="resetForm.userId" placeholder="请输入目标管理员的用户 ID" />
+        </el-form-item>
+        <el-form-item label="新密码" required>
+          <el-input
+            v-model="resetForm.newPassword"
+            type="password"
+            show-password
             placeholder="请输入新密码"
             autocomplete="new-password"
           />
-        </a-form-item>
+        </el-form-item>
         <div class="modal-hint">重置成功后该管理员原在线会话将被强制下线，请通过安全渠道告知新密码。</div>
-      </a-form>
-    </a-modal>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="resetOpen = false">取消</el-button>
+          <el-button type="primary" :loading="resetSubmitting" @click="handleResetPassword">确认重置</el-button>
+        </div>
+      </template>
+    </el-dialog>
 
     <DangerConfirmModal
       v-model:open="kickoutOpen"
@@ -396,9 +426,21 @@ onMounted(() => {
   gap: 2px;
 }
 
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .modal-hint {
   color: var(--apple-text-secondary);
   font-size: 12px;
   line-height: 18px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>
