@@ -11,10 +11,12 @@ const route = useRoute()
 const router = useRouter()
 const auth = useTenantAuthStore()
 
+const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
 const form = reactive({
-  tenantCode: typeof route.query.tenantCode === 'string' ? route.query.tenantCode : '',
-  username: '',
-  password: '',
+  tenantCode:
+    typeof route.query.tenantCode === 'string' ? route.query.tenantCode : demoMode ? 'DEMO_TENANT' : '',
+  username: demoMode ? 'demo_admin' : '',
+  password: demoMode ? 'demo1234' : '',
 })
 const submitting = ref(false)
 
@@ -94,6 +96,9 @@ async function handleSubmit() {
           登录
         </el-button>
       </el-form>
+      <p v-if="demoMode" class="demo-hint">
+        Demo 租户账号：{{ form.tenantCode }} / demo_admin / {{ form.password }}
+      </p>
     </div>
   </div>
 </template>
@@ -136,5 +141,12 @@ async function handleSubmit() {
 
 .login-submit {
   width: 100%;
+}
+
+.demo-hint {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--apple-text-tertiary);
+  text-align: center;
 }
 </style>
