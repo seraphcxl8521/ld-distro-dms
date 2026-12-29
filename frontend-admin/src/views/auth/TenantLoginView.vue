@@ -20,10 +20,9 @@ const form = reactive({
 })
 const submitting = ref(false)
 
-function switchChannel(value: string | number | boolean) {
-  if (value === 'platform') {
-    void router.push({ path: '/platform/login', query: route.query })
-  }
+function fillDemoAccount() {
+  form.tenantCode = 'DEMO_TENANT'
+  form.username = 'demo_admin'
 }
 
 async function handleSubmit() {
@@ -56,15 +55,6 @@ async function handleSubmit() {
 <template>
   <div class="login-page">
     <div class="login-card">
-      <el-segmented
-        block
-        :model-value="'tenant'"
-        :options="[
-          { label: '平台端', value: 'platform' },
-          { label: '租户端', value: 'tenant' },
-        ]"
-        @change="switchChannel"
-      />
       <div class="login-heading">
         <h1>租户运营后台</h1>
         <p>使用租户编码与运营账号登录</p>
@@ -96,9 +86,14 @@ async function handleSubmit() {
           登录
         </el-button>
       </el-form>
-      <p v-if="demoMode" class="demo-hint">
-        Demo 租户账号：{{ form.tenantCode }} / demo_admin / {{ form.password }}
-      </p>
+      <template v-if="demoMode">
+        <el-divider>演示账号</el-divider>
+        <div class="demo-accounts">
+          <el-button size="small" plain @click="fillDemoAccount">租户管理员 · DEMO_TENANT</el-button>
+        </div>
+        <p class="demo-hint">密码仅用于本地 demo 种子账号：{{ form.password }}</p>
+      </template>
+      <router-link class="channel-link" to="/platform/login">平台运营登录入口</router-link>
     </div>
   </div>
 </template>
@@ -122,7 +117,7 @@ async function handleSubmit() {
 }
 
 .login-heading {
-  margin: 24px 0 20px;
+  margin: 8px 0 20px;
   text-align: center;
 }
 
@@ -143,10 +138,30 @@ async function handleSubmit() {
   width: 100%;
 }
 
+.demo-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .demo-hint {
   margin: 14px 0 0;
   font-size: 12px;
   color: var(--apple-text-tertiary);
   text-align: center;
+}
+
+.channel-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--el-color-primary);
+  text-decoration: none;
+}
+
+.channel-link:hover,
+.channel-link:focus-visible {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
 }
 </style>
