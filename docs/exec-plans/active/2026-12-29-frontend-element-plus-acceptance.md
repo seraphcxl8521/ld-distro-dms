@@ -1,0 +1,98 @@
+# frontend-admin Element Plus 迁移独立集成验收计划（Issue #13 / PR #14）
+
+- **状态**：Active（计划已确认，待启动执行）
+- **主协调者**：主任务协调者（负责测试环境搭建维护、台账登记、主任务对话内 5 分钟巡检、25/30 分钟熔断与最终汇总清理）
+- **独立验收执行体**：`codex` 智能体（只验不改代码，严禁碰测试环境）
+- **创建日期**：2026-12-29
+- **关联 Issue**：[#13 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus](https://github.com/seraphcxl8521/ld-distro-dms/issues/13)
+- **关联 Draft PR**：[#14 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus (#13)](https://github.com/seraphcxl8521/ld-distro-dms/pull/14)
+- **主工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-element-plus`
+- **验收分支**：`feat/frontend-element-plus`（基线提交 `e5d0ae1`）
+- **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-29-frontend-element-plus-acceptance-specs/`
+- **关联文档**：[已完成迁移执行计划](../completed/2026-12-29-frontend-element-plus-migration.md)、[DESIGN.md](../../DESIGN.md)、[FRONTEND.md](../../FRONTEND.md)、[SECURITY.md](../../SECURITY.md)、[QUALITY_SCORE.md](../../QUALITY_SCORE.md)
+
+## 验收目标与大范围覆盖边界
+
+对 `frontend-admin` 从 Ant Design Vue 4 全量迁移至 Element Plus 的实现代码（54 个迁移 `.vue` 文件 + 底座/样式/权威文档同步）执行大范围独立集成验收，确认静态零残留、Apple HIG 浅色视觉基线、平台端与租户端 6 大业务域核心页面与复杂交互、受控 CSV 导出与 429 限流、高危二次确认护栏、RBAC 403 与 PII 销毁语义全部 1:1 等价且无回归缺陷。
+
+- **独立验收原则**：`codex` 验收子任务**只验不改代码**，只输出结构化断言、实测证据与缺陷清单。
+- **大范围边界（不要求全覆盖）**：覆盖静态/构建门禁、Apple HIG 视觉、双通道登录与布局、平台端与租户端 6 大业务域核心列表/分页/抽屉/复杂表单/树形/合计行、受控导出实时草稿与限流、高危确认弹窗、跨组勾选与低权限 RBAC 403、PII 销毁；不穷举非 Chromium 浏览器、无障碍专项、所有次要筛选组合及未改动的后端全量分支。
+
+## 测试环境管理与防冲突红线
+
+- **主任务独占环境管理**：由主任务在 Wave A0 统一拉起并健康检查一套隔离测试环境，Wave A3 彻底销毁，端口与宿主机默认端口完全隔离：
+  - 隔离 MySQL：`127.0.0.1:18701`（独立临时容器，导入 Flyway V1 与 `db/demo/demo_seed.sql`）
+  - 隔离 Redis：`127.0.0.1:18702`（独立临时容器）
+  - 隔离后端 `dms-app`：`http://127.0.0.1:18703`（先 `mvn -DskipTests install` 再打包 `dms-app`，避免内嵌旧快照）
+  - 隔离前端 `frontend-admin`：`http://127.0.0.1:18704`（Vite 代理 `/api` → `:18703`）
+- **子智能体环境禁令（防冲突、防错杀组件）**：
+  1. 严禁执行 `docker`、`kill`/`pkill`、`make demo-up`、启停或重启后端/前端进程；
+  2. 严禁清库、删表、修改核心演示账号密码或停用核心演示租户；
+  3. 浏览器验收一律使用**独立无痕上下文**，互不共享 `localStorage`；
+  4. 所有验收子任务均**不开新工作树**，在主工作树只读执行。
+- **并行与串行分层依据**：
+  - **Wave A1（5 并发只读并行）**：`A1.1–A1.5` 均为静态门禁或只读/纯计算页面验收，零写库、零限流桶竞争；
+  - **Wave A2（2 项串行独占）**：`A2.1` 触发共享 Redis 10 秒导出限流桶，`A2.2` 创建并清理临时角色/低权限账号/临时分销商，必须串行独占防互相污染。
+
+## 验收子任务总表
+
+### Wave A0：隔离测试环境搭建与基线探针（主任务独占，串行）
+
+- [ ] **A0**：启动隔离 MySQL(`:18701`)、Redis(`:18702`)、后端 `dms-app`(`:18703`)、前端 `frontend-admin`(`:18704`)，导入 Flyway V1 与 `demo_seed.sql`，确认 `/actuator/health` 200 与双端登录 `code=0`，生成本机临时凭据文件（不入库）。
+
+### Wave A1：静态合规与大范围只读集成验收（5 并发，只读，不开新工作树）
+
+| 状态 | 编号 | 验收子任务名称 | 预估时长 | 难度 | 工作树 | 委派智能体 | Spec |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [ ] | A1.1 | 静态合规、零残留、前端门禁与文档一致性 | 4 分钟 | 2 | 主工作树（只读） | `codex` | [A1.1](2026-12-29-frontend-element-plus-acceptance-specs/A1.1-static-and-docs.md) |
+| [ ] | A1.2 | 双通道认证、布局外壳、工作台、平台端与 Apple HIG 视觉 | 5–6 分钟 | 2 | 主工作树（只读） | `codex` | [A1.2](2026-12-29-frontend-element-plus-acceptance-specs/A1.2-auth-layout-platform-hig.md) |
+| [ ] | A1.3 | 分销商域与订单域大范围只读集成 | 6–7 分钟 | 3 | 主工作树（只读） | `codex` | [A1.3](2026-12-29-frontend-element-plus-acceptance-specs/A1.3-distributor-and-order.md) |
+| [ ] | A1.4 | 分润域复杂组件大范围集成（只读 + 纯计算试算） | 6–7 分钟 | 3 | 主工作树（只读） | `codex` | [A1.4](2026-12-29-frontend-element-plus-acceptance-specs/A1.4-commission-complex.md) |
+| [ ] | A1.5 | 结算财务域与系统集成域大范围只读集成 | 5–6 分钟 | 2 | 主工作树（只读） | `codex` | [A1.5](2026-12-29-frontend-element-plus-acceptance-specs/A1.5-settlement-and-system.md) |
+
+### Wave A2：共享限流桶与受控写操作护栏验收（串行独占，不开新工作树）
+
+| 状态 | 编号 | 验收子任务名称 | 预估时长 | 难度 | 工作树 | 委派智能体 | Spec |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [ ] | A2.1 | 单据筛选栏、实时草稿导出与 429 限流倒计时 | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [A2.1](2026-12-29-frontend-element-plus-acceptance-specs/A2.1-filter-export-ratelimit.md) |
+| [ ] | A2.2 | 高危弹窗护栏、角色跨组勾选、RBAC 403 与 PII 销毁 | 6–7 分钟 | 3 | 主工作树（只读） | `codex` | [A2.2](2026-12-29-frontend-element-plus-acceptance-specs/A2.2-danger-rbac-pii.md) |
+
+### Wave A3：验收汇总判定与隔离环境销毁（主任务独占，串行）
+
+- [ ] **A3**：汇总 `A1.1–A2.2` 全部断言与缺陷定级，输出 Passing / Failing 判定并登记至 `docs/QUALITY_SCORE.md`，彻底停止并销毁隔离前端、后端、MySQL、Redis 容器及临时凭据文件，确认端口 `18701–18704` 清空，更新 Draft PR #14 验收结论评论。
+
+## 主任务对话内 5 分钟巡检与 25/30 分钟熔断治理协议
+
+1. **派发即登记台账**：每次派发 `codex` 子任务即刻在下表登记 `dispatchId/sessionId`、`startedAt` 与状态。
+2. **每 5 分钟在主任务对话内巡检（严禁派完结束回合、严禁无超时死等）**：定时巡检核对所有在途子任务状态、已运行时长与环境端口健康，并直接在主任务对话内播报巡检结果、同步写入下方巡检日志。
+3. **第 25 分钟预警交接**：运行满 25 分钟仍未完成时，主任务立即要求子智能体停止新用例，将已执行用例、已确认断言、已发现问题与剩余项写入对应 Spec 的「已完成记录」节。
+4. **第 30 分钟硬熔断 + 强制留痕 + 再拆细**：满 30 分钟强制熔断停止；停止前确保已完成工作已留痕（未回报则由主任务提取输出代为补全），随后针对剩余部分二次拆细重派，跳过已完成用例，不重复执行。
+
+## 运行台账与巡检日志
+
+### 运行台账（派发即登记）
+
+| 任务编号 | dispatchId / sessionId | 验收范围 | startedAt | 状态 | 断言统计 / 备注 |
+| --- | --- | --- | --- | --- | --- |
+| A0 | -（主任务独占） | 隔离环境搭建与基线探针 | - | Pending | 待启动 |
+| A1.1 | - | 静态合规、零残留、前端门禁与文档一致性 | - | Pending | 待启动 |
+| A1.2 | - | 双通道认证、布局外壳、工作台、平台端与 Apple HIG 视觉 | - | Pending | 待启动 |
+| A1.3 | - | 分销商域与订单域大范围只读集成 | - | Pending | 待启动 |
+| A1.4 | - | 分润域复杂组件大范围集成（只读 + 纯计算试算） | - | Pending | 待启动 |
+| A1.5 | - | 结算财务域与系统集成域大范围只读集成 | - | Pending | 待启动 |
+| A2.1 | - | 单据筛选栏、实时草稿导出与 429 限流倒计时 | - | Pending | 待启动 |
+| A2.2 | - | 高危弹窗护栏、角色跨组勾选、RBAC 403 与 PII 销毁 | - | Pending | 待启动 |
+| A3 | -（主任务独占） | 结果汇总与隔离环境销毁 | - | Pending | 待启动 |
+
+### 巡检日志
+
+| 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
+| --- | --- | --- | --- | --- |
+| - | 待启动 | - | - | - |
+
+## 结果（完成时填写）
+
+- 最终判定：待执行
+- 断言统计：待执行
+- 缺陷清单与定级：待执行
+- 隔离环境清理核验：待执行
