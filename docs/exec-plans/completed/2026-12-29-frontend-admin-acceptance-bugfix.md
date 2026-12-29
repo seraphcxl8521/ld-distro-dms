@@ -1,14 +1,15 @@
 # frontend-admin 验收缺陷修复实现计划（Issue #11 / PR #12）
 
-- 状态：Active（待启动执行）
+- 状态：Completed（2026-12-29 全部子任务完成并通过门禁，计划归档）
 - 负责人：主协调者 + 委派智能体（Claude / Pi）
 - 开始日期：2026-12-29
 - 关联 Issue：[seraphcxl8521/ld-distro-dms#11](https://github.com/seraphcxl8521/ld-distro-dms/issues/11)
 - 关联 Draft PR：[seraphcxl8521/ld-distro-dms#12](https://github.com/seraphcxl8521/ld-distro-dms/pull/12)
 - 主工作树：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-admin`（Orca identity：`wt2:local:caa79052-a502-4979-a0c1-ca9687b180b6`）
 - 主集成分支：`feat/frontend-admin-integration`
-- 子任务 Spec 目录：`docs/exec-plans/active/specs/issue-11-bugfix/`
-- 缺陷来源：[2026-12-29-frontend-admin-acceptance.md](../completed/2026-12-29-frontend-admin-acceptance.md)（独立集成验收报告，共 8 项缺陷：B1、M2、M3、M1、M4、L1、L2、L3）
+- 子任务 Spec 目录：`docs/exec-plans/completed/2026-12-29-frontend-admin-acceptance-bugfix-specs/`
+- 归档位置：`docs/exec-plans/completed/2026-12-29-frontend-admin-acceptance-bugfix.md`（Spec 随计划归档至 `docs/exec-plans/completed/2026-12-29-frontend-admin-acceptance-bugfix-specs/`）
+- 缺陷来源：[2026-12-29-frontend-admin-acceptance.md](2026-12-29-frontend-admin-acceptance.md)（独立集成验收报告，共 8 项缺陷：B1、M2、M3、M1、M4、L1、L2、L3）
 
 ## 目标
 
@@ -35,18 +36,18 @@
 
 | 状态 | 编号 | 对应缺陷 | 任务名称 | 预估 | 难度 | 子分支名 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [x] | F1.1 | B1（阻断） | 修复 `demo_seed.sql` 分润规则 `levelRates` 结构并补种子单测 | 4m | 2 | `fix/admin-acc-b1-seed-rule` | `pi` | [F1.1](specs/issue-11-bugfix/F1.1-seed-rule-config.md) |
-| [x] | F1.2 | M2（中高危） | 修复 `TenantRoleFormDrawer.vue` 跨权限组勾选互相覆盖 | 5m | 3 | `fix/admin-acc-m2-role-checkbox` | `claude` | [F1.2](specs/issue-11-bugfix/F1.2-role-checkbox-group.md) |
-| [x] | F1.3 | M3 + L1 | 修复分销商子树面包屑被重置 + 统一等级术语与 `tabular-nums` | 5m | 2 | `fix/admin-acc-m3-distributor-ux` | `pi` | [F1.3](specs/issue-11-bugfix/F1.3-distributor-breadcrumb-and-tier.md) |
-| [x] | F1.4 | M1（中危） | 修复全仓 8 类单据 `ExportCsvButton` 实时读取当前候选筛选时间 | 6m | 3 | `fix/admin-acc-m1-export-query` | `claude` | [F1.4](specs/issue-11-bugfix/F1.4-export-live-query.md) |
-| [x] | F1.5 | M4 + L3 | 修复订单行/逆向单空态 `hasActiveFilters` 区分 + 清理 `download.ts` 旧路径 | 5m | 2 | `fix/admin-acc-m4-empty-and-cleanup` | `pi` | [F1.5](specs/issue-11-bugfix/F1.5-empty-state-and-download-cleanup.md) |
-| [x] | F1.6 | L2（低危） | 修复后端 `GET /users/{id}/mobile` 空手机号抛 500 问题并补单测 | 5m | 2 | `fix/admin-acc-l2-user-mobile-500` | `pi` | [F1.6](specs/issue-11-bugfix/F1.6-user-mobile-null-error.md) |
+| [x] | F1.1 | B1（阻断） | 修复 `demo_seed.sql` 分润规则 `levelRates` 结构并补种子单测 | 4m | 2 | `fix/admin-acc-b1-seed-rule` | `pi` | [F1.1](2026-12-29-frontend-admin-acceptance-bugfix-specs/F1.1-seed-rule-config.md) |
+| [x] | F1.2 | M2（中高危） | 修复 `TenantRoleFormDrawer.vue` 跨权限组勾选互相覆盖 | 5m | 3 | `fix/admin-acc-m2-role-checkbox` | `claude` | [F1.2](2026-12-29-frontend-admin-acceptance-bugfix-specs/F1.2-role-checkbox-group.md) |
+| [x] | F1.3 | M3 + L1 | 修复分销商子树面包屑被重置 + 统一等级术语与 `tabular-nums` | 5m | 2 | `fix/admin-acc-m3-distributor-ux` | `pi` | [F1.3](2026-12-29-frontend-admin-acceptance-bugfix-specs/F1.3-distributor-breadcrumb-and-tier.md) |
+| [x] | F1.4 | M1（中危） | 修复全仓 8 类单据 `ExportCsvButton` 实时读取当前候选筛选时间 | 6m | 3 | `fix/admin-acc-m1-export-query` | `claude` | [F1.4](2026-12-29-frontend-admin-acceptance-bugfix-specs/F1.4-export-live-query.md) |
+| [x] | F1.5 | M4 + L3 | 修复订单行/逆向单空态 `hasActiveFilters` 区分 + 清理 `download.ts` 旧路径 | 5m | 2 | `fix/admin-acc-m4-empty-and-cleanup` | `pi` | [F1.5](2026-12-29-frontend-admin-acceptance-bugfix-specs/F1.5-empty-state-and-download-cleanup.md) |
+| [x] | F1.6 | L2（低危） | 修复后端 `GET /users/{id}/mobile` 空手机号抛 500 问题并补单测 | 5m | 2 | `fix/admin-acc-l2-user-mobile-500` | `pi` | [F1.6](2026-12-29-frontend-admin-acceptance-bugfix-specs/F1.6-user-mobile-null-error.md) |
 
 ### Wave F2：合入、基础范围回归验证与文档同步（主工作树，串行，不开新工作树）
 
 | 状态 | 编号 | 任务名称 | 预估 | 难度 | 工作树 / 分支 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [x] | F2.1 | 合入 Wave F1 全分支、清理子工作树、补基础单测、跑门禁并修文档偏差 | 6m | 2 | 主工作树 / `feat/frontend-admin-integration` | `pi` | [F2.1](specs/issue-11-bugfix/F2.1-merge-regression-and-docs.md) |
+| [x] | F2.1 | 合入 Wave F1 全分支、清理子工作树、补基础单测、跑门禁并修文档偏差 | 6m | 2 | 主工作树 / `feat/frontend-admin-integration` | `pi` | [F2.1](2026-12-29-frontend-admin-acceptance-bugfix-specs/F2.1-merge-regression-and-docs.md) |
 
 ## 运行台账与巡检日志
 
@@ -75,6 +76,7 @@
 | 13:12:35（epoch 1798521155） | 合入完成 + 派发 F2.1（主任务） | F2.1 0m | 主工作树串行 `--no-ff` 合入 `fix/admin-acc-b1-seed-rule`/`m2-role-checkbox`/`m3-distributor-ux`/`m1-export-query`/`m4-empty-and-cleanup`/`l2-user-mobile-500` 全部无冲突（`OrderItemListView.vue`/`ReverseOrderListView.vue` 合并后 F1.4 的 `draftFilter` 导出绑定与 F1.5 的 `hasActiveFilters` 空态及 `filterResetKey` 均完整保留）；6 个 Orca 子工作树 `orca worktree rm --delete-branch` 全部返回 removed/branchDeleted=true，`git worktree list` 仅剩 main 与主工作树；F2.1 `ctx_7851836e2302` 派发即 ready | 继续；Wave F2 串行执行中；无 25m 预警 |
 | 13:12:59（epoch 1798521179） | 定时巡检（cron，主任务对话） | F2.1 0.4m（13:12:35 派发） | F1.1–F1.6 全部 completed；F2.1 `ctx_7851836e2302` state=ready、liveness=live、activity=working、lastActivity just now；主工作树 `git status -s` 干净，HEAD `9ee4d0a` | 继续；无 25m 预警 |
 | 13:17:47（epoch 1798521467） | 定时巡检（cron，主任务对话） | F2.1 5.2m | F2.1 `ctx_7851836e2302` state=ready、liveness=live、activity=working、lastActivity just now；主工作树已新增提交 `1abae57`（抽取纯逻辑并补跨权限组/面包屑/导出草稿回归单测），当前未提交改动为 `QUALITY_SCORE.md`、执行计划与 F1.1–F2.1 各 Spec 的已完成记录及归档实现计划修订，正在收尾文档 | 继续；无 25m 预警 |
+| 13:19:30（epoch 1798521570） | worker_done 唤醒（F2.1）+ 主任务终验 | 0m（全部任务 completed） | F2.1 `worker_done` 成功回报，14 条 Orca task 全部 completed；主工作树 `git status -s` 干净，HEAD `a804231`；协调者独立复跑 `make verify-frontend` 退出码 0（Vitest 9 文件 55/55，双端构建成功）与 JDK 21 后端定向单测退出码 0（`TenantUserServiceTest` 18 + `TenantUserControllerTest` 10 + `DemoSeedSqlTest` 5 = 33/33，BUILD SUCCESS）；无残留子工作树/临时分支 | 终止巡检定时任务；更新计划状态为 Completed 并归档到 `docs/exec-plans/completed/` |
 
 ## 验证
 
@@ -88,6 +90,7 @@
 ## 结果（完成时填写）
 
 - 实际结果：已完成 Wave F2.1（主工作树串行合入后基础回归与文档同步）。Wave F1 六分支已由前置合入并清理子工作树，本任务未重复 merge；新增 3 个无 DOM 依赖纯函数与 3 个 Vitest 单测文件（共 16 项），组件/8 类单据页改为复用纯函数；修正 `docs/QUALITY_SCORE.md` 与 `docs/exec-plans/completed/2026-12-28-frontend-admin-implementation.md` 中演示种子行数偏差为 `stl_ledger_entry` 18 行、`stl_withdrawal_request` 3 行（WD20260001/2/3）、`stl_payout_order` 2 行。
+- 协调者终验证据（13:19，独立复跑）：`make verify-frontend` 退出码 0（frontend-admin `pnpm type-check` + Vitest **9 文件 55/55** + `vite build` 成功；frontend-mobile `type-check` + `build:h5` + `build:mp-weixin` 成功）；`JAVA_HOME=/opt/homebrew/opt/openjdk@21 mvn -pl dms-app,dms-tenant-iam -am test -Dtest=DemoSeedSqlTest,'*User*Test' -Dsurefire.failIfNoSpecifiedTests=false` 退出码 0，BUILD SUCCESS（`TenantUserServiceTest` 18/18 + `TenantUserControllerTest` 10/10 + `DemoSeedSqlTest` 5/5，合计 **33/33**）。
 - 验证证据：
   - `cd frontend-admin && pnpm type-check && pnpm test && pnpm build` 退出码 0：vue-tsc 0 报错；Vitest 9 文件 55/55（新增 rolePermission 5 + distributorTrail 5 + documentExport 6）；vite build 成功。
   - `make verify-frontend` 退出码 0：frontend-admin `pnpm install` + type-check + Vitest 55/55 + build；frontend-mobile `pnpm install` + type-check + `build:h5` + `build:mp-weixin` 全部成功。
