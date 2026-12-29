@@ -38,7 +38,7 @@
 
 ### Wave A0：隔离测试环境搭建与基线探针（主任务独占，串行）
 
-- [ ] **A0**：启动隔离 MySQL(`:18701`)、Redis(`:18702`)、后端 `dms-app`(`:18703`)、前端 `frontend-admin`(`:18704`)，导入 Flyway V1 与 `demo_seed.sql`，确认 `/actuator/health` 200 与双端登录 `code=0`，生成本机临时凭据文件（不入库）。
+- [x] **A0**：启动隔离 MySQL(`:18701`)、Redis(`:18702`)、后端 `dms-app`(`:18703`)、前端 `frontend-admin`(`:18704`)，导入 Flyway V1 与 `demo_seed.sql`，确认 `/actuator/health` 200 与双端登录 `code=0`，生成本机临时凭据文件（不入库）。
 
 ### Wave A1：静态合规与大范围只读集成验收（5 并发，只读，不开新工作树）
 
@@ -74,7 +74,7 @@
 
 | 任务编号 | dispatchId / sessionId | 验收范围 | startedAt | 状态 | 断言统计 / 备注 |
 | --- | --- | --- | --- | --- | --- |
-| A0 | -（主任务独占） | 隔离环境搭建与基线探针 | - | Pending | 待启动 |
+| A0 | -（主任务独占） | 隔离环境搭建与基线探针 | 2026-12-29 19:23 | Done | 隔离环境 18701–18704 就绪（MySQL/Redis 容器、后端 18703、前端 18704），health 200，平台/租户登录 code=0；临时凭据 `/private/tmp/dms-epacc/creds.env` |
 | A1.1 | - | 静态合规、零残留、前端门禁与文档一致性 | - | Pending | 待启动 |
 | A1.2 | - | 双通道认证、布局外壳、工作台、平台端与 Apple HIG 视觉 | - | Pending | 待启动 |
 | A1.3 | - | 分销商域与订单域大范围只读集成 | - | Pending | 待启动 |
