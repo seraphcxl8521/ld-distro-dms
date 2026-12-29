@@ -27,7 +27,7 @@ export const systemRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/system/callbacks',
     name: 'tenant-system-callbacks',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/system/CallbackLogListView.vue'),
     meta: {
       channel: 'tenant',
       title: '回调日志',
