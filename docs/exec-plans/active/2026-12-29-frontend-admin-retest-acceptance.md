@@ -46,7 +46,7 @@
 | [x] | R1.1 | L3 清理复核 + 静态合规与新增回归单测门禁 | 4m | 2 | 主工作树（只读） | `codex` | [R1.1](specs/issue-11-retest/R1.1-static-and-regression-tests.md) |
 | [x] | R1.2 | B1（阻断）闭环复测 + 分润域核心回归 | 5m | 3 | 主工作树（只读） | `codex` | [R1.2](specs/issue-11-retest/R1.2-b1-commission-simulate.md) |
 | [x] | R1.3 | M3 + L1 + M4 闭环复测 + 分销商/订单/双通道抽检 | 5m | 2 | 主工作树（只读） | `codex` | [R1.3](specs/issue-11-retest/R1.3-m3-l1-m4-distributor-order.md) |
-| [ ] | R1.4 | L2 闭环复测 + 结算/系统集成只读回归 | 4m | 2 | 主工作树（只读） | `codex` | [R1.4](specs/issue-11-retest/R1.4-l2-user-mobile-and-readonly.md) |
+| [x] | R1.4 | L2 闭环复测 + 结算/系统集成只读回归 | 4m | 2 | 主工作树（只读） | `codex` | [R1.4](specs/issue-11-retest/R1.4-l2-user-mobile-and-readonly.md) |
 
 ### Wave R2：限流与写操作闭环复测（串行独占，不开新工作树）
 
@@ -80,8 +80,8 @@
 | R1.1 | ctx_fc943cd9b3a5（task_7675c9b8dc64） | L3 清理复核 + 静态合规与新增回归单测门禁 | 1798522220 / 13:30:20 | done | codex；`make verify-frontend` 0（9 文件 55/55）、后端定向 33/33、L3 已闭环（`download.ts` 无旧 fetch 死代码；`QUALITY_SCORE.md` 种子行数一致；无 `X-Tenant-Id`/硬编码密钥）；13:31 完成 |
 | R1.2 | ctx_251de4c624b1（task_705f7b15396c） | B1 闭环复测 + 分润域核心回归 | 1798522220 / 13:30:20 | done | codex；12/12 PASS（`levelRates` `{1:500,2:200}`、配置页 5.00%/2.00%/最大 7.00%、试算 10000 分→700 分=¥7.00、明细 8 条/冲正 1 条/详情 200、pageerror=0；唯一 console 404 为 `/favicon.ico`）；13:33 完成 |
 | R1.3 | ctx_203749864f63（task_f30476c40995） | M3+L1+M4 闭环复测 + 分销商/订单/双通道抽检 | 1798522220 / 13:30:20 | done | codex；26 PASS / 1 观察（favicon 404 O1）：M3 8/8（含路由注入 2 层 4001→4002→4004）、L1 3/3、M4 6/6、工作台 1/1、双通道 3/3；pageerror=0；13:38 完成 |
-| R1.4 | ctx_d0704626a976（task_8f5837650df1）→ 续测 `ctx_c9ead0b9cc7f`（task_308221e7d5ff） | L2 闭环复测 + 结算/系统集成只读回归 | 1798522316 / 13:31:56（续测 13:38:51） | running（L2 复测中；只读回归已 PASS） | codex；结算账户/提现/外部渠道/回调日志只读回归全 PASS，pageerror=0；L2 实测 500 根因是隔离后端 18603 打包时内嵌了旧 `dms-tenant-iam` 快照（主任务 R0 构建顺序问题，非源码缺陷），HEAD 源码与 `target/classes` 含 422 校验；主任务已 `mvn -DskipTests install` + `dms-app` repackage 并验证 jar 内字节码含校验，13:38 重启 18603（新 PID 94772，健康 200）并实测 422/42200「该运营账号未绑定手机号」，已发消息让原 worker 续测 L2 |
-| R2.1 | 待派发 | M1 闭环复测 + 受控 CSV 导出与 10 秒限流回归 | - | pending | 等 Wave R1 全部完成 |
+| R1.4 | ctx_d0704626a976（task_8f5837650df1）→ 续测 `ctx_c9ead0b9cc7f`（task_308221e7d5ff） | L2 闭环复测 + 结算/系统集成只读回归 | 1798522316 / 13:31:56（续测 13:38:51） | done | codex；续测 L2 闭环 PASS（`/users/10002/mobile` → HTTP 422 / code 42200「该运营账号未绑定手机号」，浏览器无痕 context fetch 同 422、pageerror=0，无 500/NPE），只读回归沿用 PASS；13:39 完成；结算账户/提现/外部渠道/回调日志只读回归全 PASS，pageerror=0；L2 实测 500 根因是隔离后端 18603 打包时内嵌了旧 `dms-tenant-iam` 快照（主任务 R0 构建顺序问题，非源码缺陷），HEAD 源码与 `target/classes` 含 422 校验；主任务已 `mvn -DskipTests install` + `dms-app` repackage 并验证 jar 内字节码含校验，13:38 重启 18603（新 PID 94772，健康 200）并实测 422/42200「该运营账号未绑定手机号」，已发消息让原 worker 续测 L2 |
+| R2.1 | ctx_989f5af0d4d2（task_ad25b0abe4b1） | M1 闭环复测 + 受控 CSV 导出与 10 秒限流回归 | 1798522833 / 13:40:33 | running | codex；Wave R1 全部完成后串行派发 |
 | R2.2 | 待派发 | M2 闭环复测 + 高危护栏与 RBAC 403 回归 | - | pending | 等 R2.1 完成 |
 
 > R0 完成记录（13:29，主协调者）：隔离 MySQL `ld-distro-dms-retest-mysql`（`127.0.0.1:18601`，Flyway V1 迁移 1 项成功、导入修复后 `demo_seed.sql`，`cms_rule` 2001 `rule_config_json` 实测为 `{"levelRates":{"1":500,"2":200},"strategyType":"MULTI_LEVEL_RATE","calculationMode":"RATE_BPS"}`）；隔离 Redis `ld-distro-dms-retest-redis`（`127.0.0.1:18602`，`PING` PONG）；隔离后端 `dms-app`（`127.0.0.1:18603`，由当前 HEAD `2635b06` 重新打包的 jar 启动，`/actuator/health` 200）；隔离前端 `frontend-admin`（`127.0.0.1:18604`，Vite dev 代理 `/api`→`18603`，首页 200，代理登录接口可达）。平台端与租户端登录接口均 `code=0`；演示账号密码仅在隔离库内重置为本地临时值（不写入仓库）。测试凭据文件 `/private/tmp/dms-retest/creds.env`（仅本机临时，权限 600）。
@@ -97,6 +97,7 @@
 | 13:35:24（epoch 1798522524） | 定时巡检（cron，主任务对话） | R1.3 5.1m / R1.4 3.5m | R1.1/R1.2 已 completed；R1.3 `ctx_203749864f63`、R1.4 `ctx_d0704626a976` 均 state=ready、liveness=live、activity=working、lastActivity just now；隔离端口 18601–18604 均 LISTEN（java 18603、node 18604、mysql/redis 经 docker 转发 18601/18602） | 继续；无 25m 预警 |
 | 13:37:55（epoch 1798522675） | worker_done 唤醒（R1.4）+ 主任务处置 | R1.3 8.9m | R1.4 回报：只读回归全 PASS，L2 因隔离后端旧包 500（主任务 R0 打包未先 `install`，内嵌旧快照）；主任务定位并修复：`mvn -DskipTests install` 后 `mvn -pl dms-app -DskipTests package spring-boot:repackage`，核对 jar 内 `TenantUserService.decryptUserMobile` 字节码已含 `UNPROCESSABLE_ENTITY` 校验；R1.3 仍 working，待其完成后再重启 18603 并让 R1.4 复测 L2 | 继续；无 25m 预警 |
 | 13:38:51（epoch 1798522731） | R1.3 worker_done + 续派 R1.4 复测 | R1.4 复测 0m（13:38:51 起） | R1.3 完成：26 PASS / 1 观察（`/favicon.ico` 404），M3/L1/M4/工作台/双通道全部通过，仅更新其 Spec；主任务用新 jar 重启隔离后端 18603（PID 94772，health 200），直测 `GET /api/tenant/v1/users/10002/mobile` → HTTP 422 `code=42200`「该运营账号未绑定手机号」；已 `send` 让 R1.4 原 worker 续测（reopened，新 dispatch `ctx_c9ead0b9cc7f` / task `task_308221e7d5ff`） | 继续；等待 R1.4 L2 复测回报；无 25m 预警 |
+| 13:40:33（epoch 1798522833） | R1.4 续测 worker_done + 派发 R2.1（主任务） | R2.1 0m（13:40:33 起） | Wave R1 全部完成：R1.1（L3 闭环、门禁 55/55 + 后端 33/33）、R1.2（B1 12/12 PASS）、R1.3（26 PASS / 1 观察 favicon 404）、R1.4（L2 续测 422/42200 闭环、只读 PASS）；已串行派发 R2.1 `ctx_989f5af0d4d2`（codex，ready） | 继续；Wave R2 串行独占中（R2.2 待 R2.1 完成后派发）；无 25m 预警 |
 
 ## 结果（完成时填写）
 
