@@ -128,7 +128,7 @@
 
 ### 3）未完成项与已知限制（不影响本次验收）
 
-- 本地演示库订单/分润明细/打款单为空态，相关页面的有数据渲染未做浏览器实测，仅由单测与构建覆盖。
+- ~~本地演示库订单/分润明细/打款单为空态，相关页面的有数据渲染未做浏览器实测，仅由单测与构建覆盖。~~ **2026-12-29 已解除**：`demo_seed.sql` 已补充订单 4、订单行 5、归因快照 4、逆向单 1、分润明细 8、分润冲正 1、资金流水 22、提现 4、打款执行单 2、回调日志 2、待审核分销商 1 的演示数据（提交 `6048e56`），`DemoSeedSqlTest`（4 项）+ `DemoSeedDataMysqlRedisIntegrationTest`（1 项真实 MySQL+Redis）+ 真实 HTTP 接口均验证各列表返回有数据；浏览器端重跑未做，由 HTTP/查询服务断言覆盖。
 - 演示种子分销商密文为非法占位串，明文查看返回 400（非前端缺陷），已用新建本地演示分销商验证通过。
 - 跨浏览器与无障碍专项未测；`frontend-admin` 仍有 chunk >500 kB 构建提示。
 - 本地联调后端/前端进程已停止，本地 `.env` 与本地库修改未提交。
@@ -162,6 +162,6 @@
     - 浏览器控制台：新建标签页完成详情/子树/提现详情操作后仅剩 `[vite] connecting/connected` debug 日志，无未捕获 JS/Promise 异常与 Vue 告警。
   - 缺陷与修复：
     - 雪花 ID 精度丢失：后端 Long 雪花 ID 超出 JS 安全整数，`JSON.parse` 舍入导致 `/settlement/withdrawals/2137723410399944700` 404“提现申请不存在”；新增 `frontend-admin/src/utils/json.ts`（`parseJsonPreservingIds`）并接入 `frontend-admin/src/api/http.ts` axios `transformResponse`，JSON 中超出安全范围的整数字面量保留为字符串；同步新增 `EntityId = string | number` 类型收敛 API/抽屉 ID 字段与参数，修复 Vue prop 类型告警；`RuleSimulatePanel` 的 `row-key` 去掉 `index` 参数、`WithdrawalDetailDrawer` 与 `DistributorDetailDrawer` 的 `a-descriptions` `span` 配平以消除 ant-design-vue 告警。
-  - 环境为本地演示库，前端联调中出现的订单/分润明细/打款单数据为空态（库内对应表 0 行）；演示种子分销商密文为非法占位串，明文查看返回 400 由新建本地演示分销商验证通过（非产品缺陷）。
-- 与计划的偏差：原计划“子任务 Spec 目录”随计划归档迁至 `docs/exec-plans/completed/2026-12-28-frontend-admin-implementation-specs/`；巡检与熔断执行情况按「编排策略与执行治理」中已补充的原文保留（巡检未定时执行、熔断未触发；T3.3 运行约 31 分钟时按协调者要求在计划中先写入「已完成记录（用于超时熔断续接）」后继续收尾）。
-- 遗留技术债：无新增阻断项。备注：本地演示数据缺少订单/分润明细/打款单样本，相关页面的有数据渲染仅通过单测与构建覆盖；`frontend-admin` 仍有历史 chunk >500 kB 提示，未在本次范围处理。
+  - 本次联调时本地演示库订单/分润明细/打款单数据为空态（库内对应表 0 行）；**2026-12-29 已在 `demo_seed.sql` 补充上述演示数据并验证**（提交 `6048e56`，`make verify-backend` 373/373、`make verify-integration` 39/39、真实 HTTP 列表接口均返回有数据），详见 `docs/QUALITY_SCORE.md` 2026-12-29「演示种子补充与测试验证」记录；演示种子分销商密文为非法占位串，明文查看返回 400 由新建本地演示分销商验证通过（非产品缺陷）。
+- 与计划的偏差：原计划“子任务 Spec 目录”随计划归档迁至 `docs/exec-plans/completed/2026-12-28-frontend-admin-implementation-specs/`；巡检与熔断执行情况按「编排策略与执行治理」中已补充的原文保留（巡检未定时执行；T3.3 运行约 31 分钟时按协调者要求在计划中先写入「已完成记录（用于超时熔断续接）」后继续收尾，熔断触发 1 次）。
+- 遗留技术债：无新增阻断项。备注：`frontend-admin` 仍有历史 chunk >500 kB 提示，未在本次范围处理。

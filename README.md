@@ -66,7 +66,7 @@ make verify-frontend
 # 5. 一键全量验证（Schema 生成 + 后端测试 + 双端前端构建）
 make verify
 
-# 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（需先启动 Docker）
+# 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（含租户/分销商/订单/分润/结算/提现/打款/回调演示数据，需先启动 Docker）
 make demo-up
 ```
 
