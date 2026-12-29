@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/http'
 import {
   isCallbackSortBy,
@@ -92,25 +92,6 @@ const loading = ref(false)
 const drawerOpen = ref(false)
 const selectedLogId = ref<EntityId | null>(null)
 
-const columns = [
-  { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '渠道', dataIndex: 'channelCode', key: 'channelCode', width: 120 },
-  { title: '事件类型', dataIndex: 'eventType', key: 'eventType', width: 130 },
-  { title: '幂等键 / 外部单号', dataIndex: 'eventId', key: 'eventId', width: 240, ellipsis: true },
-  { title: '处理状态', dataIndex: 'processStatus', key: 'processStatus', width: 120 },
-  { title: '失败原因', dataIndex: 'errorMessage', key: 'errorMessage', width: 240, ellipsis: true },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 170 },
-  { title: '操作', key: 'action', width: 100, fixed: 'right' as const },
-]
-
-const pagination = computed(() => ({
-  current: pageNo.value,
-  pageSize: pageSize.value,
-  total: total.value,
-  showSizeChanger: true,
-  showTotal: (count: number) => `共 ${count} 条`,
-}))
-
 const hasActiveFilter = computed(
   () =>
     Boolean(filters.channelCode.trim()) ||
@@ -158,6 +139,14 @@ function handleTableChange(next: { current?: number; pageSize?: number }) {
   void loadCallbacks()
 }
 
+function handlePageChange(page: number) {
+  handleTableChange({ current: page })
+}
+
+function handleSizeChange(size: number) {
+  handleTableChange({ pageSize: size })
+}
+
 function openDetail(record: CallbackLogItemView) {
   selectedLogId.value = record.id
   drawerOpen.value = true
@@ -185,7 +174,7 @@ async function loadCallbacks() {
     if (result.pageNo) pageNo.value = result.pageNo
     if (result.pageSize) pageSize.value = result.pageSize
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '加载回调日志失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '加载回调日志失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -212,90 +201,124 @@ onMounted(() => {
     >
       <div class="custom-filter-item">
         <span class="custom-filter-label">外部渠道</span>
-        <a-input
-          v-model:value="filters.channelCode"
-          allow-clear
+        <el-input
+          v-model="filters.channelCode"
+          clearable
           placeholder="渠道编码，如 MALL01"
           class="filter-input"
-          @press-enter="handleSearch({ timeField: 'createdAt', from, to, sortBy, sortDir })"
+          @keyup.enter="handleSearch({ timeField: 'createdAt', from, to, sortBy, sortDir })"
         />
       </div>
       <div class="custom-filter-item">
         <span class="custom-filter-label">事件类型</span>
-        <a-select
-          v-model:value="filters.eventType"
-          :options="EVENT_TYPE_OPTIONS"
-          allow-clear
+        <el-select
+          v-model="filters.eventType"
+          clearable
           placeholder="全部事件"
           class="filter-select"
-        />
+        >
+          <el-option
+            v-for="item in EVENT_TYPE_OPTIONS"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
       </div>
       <div class="custom-filter-item">
         <span class="custom-filter-label">处理状态</span>
-        <a-select
-          v-model:value="filters.processStatus"
-          :options="PROCESS_STATUS_OPTIONS"
-          allow-clear
+        <el-select
+          v-model="filters.processStatus"
+          clearable
           placeholder="全部状态"
           class="filter-select"
-        />
+        >
+          <el-option
+            v-for="item in PROCESS_STATUS_OPTIONS"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
       </div>
       <div class="custom-filter-item">
         <span class="custom-filter-label">幂等键 / 外部单号</span>
-        <a-input
-          v-model:value="filters.eventId"
-          allow-clear
+        <el-input
+          v-model="filters.eventId"
+          clearable
           placeholder="外部事件 ID"
           class="filter-input"
-          @press-enter="handleSearch({ timeField: 'createdAt', from, to, sortBy, sortDir })"
+          @keyup.enter="handleSearch({ timeField: 'createdAt', from, to, sortBy, sortDir })"
         />
       </div>
     </DocumentFilterBar>
 
     <div class="apple-card table-card">
-      <a-table
+      <el-table
+        v-loading="loading"
         class="apple-table"
         row-key="id"
-        :columns="columns"
-        :data-source="items"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 1280 }"
-        @change="handleTableChange"
+        :data="items"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+        <el-table-column label="创建时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'eventType'">
-            {{ EVENT_TYPE_LABELS[record.eventType as CallbackEventType] ?? record.eventType }}
+        </el-table-column>
+        <el-table-column prop="channelCode" label="渠道" width="120" />
+        <el-table-column label="事件类型" width="130">
+          <template #default="{ row }">
+            {{ EVENT_TYPE_LABELS[row.eventType as CallbackEventType] ?? row.eventType }}
           </template>
-          <template v-else-if="column.key === 'eventId'">
-            <span class="tabular-nums">{{ record.eventId }}</span>
+        </el-table-column>
+        <el-table-column label="幂等键 / 外部单号" width="240" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.eventId }}</span>
           </template>
-          <template v-else-if="column.key === 'processStatus'">
+        </el-table-column>
+        <el-table-column label="处理状态" width="120">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="PROCESS_STATUS_META[record.processStatus as CallbackProcessStatus]?.tone ?? 'neutral'"
-              :label="PROCESS_STATUS_META[record.processStatus as CallbackProcessStatus]?.label ?? record.processStatus"
+              :tone="PROCESS_STATUS_META[row.processStatus as CallbackProcessStatus]?.tone ?? 'neutral'"
+              :label="PROCESS_STATUS_META[row.processStatus as CallbackProcessStatus]?.label ?? row.processStatus"
             />
           </template>
-          <template v-else-if="column.key === 'errorMessage'">
-            <span v-if="record.errorMessage" class="error-cell" :title="record.errorMessage">
-              {{ record.errorMessage }}
+        </el-table-column>
+        <el-table-column label="失败原因" width="240" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row.errorMessage" class="error-cell" :title="row.errorMessage">
+              {{ row.errorMessage }}
             </span>
             <span v-else class="muted">-</span>
           </template>
-          <template v-else-if="column.key === 'updatedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+        </el-table-column>
+        <el-table-column label="更新时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openDetail(record)">查看详情</a-button>
+        </el-table-column>
+        <el-table-column label="操作" width="100" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="openDetail(row)">查看详情</el-button>
           </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty :description="emptyDescription" />
         </template>
-        <template #emptyText>
-          <a-empty :description="emptyDescription" />
-        </template>
-      </a-table>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          :current-page="pageNo"
+          :page-size="pageSize"
+          :total="total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @current-change="handlePageChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
     </div>
 
     <CallbackLogDetailDrawer v-model:open="drawerOpen" :log-id="selectedLogId" />
@@ -308,7 +331,13 @@ onMounted(() => {
 }
 
 .table-card {
-  padding: 8px 12px 4px;
+  padding: 8px 12px 12px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 
 .custom-filter-item {
