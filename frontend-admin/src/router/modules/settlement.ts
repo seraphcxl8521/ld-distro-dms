@@ -38,7 +38,7 @@ export const settlementRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/settlement/payouts',
     name: 'tenant-settlement-payouts',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/settlement/PayoutListView.vue'),
     meta: {
       channel: 'tenant',
       title: '打款执行单',
