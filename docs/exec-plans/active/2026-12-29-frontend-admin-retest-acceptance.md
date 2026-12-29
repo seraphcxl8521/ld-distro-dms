@@ -44,7 +44,7 @@
 | 状态 | 编号 | 验收子任务名称 | 预估 | 难度 | 工作树 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [x] | R1.1 | L3 清理复核 + 静态合规与新增回归单测门禁 | 4m | 2 | 主工作树（只读） | `codex` | [R1.1](specs/issue-11-retest/R1.1-static-and-regression-tests.md) |
-| [ ] | R1.2 | B1（阻断）闭环复测 + 分润域核心回归 | 5m | 3 | 主工作树（只读） | `codex` | [R1.2](specs/issue-11-retest/R1.2-b1-commission-simulate.md) |
+| [x] | R1.2 | B1（阻断）闭环复测 + 分润域核心回归 | 5m | 3 | 主工作树（只读） | `codex` | [R1.2](specs/issue-11-retest/R1.2-b1-commission-simulate.md) |
 | [ ] | R1.3 | M3 + L1 + M4 闭环复测 + 分销商/订单/双通道抽检 | 5m | 2 | 主工作树（只读） | `codex` | [R1.3](specs/issue-11-retest/R1.3-m3-l1-m4-distributor-order.md) |
 | [ ] | R1.4 | L2 闭环复测 + 结算/系统集成只读回归 | 4m | 2 | 主工作树（只读） | `codex` | [R1.4](specs/issue-11-retest/R1.4-l2-user-mobile-and-readonly.md) |
 
@@ -78,7 +78,7 @@
 | --- | --- | --- | --- | --- | --- |
 | R0 | -（主任务独占） | 隔离环境搭建与基线探针 | - | done | 见下方 R0 说明 |
 | R1.1 | ctx_fc943cd9b3a5（task_7675c9b8dc64） | L3 清理复核 + 静态合规与新增回归单测门禁 | 1798522220 / 13:30:20 | done | codex；`make verify-frontend` 0（9 文件 55/55）、后端定向 33/33、L3 已闭环（`download.ts` 无旧 fetch 死代码；`QUALITY_SCORE.md` 种子行数一致；无 `X-Tenant-Id`/硬编码密钥）；13:31 完成 |
-| R1.2 | ctx_251de4c624b1（task_705f7b15396c） | B1 闭环复测 + 分润域核心回归 | 1798522220 / 13:30:20 | running | codex；Orca Run `run_2293c95c9c21` |
+| R1.2 | ctx_251de4c624b1（task_705f7b15396c） | B1 闭环复测 + 分润域核心回归 | 1798522220 / 13:30:20 | done | codex；12/12 PASS（`levelRates` `{1:500,2:200}`、配置页 5.00%/2.00%/最大 7.00%、试算 10000 分→700 分=¥7.00、明细 8 条/冲正 1 条/详情 200、pageerror=0；唯一 console 404 为 `/favicon.ico`）；13:33 完成 |
 | R1.3 | ctx_203749864f63（task_f30476c40995） | M3+L1+M4 闭环复测 + 分销商/订单/双通道抽检 | 1798522220 / 13:30:20 | running | codex；Orca Run `run_2293c95c9c21` |
 | R1.4 | ctx_d0704626a976（task_8f5837650df1） | L2 闭环复测 + 结算/系统集成只读回归 | 1798522316 / 13:31:56 | running | codex；R1.1 完成释放槽位后滚动派发 |
 | R2.1 | 待派发 | M1 闭环复测 + 受控 CSV 导出与 10 秒限流回归 | - | pending | 等 Wave R1 全部完成 |
@@ -93,6 +93,7 @@
 | 13:29:04（epoch 1798522144） | R0 搭建完成（主任务） | R1 待派发 | 隔离环境 18601–18604 全部就绪（MySQL/Redis 容器、后端 18603、前端 18604），平台/租户登录接口 `code=0`；Orca Run `run_2293c95c9c21` 已创建 | 继续；准备派发 Wave R1（3 并发滚动 R1.1/R1.2/R1.3，R1.4 待槽位） |
 | 13:30:20（epoch 1798522220） | 派发登记（主任务） | R1.1–R1.3 0m | 隔离环境 18601–18604 就绪；R1.1/R1.2/R1.3 三个 codex worker 均 start ready（Orca Run `run_2293c95c9c21`）；R1.4 待槽位滚动派发 | 继续；无 25m 预警 |
 | 13:31:56（epoch 1798522316） | worker_done 唤醒（R1.1） | R1.2 1.6m / R1.3 1.6m / R1.4 0m | R1.1 完成：`make verify-frontend` 退出码 0（frontend-admin 9 文件 55/55，frontend-mobile 构建成功）；后端定向单测 33/33（DemoSeedSqlTest 5 + TenantUserServiceTest 18 + TenantUserControllerTest 10）；L3 闭环（`utils/download.ts` 无 `exportCsvBlob`/`fetch(` 死代码、现役 `api/http.ts:266`；种子行数 18/3/2 与 `QUALITY_SCORE.md` 一致；`X-Tenant-Id` 在 `api/http.ts:106` 显式 delete；无硬编码密钥）；仅更新 R1.1 Spec 已完成记录；R1.4 派发即 ready | 继续；无 25m 预警 |
+| 13:33:46（epoch 1798522426） | worker_done 唤醒（R1.2） | R1.3 3.4m / R1.4 1.8m | R1.2 完成：断言 12/12 PASS，B1 闭环（规则 2001 `levelRates={"1":500,"2":200}`，配置页 5.00%/2.00%/理论最大 7.00%，在线试算 10000 分→2 条 500+200=700 分=¥7.00，明细 total=8、详情 7408/7405 200、冲正 total=1，pageerror=0；唯一 console error 为 `/favicon.ico` 404）；仅更新 R1.2 Spec 已完成记录 | 继续；无 25m 预警 |
 
 ## 结果（完成时填写）
 
