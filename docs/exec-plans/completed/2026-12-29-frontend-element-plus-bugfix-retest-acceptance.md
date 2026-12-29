@@ -1,6 +1,6 @@
 # frontend-admin Element Plus 迁移验收 Bug 修复独立集成复测计划（Issue #13 / PR #14）
 
-- **状态**：Active（已确认，执行中）
+- **状态**：Completed（R0–R3 全部完成，最终判定 Passing，已归档至 `docs/exec-plans/completed/`）
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#13 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus](https://github.com/seraphcxl8521/ld-distro-dms/issues/13)
 - **关联 Draft PR**：[#14 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus (#13)](https://github.com/seraphcxl8521/ld-distro-dms/pull/14)
@@ -44,11 +44,11 @@
 
 | 状态 | 编号 | 验收子任务名称 | 预估时长 | 难度 | 工作树 | 执行体 |
 | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | R2 | 静态零残留复核与 `make verify-frontend` 门禁复跑 | 3 分钟 | 1 | 主工作树 | 主任务 |
+| [x] | R2 | 静态零残留复核与 `make verify-frontend` 门禁复跑 | 3 分钟 | 1 | 主工作树 | 主任务 |
 
 ### Wave R3：汇总判定、环境销毁与文档/PR 收尾（主任务独占）
 
-- [ ] **R3**：汇总 R1.1–R2 断言与缺陷定级，输出 Passing/Failing 判定；更新 `docs/QUALITY_SCORE.md`、`AGENTS.md` 当前状态；归档计划与 Spec 至 `completed/`；销毁隔离环境并确认端口 18701–18704 清空；推送分支并更新 Draft PR #14 正文与评论。
+- [x] **R3**：汇总 R1.1–R2 断言与缺陷定级，输出 Passing/Failing 判定；更新 `docs/QUALITY_SCORE.md`、`AGENTS.md` 当前状态；归档计划与 Spec 至 `completed/`；销毁隔离环境并确认端口 18701–18704 清空；推送分支并更新 Draft PR #14 正文与评论。
 
 ## 主任务巡检台账与 25/30 分钟熔断治理协议
 
@@ -66,8 +66,8 @@
 | R0 | -（主任务独占） | 隔离环境搭建与基线探针 | 2026-12-29 20:55 CST | Done | 隔离 MySQL/Redis 容器、后端 18703、前端 18704 就绪，health 200，双端登录 code=0；临时凭据 `/private/tmp/dms-epacc/creds.env` |
 | R1.1 | `ctx_208ae57a8f38` / `task_372ca057f7ab` | 分润域 Low-1 闭环 + 核心回归 | 2026-12-29 20:56 CST | Done | 30/30 PASS，0 FAIL，0 缺陷；entry-row 内宽 42px、padding 10px |
 | R1.2 | `ctx_641f1065a840` / `task_d95ecdbd9cbe` | 结算域 Low-2 闭环 + 回归 | 2026-12-29 20:56 CST | Done | 45/45 PASS，0 FAIL，0 缺陷；el-descriptions 2 列带边框、4 项标签、无死样式 |
-| R2 | -（主任务） | 静态零残留与前端门禁 | - | Pending | 待 R1 完成后执行 |
-| R3 | -（主任务） | 汇总、清理、文档与 PR 评论 | - | Pending | 待 R2 完成后执行 |
+| R2 | -（主任务） | 静态零残留与前端门禁 | 2026-12-29 21:01 CST | Done | `rg` 0 命中（exit 1）；`make verify-frontend` exit 0（Vitest 9 文件 55/55、vite build 2.53s、mobile H5 + mp-weixin DONE） |
+| R3 | -（主任务） | 汇总、清理、文档与 PR 评论 | 2026-12-29 21:01 CST | Done | Passing；75/75 PASS；环境已销毁；文档归档；分支推送、PR #14 正文与评论已更新 |
 
 ### 巡检日志
 
@@ -75,10 +75,16 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-29 20:55 CST | R0 完成 | - | 隔离环境 18701–18704 就绪，后端 health 200、前端 200，平台/租户登录 code=0 | 准备派发 R1.1/R1.2 |
 | 2026-12-29 20:56 CST | 派发登记 | R1.1 0m / R1.2 0m | 两个 `codex` worker ready（`ctx_208ae57a8f38`、`ctx_641f1065a840`），隔离端口 18701–18704 全部 LISTEN | 已登记台账，启动 5 分钟巡检 cron |
-
-## 结果（完成时填写）
-
-- 待执行完成后补充最终判定、断言统计、缺陷清单、环境清理核验、文档与 PR 更新记录。
 | 2026-12-29 20:58 CST | 定时巡检（cron，主任务对话） | R1.1 2.5m / R1.2 2.5m | 两者均 in_progress；R1.1 已产出 6 张截图（规则列表/编辑/覆盖抽屉/试算面板/试算结果/明细详情）与 `retest.mjs`，正在整理断言；R1.2 已写好 `run.mjs` 正在执行；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200；两份 Spec 尚未写入完成记录 | 继续；无 25m 预警（21:21） |
 | 2026-12-29 20:59 CST | worker_done | R1.1 3m / R1.2 3m | R1.1 完成（30/30 PASS：`.entry-row`/`.chain-row` padding 10px，entry-row 内宽 42px、chain-row 82.06/55.8px，试算 500+200=700 分 ¥7.00，pageerror=0）；R1.2 运行中；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 登记 R1.1 Done，等待 R1.2 |
 | 2026-12-29 21:00 CST | worker_done | R1.1 4m / R1.2 4m | R1.2 完成（45/45 PASS：`.el-descriptions` 数量 1、2 列带边框、4 项标签顺序正确、`.detail-meta` 等 DOM 0、4 张 294px 余额卡片保留；流水/提现/打款/配置/渠道/回调/账号/角色回归正常，零写请求，pageerror=0）；R1.1 已完成（30/30 PASS） | 登记 R1.2 Done，进入 Wave R2 |
+| 2026-12-29 21:01 CST | R2/R3 主任务收尾 | 0m（全部完成） | R2：`rg` 0 命中、`make verify-frontend` exit 0（55/55、vite build 2.53s、mobile H5+mp-weixin DONE）；R3：汇总 75/75 PASS 判定 Passing，销毁隔离环境并复核端口/容器/临时目录清零，更新 QUALITY_SCORE/AGENTS，归档计划与 Spec，推送分支并更新 PR #14 正文与评论 | 完成；删除复测巡检 cron |
+
+## 结果（完成时填写）
+
+- **最终判定**：**Passing**（0 Blocker / 0 High / 0 Medium / 0 Low；两项 Low 修复均经独立闭环复测确认）
+- **断言统计**：R1.1 30/30 PASS + R1.2 45/45 PASS = **75 项断言：75 PASS / 0 FAIL**；R2 静态零残留 0 命中、`make verify-frontend` 退出码 0（frontend-admin `vue-tsc --noEmit` + Vitest 9 文件 55/55 + `vite build` built in 2.53s；frontend-mobile `vue-tsc --noEmit` + `build:h5` + `build:mp-weixin` 两处 `DONE Build complete`）。
+- **Low-1 闭环证据（R1.1）**：`.entry-row` 的 `#prepend`/`#append` 计算 padding 均为 `10px`（RATE_BPS 与 FIXED_AMOUNT 两模式），外层 `132px`、内部 `input` 宽 `42px`（首轮约 2px），等级序号输入宽 `50.41px`，行内无重叠溢出；`.chain-row` `#prepend` padding `10px`，内部输入宽 `82.06px`/`55.8px`；试算 500+200=700 分、合计 `¥7.00` `tabular-nums` 右对齐；`pageerror=0`。
+- **Low-2 闭环证据（R1.2）**：抽屉内 `.el-descriptions` 数量 1、2 列带边框 `size=small`，4 项标签「分销商 ID」「账户 ID」「账户状态」「更新时间」顺序正确，数值 `tabular-nums`、`StatusBadge` 与格式化时间正常；`.detail-meta`/`.meta-item`/`.meta-label`/`.meta-value` DOM 计数 0；4 张 `.bucket-card` 宽 `294px` 等宽、`MoneyText` `tabular-nums`，`.detail-hint` 保留；流水 18 行、提现 3 行（含打款子表逐行核验）、打款 2 行、业务配置/外部渠道/回调日志/账号/角色只读回归正常，零业务写请求。
+- **隔离环境清理核验**：已停止隔离后端（:18703）与前端（:18704）进程，`docker rm -f ld-distro-dms-epacc-mysql ld-distro-dms-epacc-redis`，删除 `/private/tmp/dms-epacc`；复核端口 18701–18704 无监听、无 epacc 容器、curl 000。
+- **文档与 PR**：`docs/QUALITY_SCORE.md` 追加复测验证记录，`AGENTS.md` 当前状态同步，本计划与 2 份 Spec 归档至 `docs/exec-plans/completed/2026-12-29-frontend-element-plus-bugfix-retest-acceptance*`；分支推送至 `feat/frontend-element-plus`，Draft PR #14 正文追加复测结论并发表评论。
