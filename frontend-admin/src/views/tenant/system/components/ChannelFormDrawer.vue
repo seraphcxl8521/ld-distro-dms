@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/http'
 import {
   CHANNEL_TYPE_OPTIONS,
@@ -131,7 +131,7 @@ async function handleSubmit() {
             extraConfigJson: extra,
           })
       open.value = false
-      message.success('外部渠道已更新')
+      ElMessage.success('外部渠道已更新')
       emit('updated', updated)
     } else {
       const created = isMallWebhook.value
@@ -149,11 +149,11 @@ async function handleSubmit() {
           })
       form.secret = ''
       open.value = false
-      message.success('外部渠道已创建')
+      ElMessage.success('外部渠道已创建')
       emit('created', created)
     }
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '保存外部渠道失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '保存外部渠道失败，请稍后重试')
   } finally {
     submitting.value = false
   }
@@ -166,112 +166,133 @@ function handleCancel() {
 </script>
 
 <template>
-  <a-drawer
-    v-model:open="open"
+  <el-drawer
+    v-model="open"
     :title="isEdit ? '编辑外部渠道' : '新建外部渠道'"
-    :width="520"
-    :mask-closable="false"
+    size="520px"
+    :close-on-click-modal="false"
     destroy-on-close
   >
-    <a-form layout="vertical" :model="form" @submit.prevent="handleSubmit">
-      <a-form-item
+    <el-form label-position="top" :model="form" @submit.prevent="handleSubmit">
+      <el-form-item
         label="渠道类型"
         :required="!isEdit"
-        :validate-status="errors.channelType ? 'error' : undefined"
-        :help="errors.channelType || undefined"
+        :error="errors.channelType || undefined"
       >
-        <a-select
-          v-model:value="form.channelType"
-          :options="CHANNEL_TYPE_OPTIONS"
+        <el-select
+          v-model="form.channelType"
           :disabled="isEdit"
           placeholder="请选择渠道类型"
-        />
-      </a-form-item>
+          style="width: 100%"
+        >
+          <el-option
+            v-for="option in CHANNEL_TYPE_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </el-form-item>
 
-      <a-form-item
+      <el-form-item
         label="渠道编码"
         :required="!isEdit"
-        :validate-status="errors.channelCode ? 'error' : undefined"
-        :help="errors.channelCode || '2~64 位字母、数字、下划线或连字符，创建后不可修改'"
+        :error="errors.channelCode || undefined"
       >
-        <a-input v-model:value="form.channelCode" :disabled="isEdit" placeholder="例如 MALL_MAIN" :maxlength="64" />
-      </a-form-item>
+        <el-input v-model="form.channelCode" :disabled="isEdit" placeholder="例如 MALL_MAIN" :maxlength="64" />
+        <div v-if="!errors.channelCode" class="form-hint">2~64 位字母、数字、下划线或连字符，创建后不可修改</div>
+      </el-form-item>
 
       <template v-if="isMallWebhook">
-        <a-alert
+        <el-alert
           v-if="!isEdit"
           type="info"
           show-icon
+          :closable="false"
           class="form-tip"
-          message="商城回调渠道的 AppKey 与密钥由系统创建时自动生成，密钥仅在创建成功后展示一次。"
+          title="商城回调渠道的 AppKey 与密钥由系统创建时自动生成，密钥仅在创建成功后展示一次。"
         />
-        <a-alert
+        <el-alert
           v-else
           type="info"
           show-icon
+          :closable="false"
           class="form-tip"
-          message="商城回调渠道不支持直接修改 AppKey 或密钥，如需更换请使用「轮换密钥」。"
+          title="商城回调渠道不支持直接修改 AppKey 或密钥，如需更换请使用「轮换密钥」。"
         />
       </template>
 
       <template v-else>
-        <a-form-item
+        <el-form-item
           label="AppKey"
           :required="!isEdit"
-          :validate-status="errors.appKey ? 'error' : undefined"
-          :help="errors.appKey || (isEdit ? '留空表示不修改' : undefined)"
+          :error="errors.appKey || undefined"
         >
-          <a-input
-            v-model:value="form.appKey"
+          <el-input
+            v-model="form.appKey"
             :placeholder="isEdit ? '留空表示不修改' : '请输入渠道 AppKey'"
             autocomplete="off"
             :maxlength="1024"
           />
-        </a-form-item>
+          <div v-if="!errors.appKey && isEdit" class="form-hint">留空表示不修改</div>
+        </el-form-item>
 
-        <a-form-item
+        <el-form-item
           label="密钥"
           :required="!isEdit"
-          :validate-status="errors.secret ? 'error' : undefined"
-          :help="errors.secret || (isEdit ? '留空表示不修改；已配置的密钥不会回显' : '打款渠道密钥仅加密保存，创建后不会回显')"
+          :error="errors.secret || undefined"
         >
-          <a-input-password
-            v-model:value="form.secret"
+          <el-input
+            v-model="form.secret"
+            type="password"
+            show-password
             :placeholder="isEdit ? '留空表示不修改' : '请输入渠道密钥'"
             autocomplete="new-password"
             :maxlength="2048"
           />
-        </a-form-item>
+          <div v-if="!errors.secret" class="form-hint">
+            {{ isEdit ? '留空表示不修改；已配置的密钥不会回显' : '打款渠道密钥仅加密保存，创建后不会回显' }}
+          </div>
+        </el-form-item>
       </template>
 
-      <a-form-item
+      <el-form-item
         label="扩展配置（JSON）"
-        :validate-status="errors.extraConfigJson ? 'error' : undefined"
-        :help="errors.extraConfigJson || '可选，须为合法 JSON，例如回调地址或商户号等渠道参数'"
+        :error="errors.extraConfigJson || undefined"
       >
-        <a-textarea
-          v-model:value="form.extraConfigJson"
+        <el-input
+          v-model="form.extraConfigJson"
+          type="textarea"
           :rows="5"
           placeholder='例如 {"notifyUrl":"https://example.com/callback"}'
           spellcheck="false"
         />
-      </a-form-item>
-    </a-form>
+        <div v-if="!errors.extraConfigJson" class="form-hint">可选，须为合法 JSON，例如回调地址或商户号等渠道参数</div>
+      </el-form-item>
+    </el-form>
 
     <template #footer>
       <div class="drawer-footer">
-        <a-button :disabled="submitting" @click="handleCancel">取消</a-button>
-        <a-button type="primary" :loading="submitting" @click="handleSubmit">
+        <el-button :disabled="submitting" @click="handleCancel">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">
           {{ isEdit ? '保存修改' : '创建渠道' }}
-        </a-button>
+        </el-button>
       </div>
     </template>
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped>
 .form-tip {
   margin-bottom: 16px;
+}
+
+.form-hint {
+  width: 100%;
+  margin-top: 4px;
+  color: var(--apple-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .drawer-footer {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import { CopyOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { CopyDocument } from '@element-plus/icons-vue'
 
 interface Props {
   /** 弹窗标题 */
@@ -57,9 +57,9 @@ async function handleCopy() {
   try {
     const copied = await copyText(props.secret)
     if (copied) {
-      message.success('密钥已复制到剪贴板')
+      ElMessage.success('密钥已复制到剪贴板')
     } else {
-      message.warning('复制失败，请手动选中密钥后复制')
+      ElMessage.warning('复制失败，请手动选中密钥后复制')
     }
   } finally {
     copying.value = false
@@ -76,20 +76,20 @@ watch(open, (value) => {
 </script>
 
 <template>
-  <a-modal
-    v-model:open="open"
+  <el-dialog
+    v-model="open"
     :title="props.title"
-    :width="560"
-    :mask-closable="false"
-    :keyboard="false"
+    width="560px"
+    :close-on-click-modal="false"
+    :close-on-press-escape="false"
     destroy-on-close
-    @cancel="handleClose"
   >
     <div class="one-time-secret">
-      <a-alert
+      <el-alert
         type="warning"
         show-icon
-        message="该密钥仅展示一次，关闭后不可再次查看"
+        :closable="false"
+        title="该密钥仅展示一次，关闭后不可再次查看"
         description="请立即复制并妥善保存至安全位置；关闭本窗口后系统将不再回显此明文密钥。"
       />
 
@@ -111,16 +111,23 @@ watch(open, (value) => {
     </div>
 
     <template #footer>
-      <a-button @click="handleClose">我已保存，关闭</a-button>
-      <a-button type="primary" :loading="copying" :disabled="!props.secret" @click="handleCopy">
-        <template #icon><CopyOutlined /></template>
-        复制密钥
-      </a-button>
+      <div class="dialog-footer">
+        <el-button @click="handleClose">我已保存，关闭</el-button>
+        <el-button type="primary" :icon="CopyDocument" :loading="copying" :disabled="!props.secret" @click="handleCopy">
+          复制密钥
+        </el-button>
+      </div>
     </template>
-  </a-modal>
+  </el-dialog>
 </template>
 
 <style scoped>
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .one-time-secret {
   display: flex;
   flex-direction: column;
