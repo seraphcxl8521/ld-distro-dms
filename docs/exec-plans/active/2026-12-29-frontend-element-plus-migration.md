@@ -44,7 +44,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T0 | Wave 0 | 底座依赖与 Apple HIG 变量初始化 | 否（主工作树 / `feat/frontend-element-plus`） | 5 分钟 | 3 | `claude` | [T0](2026-12-29-frontend-element-plus-migration-specs/T0-foundation-and-theme.md) | Done | 2026-12-29 18:23 | a499f60；type-check/test 55/55/build 通过 |
 | T1.1 | Wave 1 | 核心业务与安全公共组件 | 是（`feat/ep-t1-1-common-components`） | 5–6 分钟 | 3 | `claude` | [T1.1](2026-12-29-frontend-element-plus-migration-specs/T1.1-common-components.md) | Running | 2026-12-29 18:27 | dispatch ctx_a97a30984597 |
-| T1.2 | Wave 1 | 布局外壳、登录、工作台与错误页 | 是（`feat/ep-t1-2-layout-auth-workbench`） | 5–6 分钟 | 2 | `pi` | [T1.2](2026-12-29-frontend-element-plus-migration-specs/T1.2-layout-auth-workbench.md) | Running | 2026-12-29 18:27 | dispatch ctx_11f27bcd836c |
+| T1.2 | Wave 1 | 布局外壳、登录、工作台与错误页 | 是（`feat/ep-t1-2-layout-auth-workbench`） | 5–6 分钟 | 2 | `pi` | [T1.2](2026-12-29-frontend-element-plus-migration-specs/T1.2-layout-auth-workbench.md) | Done | 2026-12-29 18:27 | 7e2ed79；type-check/test 55/55；零残留 |
 | T1.3 | Wave 1 | 平台端租户与管理员模块 | 是（`feat/ep-t1-3-platform`） | 6–7 分钟 | 2 | `pi` | [T1.3](2026-12-29-frontend-element-plus-migration-specs/T1.3-platform.md) | Running | 2026-12-29 18:27 | dispatch ctx_a70affddcbfb |
 | T1.4 | Wave 1 | 分销商详情、子树与高危弹窗 | 是（`feat/ep-t1-4-distributor-detail`） | 6–7 分钟 | 3 | `claude` | [T1.4](2026-12-29-frontend-element-plus-migration-specs/T1.4-distributor-detail.md) | Running | 2026-12-29 18:27 | dispatch ctx_ccf4e20abf3b |
 | T1.5 | Wave 1 | 分销商与等级列表及建档 | 是（`feat/ep-t1-5-distributor-lists`） | 5–6 分钟 | 2 | `pi` | [T1.5](2026-12-29-frontend-element-plus-migration-specs/T1.5-distributor-lists.md) | Running | 2026-12-29 18:27 | dispatch ctx_a14ca546e535 |
