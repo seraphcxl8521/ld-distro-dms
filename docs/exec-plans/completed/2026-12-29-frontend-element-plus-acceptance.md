@@ -8,7 +8,7 @@
 - **关联 Draft PR**：[#14 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus (#13)](https://github.com/seraphcxl8521/ld-distro-dms/pull/14)
 - **主工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-element-plus`
 - **验收分支**：`feat/frontend-element-plus`（基线提交 `e5d0ae1`）
-- **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-29-frontend-element-plus-acceptance-specs/`
+- **子任务 Spec 目录**：`docs/exec-plans/completed/2026-12-29-frontend-element-plus-acceptance-specs/`
 - **关联文档**：[已完成迁移执行计划](../completed/2026-12-29-frontend-element-plus-migration.md)、[DESIGN.md](../../DESIGN.md)、[FRONTEND.md](../../FRONTEND.md)、[SECURITY.md](../../SECURITY.md)、[QUALITY_SCORE.md](../../QUALITY_SCORE.md)
 
 ## 验收目标与大范围覆盖边界
@@ -113,4 +113,4 @@
 | 20:24:43 | 定时巡检（cron，主任务对话） | A2.2 18.5m | A2.2 `ctx_c1a1f6b40781` 运行中：Part 1 高危弹窗护栏与 Part 2a 角色跨组勾选/回显已 24 PASS / 0 FAIL（截图 01–04），当前脚本在创建临时账号时卡在角色下拉（`el-select` 点击未展开），worker 正在调整脚本选择器；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 继续；无 25m 预警（20:31） |
 | 20:29:44 | 定时巡检（cron，主任务对话） | A2.2 23.5m | A2.2 `ctx_c1a1f6b40781` 运行中：已产出截图 05-rbac-403 / 06-pii-revealed / 07-pii-destroyed-reopen，正在复核 D1–D6 等高危弹窗与 RBAC/PII 断言；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 继续；满 25m（20:31）未交付即发交接预警 |
 | 20:34:44 | 定时巡检（cron，主任务对话） | A2.2 28.5m | A2.2 `ctx_c1a1f6b40781` 运行中：正在目检 PII 明文截图（19936259193、30s 后隐藏、隐藏明文按钮），尚未写 Spec；已发交接预警（要求立即收尾写记录、清理 acc_ep_tmp_ 临时数据并回报）；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 30 分钟硬熔断线 20:36:16 |
-
+| 20:44 | A2.2 完成（56 PASS）+ A3 汇总与清理（主任务） | 0m（全部完成） | A2.2 于 20:36 前完成（56 PASS / 0 FAIL，0 缺陷，临时数据已清理；主任务独立复核隔离库：角色 3、账号 2、分销商 3、acc_ep_tmp_ 活跃 0、outbox 临时 0）；A3：汇总 317 项断言 316 PASS / 1 FAIL（Low），判定 Passing；已停止隔离后端/前端进程，`docker rm -f ld-distro-dms-epacc-mysql ld-distro-dms-epacc-redis`，删除 `/private/tmp/dms-epacc`，复核 18701–18704 无监听、无 epacc 容器、curl 000；已登记 QUALITY_SCORE 并归档至 completed | 完成；删除验收巡检 cron |
