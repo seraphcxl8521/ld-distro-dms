@@ -198,7 +198,7 @@ class TenantSettlementQueryServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listLedger(TENANT_ID,
-                new TenantLedgerListQuery(null, null, null, null, null, null, null, "bizNo", null, 1, 20)))
+                new TenantLedgerListQuery(null, null, null, null, null, null, null, "bogus", null, 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("sortBy")
                 .extracting(e -> ((BusinessException) e).getErrorCode())
@@ -350,7 +350,7 @@ class TenantSettlementQueryServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listWithdrawals(TENANT_ID,
-                new TenantWithdrawalListQuery(null, null, null, null, null, null, null, "feeAmount", null, 1, 20)))
+                new TenantWithdrawalListQuery(null, null, null, null, null, null, null, "bogus", null, 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("sortBy")
                 .extracting(e -> ((BusinessException) e).getErrorCode())
@@ -512,7 +512,7 @@ class TenantSettlementQueryServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listPayouts(TENANT_ID,
-                new TenantPayoutListQuery(null, null, null, null, null, null, null, null, "attemptNo", null, 1, 20)))
+                new TenantPayoutListQuery(null, null, null, null, null, null, null, null, "bogus", null, 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("sortBy")
                 .extracting(e -> ((BusinessException) e).getErrorCode())

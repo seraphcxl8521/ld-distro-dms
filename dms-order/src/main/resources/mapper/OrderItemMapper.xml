@@ -22,8 +22,21 @@
             <when test="q.sortBy == 'expectedSettleAt'">o.expected_settle_at</when>
             <when test="q.sortBy == 'settledAt'">o.settled_at</when>
             <when test="q.sortBy == 'closedAt'">o.closed_at</when>
+            <when test="q.sortBy == 'itemId'">i.id</when>
+            <when test="q.sortBy == 'orderNo'">o.order_no</when>
+            <when test="q.sortBy == 'externalOrderNo'">o.external_order_no</when>
+            <when test="q.sortBy == 'channelCode'">o.channel_code</when>
+            <when test="q.sortBy == 'distributorId'">o.distributor_id</when>
+            <when test="q.sortBy == 'orderStatus'">o.order_status</when>
+            <when test="q.sortBy == 'externalItemId'">i.external_item_id</when>
+            <when test="q.sortBy == 'externalSkuId'">i.external_sku_id</when>
+            <when test="q.sortBy == 'externalCategoryId'">i.external_category_id</when>
+            <when test="q.sortBy == 'skuName'">i.sku_name</when>
+            <when test="q.sortBy == 'quantity'">i.quantity</when>
             <when test="q.sortBy == 'paidAmount'">i.paid_amount</when>
             <when test="q.sortBy == 'commissionableAmount'">i.commissionable_amount</when>
+            <when test="q.sortBy == 'refundedQuantity'">i.refunded_quantity</when>
+            <when test="q.sortBy == 'refundedAmount'">i.refunded_amount</when>
             <otherwise>o.created_at</otherwise>
         </choose>
     </sql>

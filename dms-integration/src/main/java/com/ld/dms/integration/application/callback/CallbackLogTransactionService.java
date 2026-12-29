@@ -115,11 +115,22 @@ public class CallbackLogTransactionService {
                 .eq(notBlank(q.eventId()), CallbackLogEntity::getEventId, trim(q.eventId()))
                 .ge(q.from() != null, CallbackLogEntity::getCreatedAt, q.from())
                 .lt(q.to() != null, CallbackLogEntity::getCreatedAt, q.to());
-        if (SORT_BY_CREATED_AT.equals(sortBy)) {
-            wrapper.orderBy(true, asc, CallbackLogEntity::getCreatedAt)
+        switch (sortBy) {
+            case SORT_BY_CREATED_AT -> wrapper.orderBy(true, asc, CallbackLogEntity::getCreatedAt)
                     .orderBy(true, asc, CallbackLogEntity::getId);
-        } else {
-            wrapper.orderBy(true, asc, CallbackLogEntity::getId);
+            case "channelCode" -> wrapper.orderBy(true, asc, CallbackLogEntity::getChannelCode)
+                    .orderBy(true, asc, CallbackLogEntity::getId);
+            case "eventType" -> wrapper.orderBy(true, asc, CallbackLogEntity::getEventType)
+                    .orderBy(true, asc, CallbackLogEntity::getId);
+            case "processStatus" -> wrapper.orderBy(true, asc, CallbackLogEntity::getProcessStatus)
+                    .orderBy(true, asc, CallbackLogEntity::getId);
+            case "eventId" -> wrapper.orderBy(true, asc, CallbackLogEntity::getEventId)
+                    .orderBy(true, asc, CallbackLogEntity::getId);
+            case "errorMessage" -> wrapper.orderBy(true, asc, CallbackLogEntity::getErrorMessage)
+                    .orderBy(true, asc, CallbackLogEntity::getId);
+            case "updatedAt" -> wrapper.orderBy(true, asc, CallbackLogEntity::getUpdatedAt)
+                    .orderBy(true, asc, CallbackLogEntity::getId);
+            default -> wrapper.orderBy(true, asc, CallbackLogEntity::getId);
         }
         Page<CallbackLogEntity> pageResult = callbackLogMapper.selectPage(
                 new Page<>(page.pageNo(), page.pageSize()), wrapper);
@@ -176,15 +187,20 @@ public class CallbackLogTransactionService {
         }
     }
 
+    private static final java.util.Set<String> SORTABLE_FIELDS = java.util.Set.of(
+            SORT_BY_CREATED_AT, SORT_BY_ID, "channelCode", "eventType", "processStatus",
+            "eventId", "errorMessage", "updatedAt");
+
     private static String normalizeSortBy(String sortBy) {
         if (!notBlank(sortBy)) {
             return SORT_BY_ID;
         }
         String trimmed = sortBy.trim();
-        if (SORT_BY_CREATED_AT.equals(trimmed) || SORT_BY_ID.equals(trimmed)) {
+        if (SORTABLE_FIELDS.contains(trimmed)) {
             return trimmed;
         }
-        throw new BusinessException(ErrorCode.BAD_REQUEST, "sortBy 仅支持 createdAt 或 id");
+        throw new BusinessException(ErrorCode.BAD_REQUEST,
+                "sortBy 仅支持 id、createdAt、channelCode、eventType、processStatus、eventId、errorMessage、updatedAt");
     }
 
     private static boolean normalizeSortDir(String sortDir) {

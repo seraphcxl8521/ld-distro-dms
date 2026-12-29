@@ -117,13 +117,6 @@ export const ORDER_TIME_FIELD_OPTIONS = [
   { label: '关闭时间', value: 'closedAt' },
 ]
 
-/** sortBy 白名单与展示文案（对齐 OrderQueryFields.OrderSortField） */
-export const ORDER_SORT_BY_OPTIONS = [
-  ...ORDER_TIME_FIELD_OPTIONS,
-  { label: '实付总额', value: 'totalPaidAmount' },
-  { label: '可分润金额', value: 'commissionableAmount' },
-]
-
 /** 订单状态选项 */
 export const ORDER_STATUS_OPTIONS: { label: string; value: OrderStatus }[] = [
   { label: '已支付', value: 'PAID' },

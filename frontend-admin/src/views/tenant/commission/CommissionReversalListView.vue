@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import {
-  COMMISSION_REVERSAL_SORT_BY_OPTIONS,
   COMMISSION_REVERSAL_TIME_FIELD_OPTIONS,
   REVERSAL_SOURCE_STATUS_LABELS,
   REVERSAL_SOURCE_STATUS_OPTIONS,
@@ -23,6 +22,7 @@ import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 
 interface FilterQuery {
   timeField: string
@@ -69,10 +69,22 @@ const pagination = reactive({
   total: 0,
 })
 
+const tableRef = ref<TableInstance>()
 const appliedQuery = ref<CommissionReversalQuery>({ ...DEFAULTS })
 // 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
 const draftFilter = ref<DocumentFilterQuery>({ ...DEFAULTS })
 let requestSeq = 0
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    appliedQuery.value = { ...appliedQuery.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pagination.current = 1
+    void fetchReversals()
+  },
+})
 
 const hasActiveFilters = computed(() => {
   const query = appliedQuery.value
@@ -154,7 +166,10 @@ function handleReset(query: FilterQuery) {
   filters.reverseOrderId = undefined
   filters.beneficiaryDistributorId = undefined
   filters.sourceStatus = undefined
-  appliedQuery.value = { ...query }
+  resetSort(tableRef.value)
+  const next = { ...query, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = next
+  appliedQuery.value = next
   pagination.current = 1
   void fetchReversals()
 }
@@ -187,7 +202,8 @@ void fetchReversals()
 
     <DocumentFilterBar
       :time-field-options="COMMISSION_REVERSAL_TIME_FIELD_OPTIONS"
-      :sort-by-options="COMMISSION_REVERSAL_SORT_BY_OPTIONS"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -253,18 +269,26 @@ void fetchReversals()
         :closable="false"
         :title="errorMessage"
       />
-      <el-table v-loading="loading" class="apple-table" :data="reversals" row-key="id">
-        <el-table-column label="冲正流水 ID" width="140">
+      <el-table
+        ref="tableRef"
+        v-loading="loading"
+        class="apple-table"
+        :data="reversals"
+        row-key="id"
+        :default-sort="defaultSort"
+        @sort-change="handleSortChange"
+      >
+        <el-table-column prop="id" label="冲正流水 ID" width="140" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="逆向订单 ID" width="130">
+        <el-table-column prop="reverseOrderId" label="逆向订单 ID" width="130" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.reverseOrderId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="原订单 / 订单行" width="190">
+        <el-table-column prop="orderId" label="原订单 / 订单行" width="190" sortable="custom">
           <template #default="{ row }">
             <div class="id-stack tabular-nums">
               <span>订单 {{ row.orderId }}</span>
@@ -272,22 +296,22 @@ void fetchReversals()
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="原分润明细 ID" width="140">
+        <el-table-column prop="commissionRecordId" label="原分润明细 ID" width="140" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.commissionRecordId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="受益分销商 ID" width="140">
+        <el-table-column prop="beneficiaryDistributorId" label="受益分销商 ID" width="140" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.beneficiaryDistributorId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="冲正金额" width="140" align="right">
+        <el-table-column prop="reversalAmount" label="冲正金额" width="140" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.reversalAmount" />
           </template>
         </el-table-column>
-        <el-table-column label="冲正来源状态" width="160">
+        <el-table-column prop="sourceStatus" label="冲正来源状态" width="160" sortable="custom">
           <template #default="{ row }">
             <StatusBadge
               :tone="REVERSAL_TONE[row.sourceStatus as ReversalSourceStatus]"
@@ -295,12 +319,12 @@ void fetchReversals()
             />
           </template>
         </el-table-column>
-        <el-table-column label="冲正时间" width="180">
+        <el-table-column prop="createdAt" label="冲正时间" width="180" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" width="180">
+        <el-table-column prop="updatedAt" label="更新时间" width="180" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>

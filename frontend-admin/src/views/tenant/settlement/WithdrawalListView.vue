@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import DocumentFilterBar, {
   type DocumentFilterQuery,
   type FilterOption,
@@ -24,6 +24,7 @@ import {
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
 import type { EntityId } from '@/api/types'
 
@@ -46,15 +47,6 @@ const timeFieldOptions: FilterOption[] = [
   { label: '审核时间', value: 'reviewedAt' },
   { label: '打款时间', value: 'paidAt' },
   { label: '终止时间', value: 'terminatedAt' },
-]
-
-const sortByOptions: FilterOption[] = [
-  { label: '申请时间', value: 'createdAt' },
-  { label: '审核时间', value: 'reviewedAt' },
-  { label: '打款时间', value: 'paidAt' },
-  { label: '终止时间', value: 'terminatedAt' },
-  { label: '申请金额', value: 'applyAmount' },
-  { label: '实到金额', value: 'actualAmount' },
 ]
 
 const statusOptions = (Object.keys(WITHDRAWAL_STATUS_META) as WithdrawalStatus[]).map((value) => ({
@@ -111,6 +103,18 @@ const drawerOpen = ref(false)
 const selectedId = ref<EntityId | null>(null)
 
 let listSeq = 0
+const tableRef = ref<TableInstance>()
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    applied.value = { ...applied.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pageNo.value = 1
+    void loadList()
+  },
+})
 
 const hasAppliedCondition = computed(() => {
   const query = applied.value
@@ -211,7 +215,10 @@ function handleReset(query: DocumentFilterQuery) {
   draft.withdrawNo = ''
   draft.status = undefined
   draft.payoutChannel = undefined
-  applied.value = { ...query }
+  resetSort(tableRef.value)
+  const next = { ...query, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = next
+  applied.value = next
   pageNo.value = 1
   void loadList()
 }
@@ -252,9 +259,9 @@ onMounted(() => {
 
     <DocumentFilterBar
       :time-field-options="timeFieldOptions"
-      :sort-by-options="sortByOptions"
       default-time-field="createdAt"
-      default-sort-by="createdAt"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -315,48 +322,51 @@ onMounted(() => {
 
     <div class="apple-card table-card">
       <el-table
+        ref="tableRef"
         row-key="id"
         class="apple-table"
         :data="items"
         v-loading="loading"
+        :default-sort="defaultSort"
         style="width: 100%"
+        @sort-change="handleSortChange"
       >
-        <el-table-column prop="withdrawNo" label="提现单号" width="180" fixed="left">
+        <el-table-column prop="withdrawNo" label="提现单号" width="180" fixed="left" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.withdrawNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="distributorId" label="分销商 ID" width="110">
+        <el-table-column prop="distributorId" label="分销商 ID" width="110" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.distributorId }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="applyAmount" label="申请金额" width="130" align="right">
+        <el-table-column prop="applyAmount" label="申请金额" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.applyAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column prop="feeAmount" label="手续费" width="110" align="right">
+        <el-table-column prop="feeAmount" label="手续费" width="110" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.feeAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column prop="actualAmount" label="实到金额" width="130" align="right">
+        <el-table-column prop="actualAmount" label="实到金额" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.actualAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column prop="payoutChannel" label="打款渠道" width="100">
+        <el-table-column prop="payoutChannel" label="打款渠道" width="100" sortable="custom">
           <template #default="{ row }">
             {{ PAYOUT_CHANNEL_LABELS[row.payoutChannel as PayoutChannel] ?? row.payoutChannel }}
           </template>
         </el-table-column>
-        <el-table-column prop="payeeInfoMasked" label="收款信息（脱敏）" width="220" show-overflow-tooltip>
+        <el-table-column prop="payeeInfoMasked" label="收款信息（脱敏）" width="220" show-overflow-tooltip sortable="custom">
           <template #default="{ row }">
             {{ row.payeeInfoMasked || '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="status" label="状态" width="100" sortable="custom">
           <template #default="{ row }">
             <StatusBadge
               :tone="WITHDRAWAL_STATUS_META[row.status as WithdrawalStatus]?.tone ?? 'neutral'"
@@ -364,17 +374,17 @@ onMounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="申请时间" width="170">
+        <el-table-column prop="createdAt" label="申请时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="reviewedAt" label="审核时间" width="170">
+        <el-table-column prop="reviewedAt" label="审核时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.reviewedAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="paidAt" label="打款时间" width="170">
+        <el-table-column prop="paidAt" label="打款时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
           </template>

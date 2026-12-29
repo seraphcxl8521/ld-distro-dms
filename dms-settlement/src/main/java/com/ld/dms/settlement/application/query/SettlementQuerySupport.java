@@ -26,7 +26,15 @@ final class SettlementQuerySupport {
 
     enum LedgerField implements Column {
         CREATED_AT("createdAt", "created_at", true),
-        DELTA_AMOUNT("deltaAmount", "delta_amount", false);
+        ID("id", "id", false),
+        ACCOUNT_ID("accountId", "account_id", false),
+        DISTRIBUTOR_ID("distributorId", "distributor_id", false),
+        BIZ_TYPE("bizType", "biz_type", false),
+        BIZ_NO("bizNo", "biz_no", false),
+        BUCKET("bucket", "bucket", false),
+        DELTA_AMOUNT("deltaAmount", "delta_amount", false),
+        BALANCE_BEFORE("balanceBefore", "balance_before", false),
+        BALANCE_AFTER("balanceAfter", "balance_after", false);
 
         private final String apiName;
         private final String column;
@@ -59,8 +67,14 @@ final class SettlementQuerySupport {
         REVIEWED_AT("reviewedAt", "reviewed_at", true),
         PAID_AT("paidAt", "paid_at", true),
         TERMINATED_AT("terminatedAt", "terminated_at", true),
+        WITHDRAW_NO("withdrawNo", "withdraw_no", false),
+        DISTRIBUTOR_ID("distributorId", "distributor_id", false),
         APPLY_AMOUNT("applyAmount", "apply_amount", false),
-        ACTUAL_AMOUNT("actualAmount", "actual_amount", false);
+        FEE_AMOUNT("feeAmount", "fee_amount", false),
+        ACTUAL_AMOUNT("actualAmount", "actual_amount", false),
+        PAYOUT_CHANNEL("payoutChannel", "payout_channel", false),
+        PAYEE_INFO_MASKED("payeeInfoMasked", "payee_info_masked", false),
+        STATUS("status", "status", false);
 
         private final String apiName;
         private final String column;
@@ -92,7 +106,15 @@ final class SettlementQuerySupport {
         CREATED_AT("createdAt", "created_at", true),
         PAID_AT("paidAt", "paid_at", true),
         FAILED_AT("failedAt", "failed_at", true),
-        AMOUNT("amount", "amount", false);
+        PAYOUT_NO("payoutNo", "payout_no", false),
+        WITHDRAWAL_ID("withdrawalId", "withdrawal_id", false),
+        ATTEMPT_NO("attemptNo", "attempt_no", false),
+        PAYOUT_CHANNEL("payoutChannel", "payout_channel", false),
+        AMOUNT("amount", "amount", false),
+        CHANNEL_TRADE_NO("channelTradeNo", "channel_trade_no", false),
+        STATUS("status", "status", false),
+        FAIL_MESSAGE("failMessage", "fail_message", false),
+        NEXT_QUERY_AT("nextQueryAt", "next_query_at", false);
 
         private final String apiName;
         private final String column;

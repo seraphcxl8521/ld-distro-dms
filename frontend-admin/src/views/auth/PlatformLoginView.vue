@@ -18,6 +18,11 @@ const form = reactive({
 })
 const submitting = ref(false)
 
+function fillDemoAccount() {
+  form.username = 'platform_admin'
+  form.password = 'demo1234'
+}
+
 async function handleSubmit() {
   if (!form.username.trim() || !form.password) {
     ElMessage.warning('请输入账号和密码')
@@ -65,7 +70,13 @@ async function handleSubmit() {
           登录
         </el-button>
       </el-form>
-      <p v-if="demoMode" class="demo-hint">Demo 平台账号：platform_admin / {{ form.password }}</p>
+      <template v-if="demoMode">
+        <el-divider>演示账号</el-divider>
+        <div class="demo-accounts">
+          <el-button size="small" plain @click="fillDemoAccount">平台超级管理员 · platform_admin</el-button>
+        </div>
+        <p class="demo-hint">密码仅用于本地 demo 种子账号：{{ form.password }}</p>
+      </template>
       <router-link class="channel-link" to="/tenant/login">返回租户登录</router-link>
     </div>
   </div>
@@ -109,6 +120,12 @@ async function handleSubmit() {
 
 .login-submit {
   width: 100%;
+}
+
+.demo-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .demo-hint {

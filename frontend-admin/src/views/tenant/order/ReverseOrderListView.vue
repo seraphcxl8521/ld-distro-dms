@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -16,6 +16,7 @@ import {
 } from '@/api/orderSub'
 import type { SortDir } from '@/api/types'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 
 interface DocumentFilterQuery {
   timeField: string
@@ -31,8 +32,6 @@ const timeFieldOptions = [
   { label: '退款完成时间', value: 'refundedAt' },
   { label: '关闭时间', value: 'closedAt' },
 ]
-
-const sortByOptions = [...timeFieldOptions, { label: '退款金额', value: 'refundAmount' }]
 
 const statusOptions = [
   { label: '处理中', value: 'PROCESSING' },
@@ -96,6 +95,18 @@ const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
 const filterResetKey = ref(0)
+const tableRef = ref<TableInstance>()
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    appliedQuery.value = { ...appliedQuery.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pageNo.value = 1
+    void load()
+  },
+})
 
 const hasActiveFilters = computed(() => {
   const q = appliedQuery.value
@@ -140,14 +151,19 @@ function handleDraftChange(doc: DocumentFilterQuery) {
 
 function handleReset(doc: DocumentFilterQuery) {
   resetFilters()
+  resetSort(tableRef.value)
+  const next = { ...doc, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = next
   pageNo.value = 1
-  appliedQuery.value = buildQuery(doc, 1, pageSize.value)
+  appliedQuery.value = buildQuery(next, 1, pageSize.value)
   void load()
 }
 
 function handleResetAll() {
   filterResetKey.value += 1
   resetFilters()
+  resetSort(tableRef.value)
+  draftFilter.value = { ...defaultQuery }
   pageNo.value = 1
   appliedQuery.value = buildQuery(defaultQuery, 1, pageSize.value)
   void load()
@@ -217,7 +233,8 @@ onMounted(() => {
     <DocumentFilterBar
       :key="filterResetKey"
       :time-field-options="timeFieldOptions"
-      :sort-by-options="sortByOptions"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -301,45 +318,48 @@ onMounted(() => {
 
       <el-table
         v-else
+        ref="tableRef"
         v-loading="loading"
         class="apple-table"
         :data="rows"
         row-key="reverseOrderId"
         size="small"
+        :default-sort="defaultSort"
         style="width: 100%"
+        @sort-change="handleSortChange"
       >
-        <el-table-column prop="reverseOrderId" label="逆向单ID" width="110" />
-        <el-table-column prop="reverseNo" label="系统逆向单号" width="190" />
-        <el-table-column label="外部售后单号" width="190">
+        <el-table-column prop="reverseOrderId" label="逆向单ID" width="110" sortable="custom" />
+        <el-table-column prop="reverseNo" label="系统逆向单号" width="190" sortable="custom" />
+        <el-table-column prop="externalReverseNo" label="外部售后单号" width="190" sortable="custom">
           <template #default="{ row }">{{ row.externalReverseNo ?? '-' }}</template>
         </el-table-column>
-        <el-table-column prop="orderId" label="关联订单ID" width="120" />
-        <el-table-column label="逆向类型" width="120">
+        <el-table-column prop="orderId" label="关联订单ID" width="120" sortable="custom" />
+        <el-table-column prop="reverseType" label="逆向类型" width="120" sortable="custom">
           <template #default="{ row }">{{ reverseTypeLabel(row.reverseType) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="110">
+        <el-table-column prop="status" label="状态" width="110" sortable="custom">
           <template #default="{ row }">
             <StatusBadge :tone="statusTone(row.status)" :label="statusLabel(row.status)" />
           </template>
         </el-table-column>
-        <el-table-column label="退款金额（元）" width="140" align="right">
+        <el-table-column prop="refundAmount" label="退款金额（元）" width="140" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.refundAmount" />
           </template>
         </el-table-column>
-        <el-table-column label="是否含行明细" width="120">
+        <el-table-column prop="hasItemDetail" label="是否含行明细" width="120" sortable="custom">
           <template #default="{ row }">{{ row.hasItemDetail ? '是' : '否' }}</template>
         </el-table-column>
-        <el-table-column label="售后申请时间" width="170">
+        <el-table-column prop="appliedAt" label="售后申请时间" width="170" sortable="custom">
           <template #default="{ row }">{{ formatDateTime(row.appliedAt) }}</template>
         </el-table-column>
-        <el-table-column label="退款完成时间" width="170">
+        <el-table-column prop="refundedAt" label="退款完成时间" width="170" sortable="custom">
           <template #default="{ row }">{{ formatDateTime(row.refundedAt) }}</template>
         </el-table-column>
-        <el-table-column label="关闭时间" width="170">
+        <el-table-column prop="closedAt" label="关闭时间" width="170" sortable="custom">
           <template #default="{ row }">{{ formatDateTime(row.closedAt) }}</template>
         </el-table-column>
-        <el-table-column label="创建时间" width="170">
+        <el-table-column prop="createdAt" label="创建时间" width="170" sortable="custom">
           <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
         </el-table-column>
       </el-table>
