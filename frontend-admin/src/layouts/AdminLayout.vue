@@ -1,23 +1,22 @@
 <script setup lang="ts">
-import { computed, h, ref, watch, type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router'
-import { message } from 'ant-design-vue'
-import type { ItemType } from 'ant-design-vue/es/menu'
+import { ElMessage } from 'element-plus'
 import {
-  ApiOutlined,
-  BankOutlined,
-  DashboardOutlined,
-  DownOutlined,
-  LockOutlined,
-  LogoutOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  PercentageOutlined,
-  SafetyCertificateOutlined,
-  ShoppingCartOutlined,
-  TeamOutlined,
-  WalletOutlined,
-} from '@ant-design/icons-vue'
+  ArrowDown,
+  Connection,
+  DataAnalysis,
+  Expand,
+  Fold,
+  Key,
+  Lock,
+  OfficeBuilding,
+  Odometer,
+  ShoppingCart,
+  SwitchButton,
+  UserFilled,
+  Wallet,
+} from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
 import { usePlatformAuthStore } from '@/stores/platformAuth'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
@@ -35,26 +34,26 @@ const passwordModalOpen = ref(false)
 
 /** 侧边栏图标按业务域映射（标题与权限来自模块化路由 meta） */
 const MENU_ICONS: Record<string, Component> = {
-  'platform-tenants': BankOutlined,
-  'platform-admins': SafetyCertificateOutlined,
-  'tenant-workbench': DashboardOutlined,
-  'tenant-distributors': TeamOutlined,
-  'tenant-distributor-tiers': TeamOutlined,
-  'tenant-orders': ShoppingCartOutlined,
-  'tenant-order-items': ShoppingCartOutlined,
-  'tenant-reverse-orders': ShoppingCartOutlined,
-  'tenant-commission-rules': PercentageOutlined,
-  'tenant-commission-records': PercentageOutlined,
-  'tenant-commission-reversals': PercentageOutlined,
-  'tenant-settlement-accounts': WalletOutlined,
-  'tenant-settlement-ledger': WalletOutlined,
-  'tenant-settlement-withdrawals': WalletOutlined,
-  'tenant-settlement-payouts': WalletOutlined,
-  'tenant-system-setting': ApiOutlined,
-  'tenant-system-channels': ApiOutlined,
-  'tenant-system-callbacks': ApiOutlined,
-  'tenant-system-users': SafetyCertificateOutlined,
-  'tenant-system-roles': SafetyCertificateOutlined,
+  'platform-tenants': OfficeBuilding,
+  'platform-admins': Key,
+  'tenant-workbench': Odometer,
+  'tenant-distributors': UserFilled,
+  'tenant-distributor-tiers': UserFilled,
+  'tenant-orders': ShoppingCart,
+  'tenant-order-items': ShoppingCart,
+  'tenant-reverse-orders': ShoppingCart,
+  'tenant-commission-rules': DataAnalysis,
+  'tenant-commission-records': DataAnalysis,
+  'tenant-commission-reversals': DataAnalysis,
+  'tenant-settlement-accounts': Wallet,
+  'tenant-settlement-ledger': Wallet,
+  'tenant-settlement-withdrawals': Wallet,
+  'tenant-settlement-payouts': Wallet,
+  'tenant-system-setting': Connection,
+  'tenant-system-channels': Connection,
+  'tenant-system-callbacks': Connection,
+  'tenant-system-users': Key,
+  'tenant-system-roles': Key,
 }
 
 interface SidebarItem {
@@ -77,7 +76,7 @@ function collectMenu(rawRoutes: readonly RouteRecordRaw[], permissions: readonly
     const item: SidebarItem = {
       key: String(record.name),
       label: meta.title ?? String(record.name),
-      icon: MENU_ICONS[String(record.name)] ?? ApiOutlined,
+      icon: MENU_ICONS[String(record.name)] ?? Connection,
     }
     const existing = groups.find((group) => group.group === meta.menuGroup)
     if (meta.menuGroup && existing) {
@@ -98,20 +97,8 @@ const sidebarGroups = computed<SidebarGroup[]>(() => {
 
 const selectedKeys = computed(() => [String(route.meta.activeMenu ?? route.name ?? '')])
 
-const menuItems = computed<ItemType[]>(() =>
-  sidebarGroups.value.flatMap<ItemType>((group) => {
-    const items: ItemType[] = group.items.map((item) => ({
-      key: item.key,
-      label: item.label,
-      icon: () => h(item.icon),
-    }))
-    if (!group.group) return items
-    return [{ type: 'group', key: `group-${group.group}`, label: group.group, children: items }]
-  }),
-)
-
-function handleMenuClick(info: { key: string | number }) {
-  void router.push({ name: String(info.key) })
+function handleMenuClick(index: string) {
+  void router.push({ name: String(index) })
 }
 
 const channelLabel = computed(() => (channel.value === 'platform' ? '平台管理端' : '租户运营后台'))
@@ -136,12 +123,12 @@ const accountName = computed(() =>
 
 let loggingOut = false
 
-async function handleAccountMenu(info: { key: string | number }) {
-  if (info.key === 'change-password') {
+async function handleAccountMenu(command: string | number | object) {
+  if (command === 'change-password') {
     passwordModalOpen.value = true
     return
   }
-  if (info.key === 'logout') {
+  if (command === 'logout') {
     loggingOut = true
     const loginPath = channel.value === 'platform' ? '/platform/login' : '/tenant/login'
     try {
@@ -150,7 +137,7 @@ async function handleAccountMenu(info: { key: string | number }) {
       } else {
         await tenantAuth.logout()
       }
-      message.success('已退出登录')
+      ElMessage.success('已退出登录')
     } finally {
       loggingOut = false
     }
@@ -173,84 +160,104 @@ watch(
 </script>
 
 <template>
-  <a-layout class="admin-layout">
-    <a-layout-sider
-      v-model:collapsed="appStore.collapsed"
-      class="sidebar"
-      :width="220"
-      :collapsed-width="64"
-      theme="light"
-      :trigger="null"
-    >
+  <div class="admin-layout">
+    <aside class="sidebar" :class="{ 'sidebar-collapsed': appStore.collapsed }">
       <div class="brand">
-        <BankOutlined class="brand-logo" />
+        <el-icon class="brand-logo"><OfficeBuilding /></el-icon>
         <span v-if="!appStore.collapsed" class="brand-text">DMS {{ channel === 'platform' ? '平台端' : '运营后台' }}</span>
       </div>
-      <a-menu
-        theme="light"
-        mode="inline"
+      <el-menu
         class="sidebar-menu"
-        :inline-collapsed="appStore.collapsed"
-        :selected-keys="selectedKeys"
-        :items="menuItems"
-        @click="handleMenuClick"
-      />
-    </a-layout-sider>
-    <a-layout>
-      <a-layout-header class="glass-header">
+        :collapse="appStore.collapsed"
+        :collapse-transition="false"
+        :default-active="selectedKeys[0]"
+        @select="handleMenuClick"
+      >
+        <template v-for="group in sidebarGroups" :key="group.group ?? group.items[0]?.key">
+          <el-menu-item-group v-if="group.group" :title="group.group">
+            <el-menu-item v-for="item in group.items" :key="item.key" :index="item.key">
+              <el-icon><component :is="item.icon" /></el-icon>
+              <template #title>{{ item.label }}</template>
+            </el-menu-item>
+          </el-menu-item-group>
+          <template v-else>
+            <el-menu-item v-for="item in group.items" :key="item.key" :index="item.key">
+              <el-icon><component :is="item.icon" /></el-icon>
+              <template #title>{{ item.label }}</template>
+            </el-menu-item>
+          </template>
+        </template>
+      </el-menu>
+    </aside>
+    <div class="layout-main">
+      <header class="glass-header apple-glass-bar">
         <div class="header-left">
-          <a-button type="text" class="collapse-btn" :aria-label="appStore.collapsed ? '展开侧边栏' : '折叠侧边栏'" @click="appStore.toggleCollapsed()">
-            <MenuUnfoldOutlined v-if="appStore.collapsed" />
-            <MenuFoldOutlined v-else />
-          </a-button>
+          <el-button
+            text
+            class="collapse-btn"
+            :aria-label="appStore.collapsed ? '展开侧边栏' : '折叠侧边栏'"
+            @click="appStore.toggleCollapsed()"
+          >
+            <el-icon>
+              <Expand v-if="appStore.collapsed" />
+              <Fold v-else />
+            </el-icon>
+          </el-button>
           <span class="page-title">{{ route.meta.title ?? '管理后台' }}</span>
         </div>
         <div class="header-right">
-          <a-tag class="channel-tag">{{ channelLabel }}</a-tag>
+          <el-tag class="channel-tag">{{ channelLabel }}</el-tag>
           <span v-if="identityLabel" class="identity tabular-nums">{{ identityLabel }}</span>
-          <a-dropdown placement="bottomRight">
-            <a-button type="text" class="account-btn">
-              <span class="account-name">{{ accountName || '当前账号' }}</span>
-              <DownOutlined />
-            </a-button>
-            <template #overlay>
-              <a-menu @click="handleAccountMenu">
-                <a-menu-item key="change-password">
-                  <LockOutlined />
+          <el-dropdown placement="bottom-end" @command="handleAccountMenu">
+            <el-button text class="account-btn">
+              <span class="account-btn-content">
+                <span class="account-name">{{ accountName || '当前账号' }}</span>
+                <el-icon><ArrowDown /></el-icon>
+              </span>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="change-password">
+                  <el-icon><Lock /></el-icon>
                   <span>修改密码</span>
-                </a-menu-item>
-                <a-menu-divider />
-                <a-menu-item key="logout">
-                  <LogoutOutlined />
+                </el-dropdown-item>
+                <el-dropdown-item divided command="logout">
+                  <el-icon><SwitchButton /></el-icon>
                   <span>退出登录</span>
-                </a-menu-item>
-              </a-menu>
+                </el-dropdown-item>
+              </el-dropdown-menu>
             </template>
-          </a-dropdown>
+          </el-dropdown>
         </div>
-      </a-layout-header>
-      <a-layout-content class="content">
+      </header>
+      <main class="content">
         <RouterView />
-      </a-layout-content>
-    </a-layout>
+      </main>
+    </div>
     <ChangePasswordModal v-model:open="passwordModalOpen" :channel="channel" />
-  </a-layout>
+  </div>
 </template>
 
 <style scoped>
 .admin-layout {
+  display: flex;
   min-height: 100vh;
   background: var(--apple-bg-layout);
 }
 
 .sidebar {
-  background: #f5f5f7 !important;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 220px;
+  background: #f5f5f7;
   border-right: 1px solid #e5e5ea;
+  overflow: hidden;
+  transition: width 0.2s ease;
 }
 
-.sidebar :deep(.ant-layout-sider-children) {
-  display: flex;
-  flex-direction: column;
+.sidebar-collapsed {
+  width: 64px;
 }
 
 .brand {
@@ -273,21 +280,34 @@ watch(
 
 .sidebar-menu {
   flex: 1;
-  background: transparent;
-  border-inline-end: none !important;
+  --el-menu-bg-color: transparent;
+  --el-menu-hover-bg-color: rgba(0, 0, 0, 0.04);
+  --el-menu-active-color: var(--apple-primary);
+  border-right: none;
 }
 
-.sidebar-menu :deep(.ant-menu-item-selected) {
+.sidebar-menu :deep(.el-menu-item.is-active) {
   background: rgba(0, 113, 227, 0.1);
   color: var(--apple-primary);
   font-weight: 500;
 }
 
-.sidebar-menu :deep(.ant-menu-item-group-title) {
+.sidebar-menu :deep(.el-menu-item-group__title) {
   padding: 12px 20px 4px;
   color: var(--apple-text-tertiary);
   font-size: 12px;
   font-weight: 500;
+}
+
+.sidebar-menu.el-menu--collapse :deep(.el-menu-item-group__title) {
+  display: none;
+}
+
+.layout-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .glass-header {
@@ -298,7 +318,6 @@ watch(
   align-items: center;
   justify-content: space-between;
   height: 56px;
-  line-height: 56px;
   padding: 0 20px 0 8px;
   background: rgba(255, 255, 255, 0.78);
   -webkit-backdrop-filter: blur(16px);
@@ -320,10 +339,9 @@ watch(
 }
 
 .channel-tag {
-  margin: 0;
-  color: var(--apple-primary);
-  background: rgba(0, 113, 227, 0.08);
-  border-color: rgba(0, 113, 227, 0.2);
+  --el-tag-bg-color: rgba(0, 113, 227, 0.08);
+  --el-tag-border-color: rgba(0, 113, 227, 0.2);
+  --el-tag-text-color: var(--apple-primary);
   border-radius: 999px;
 }
 
@@ -333,14 +351,17 @@ watch(
 }
 
 .account-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
   color: var(--apple-text);
 }
 
+.account-btn-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .content {
+  flex: 1;
   padding: 20px 24px;
 }
 </style>
