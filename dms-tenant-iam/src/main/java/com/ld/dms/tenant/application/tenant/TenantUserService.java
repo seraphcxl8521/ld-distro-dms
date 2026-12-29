@@ -271,6 +271,9 @@ public class TenantUserService {
             if (target == null) {
                 throw new BusinessException(ErrorCode.NOT_FOUND, "账号不存在");
             }
+            if (target.getMobileEncrypted() == null || target.getMobileEncrypted().isBlank()) {
+                throw new BusinessException(ErrorCode.UNPROCESSABLE_ENTITY, "该运营账号未绑定手机号");
+            }
             String plainMobile = piiCryptoService.decrypt(target.getMobileEncrypted());
             TenantAudit.log(tenantId, operatorId, ACTION_DECRYPT_MOBILE, TARGET_USER, String.valueOf(userId),
                     TenantAudit.RESULT_SUCCESS, clientIp, "mobileMasked=" + target.getMobileMasked());
