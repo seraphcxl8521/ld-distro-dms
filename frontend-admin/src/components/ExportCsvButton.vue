@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { message, Modal } from 'ant-design-vue'
-import { DownloadOutlined } from '@ant-design/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Download } from '@element-plus/icons-vue'
 import { ApiError, exportCsvBlob, type AuthChannel, type ExportQueryParams } from '@/api/http'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { prepareExportRequest } from '@/utils/documentExport'
@@ -67,25 +67,25 @@ function handleExportError(error: unknown) {
     if (error.kind === 'rate_limited' || error.code === 42900 || error.code === 429) {
       const seconds = error.retryAfter > 0 ? error.retryAfter : DEFAULT_RETRY_AFTER_SECONDS
       startCooldown(seconds)
-      message.warning(error.message || `导出过于频繁，请 ${seconds} 秒后重试`)
+      ElMessage.warning(error.message || `导出过于频繁，请 ${seconds} 秒后重试`)
       return
     }
     if (error.kind === 'row_limit' || error.code === 42219 || error.code === 422) {
-      Modal.warning({
-        title: '导出数据量超出单次上限',
-        content: '当前筛选条件下的数据量超出单次导出上限，请缩小时间范围或增加筛选条件后重试。',
-        okText: '我知道了',
-      })
+      ElMessageBox.alert(
+        '当前筛选条件下的数据量超出单次导出上限，请缩小时间范围或增加筛选条件后重试。',
+        '导出数据量超出单次上限',
+        { confirmButtonText: '我知道了', type: 'warning' },
+      ).catch(() => undefined)
       return
     }
-    message.error(error.message || '导出失败，请稍后重试')
+    ElMessage.error(error.message || '导出失败，请稍后重试')
     return
   }
   if (error instanceof ApiError) {
-    message.error(error.message || '导出失败，请稍后重试')
+    ElMessage.error(error.message || '导出失败，请稍后重试')
     return
   }
-  message.error(error instanceof Error && error.message ? error.message : '导出失败，请稍后重试')
+  ElMessage.error(error instanceof Error && error.message ? error.message : '导出失败，请稍后重试')
 }
 
 async function handleExport() {
@@ -93,14 +93,14 @@ async function handleExport() {
 
   const prepared = prepareExportRequest(props.params, { from: props.from, to: props.to })
   if (!prepared.valid) {
-    message.warning(prepared.reason || '请选择合法的导出时间范围')
+    ElMessage.warning(prepared.reason || '请选择合法的导出时间范围')
     return
   }
 
   loading.value = true
   try {
     await exportCsvBlob(props.channel, props.url, prepared.params)
-    message.success('导出文件已开始下载')
+    ElMessage.success('导出文件已开始下载')
   } catch (error) {
     handleExportError(error)
   } finally {
@@ -120,14 +120,14 @@ onBeforeUnmount(clearTimer)
 </script>
 
 <template>
-  <a-button
+  <el-button
     v-if="canExport"
     class="export-csv-button"
+    :icon="Download"
     :loading="loading"
     :disabled="cooldown > 0"
     @click="handleExport"
   >
-    <template #icon><DownloadOutlined /></template>
     {{ buttonText }}
-  </a-button>
+  </el-button>
 </template>

@@ -115,43 +115,48 @@ function handleReset() {
     <div class="filter-fields">
       <div class="filter-item">
         <span class="filter-label">时间字段</span>
-        <a-select v-model:value="timeField" :options="props.timeFieldOptions" class="filter-select" />
+        <el-select v-model="timeField" class="filter-select">
+          <el-option v-for="item in props.timeFieldOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
       </div>
 
       <div class="filter-item">
         <span class="filter-label">时间范围</span>
-        <a-range-picker
-          :value="range"
+        <el-date-picker
+          :model-value="range"
+          type="datetimerange"
           class="filter-range"
-          show-time
           format="YYYY-MM-DD HH:mm:ss"
           value-format="YYYY-MM-DDTHH:mm:ss"
-          :placeholder="['开始时间', '结束时间']"
-          @update:value="handleRangeChange"
+          :start-placeholder="'开始时间'"
+          :end-placeholder="'结束时间'"
+          @update:model-value="handleRangeChange"
         />
       </div>
 
       <div class="filter-quick" role="group" aria-label="快捷时间范围">
-        <a-button v-for="item in QUICK_RANGES" :key="item.key" size="small" @click="applyQuickRange(item.key)">
+        <el-button v-for="item in QUICK_RANGES" :key="item.key" size="small" @click="applyQuickRange(item.key)">
           {{ item.label }}
-        </a-button>
+        </el-button>
       </div>
 
       <slot />
 
       <div class="filter-item">
         <span class="filter-label">排序</span>
-        <a-select v-model:value="sortBy" :options="props.sortByOptions" class="filter-select" />
-        <a-select v-model:value="sortDir" class="filter-dir" aria-label="排序方向">
-          <a-select-option value="DESC">降序</a-select-option>
-          <a-select-option value="ASC">升序</a-select-option>
-        </a-select>
+        <el-select v-model="sortBy" class="filter-select">
+          <el-option v-for="item in props.sortByOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-select v-model="sortDir" class="filter-dir" aria-label="排序方向">
+          <el-option value="DESC" label="降序" />
+          <el-option value="ASC" label="升序" />
+        </el-select>
       </div>
     </div>
 
     <div class="filter-actions">
-      <a-button type="primary" :loading="props.loading" @click="handleSearch">查询</a-button>
-      <a-button @click="handleReset">重置</a-button>
+      <el-button type="primary" :loading="props.loading" @click="handleSearch">查询</el-button>
+      <el-button @click="handleReset">重置</el-button>
     </div>
   </div>
 </template>

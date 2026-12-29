@@ -115,6 +115,11 @@ function handleCancel() {
   emit('cancel')
 }
 
+function handleBeforeClose(done: () => void) {
+  handleCancel()
+  done()
+}
+
 watch(open, () => resetForm())
 watch(reason, () => {
   if (reasonError.value) reasonError.value = ''
@@ -128,17 +133,12 @@ watch(acknowledged, () => {
 </script>
 
 <template>
-  <a-modal
-    v-model:open="open"
+  <el-dialog
+    v-model="open"
     :title="props.title"
-    :width="540"
-    :mask-closable="false"
-    :confirm-loading="props.confirmLoading"
-    :ok-text="props.confirmText"
-    :cancel-text="props.cancelText"
-    :ok-button-props="{ danger: true }"
-    @ok="handleConfirm"
-    @cancel="handleCancel"
+    width="540px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
     <div class="danger-confirm">
       <div v-if="props.warning" class="danger-warning">
@@ -157,39 +157,44 @@ watch(acknowledged, () => {
         </dl>
       </div>
 
-      <a-form layout="vertical" @submit.prevent="handleConfirm">
-        <a-form-item
+      <el-form label-position="top" @submit.prevent="handleConfirm">
+        <el-form-item
           :label="props.reasonLabel"
           :required="props.requireReason"
-          :validate-status="reasonError ? 'error' : undefined"
-          :help="reasonError || undefined"
+          :error="reasonError || undefined"
         >
-          <a-textarea
-            v-model:value="reason"
-            :placeholder="props.reasonPlaceholder"
+          <el-input
+            v-model="reason"
+            type="textarea"
             :rows="3"
+            :placeholder="props.reasonPlaceholder"
             :maxlength="500"
-            show-count
+            show-word-limit
           />
-        </a-form-item>
+        </el-form-item>
 
-        <a-form-item
+        <el-form-item
           v-if="props.confirmKeyword"
           :label="`请输入确认词「${props.confirmKeyword}」`"
           required
-          :validate-status="keywordError ? 'error' : undefined"
-          :help="keywordError || undefined"
+          :error="keywordError || undefined"
         >
-          <a-input v-model:value="keywordInput" :placeholder="`请输入 ${props.confirmKeyword}`" />
-        </a-form-item>
+          <el-input v-model="keywordInput" :placeholder="`请输入 ${props.confirmKeyword}`" />
+        </el-form-item>
 
-        <a-form-item v-if="props.requireAcknowledge" :validate-status="acknowledgeError ? 'error' : undefined">
-          <a-checkbox v-model:checked="acknowledged">{{ props.acknowledgeText }}</a-checkbox>
-          <div v-if="acknowledgeError" class="danger-field-error">{{ acknowledgeError }}</div>
-        </a-form-item>
-      </a-form>
+        <el-form-item v-if="props.requireAcknowledge" :error="acknowledgeError || undefined">
+          <el-checkbox v-model="acknowledged">{{ props.acknowledgeText }}</el-checkbox>
+        </el-form-item>
+      </el-form>
     </div>
-  </a-modal>
+
+    <template #footer>
+      <el-button @click="handleCancel">{{ props.cancelText }}</el-button>
+      <el-button type="danger" :loading="props.confirmLoading" @click="handleConfirm">
+        {{ props.confirmText }}
+      </el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <style scoped>
@@ -255,12 +260,5 @@ watch(acknowledged, () => {
 
 .danger-summary-row dd.is-danger {
   color: #ff3b30;
-}
-
-.danger-field-error {
-  margin-top: 4px;
-  color: #ff3b30;
-  font-size: 12px;
-  line-height: 18px;
 }
 </style>
