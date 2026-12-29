@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import zhCN from 'ant-design-vue/es/locale/zh_CN'
-import appleTheme from './theme/appleTheme'
+import elementZhCn from 'element-plus/es/locale/lang/zh-cn'
 </script>
 
 <template>
-  <a-config-provider :locale="zhCN" :theme="appleTheme">
+  <el-config-provider :locale="elementZhCn">
     <RouterView />
-  </a-config-provider>
+  </el-config-provider>
 </template>

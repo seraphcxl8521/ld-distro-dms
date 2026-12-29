@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { message, type TableColumnsType } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import DangerConfirmModal from '@/components/DangerConfirmModal.vue'
@@ -45,17 +45,6 @@ const loading = ref(false)
 const loadError = ref('')
 const channels = ref<ChannelConfigView[]>([])
 const rowLoadingId = ref<EntityId | null>(null)
-
-const columns: TableColumnsType<ChannelConfigView> = [
-  { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '渠道编码', dataIndex: 'channelCode', key: 'channelCode', width: 160 },
-  { title: '渠道类型', dataIndex: 'channelType', key: 'channelType', width: 140 },
-  { title: 'AppKey', dataIndex: 'appKey', key: 'appKey', width: 220 },
-  { title: '密钥状态', key: 'secretConfigured', width: 110 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 90 },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 180 },
-  { title: '操作', key: 'actions', width: 260, fixed: 'right' },
-]
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return '-'
@@ -142,12 +131,12 @@ async function handleStatusConfirm() {
   rowLoadingId.value = target.id
   try {
     await updateChannelStatus(target.id, nextStatus)
-    message.success(nextStatus === 'ACTIVE' ? '渠道已启用' : '渠道已停用')
+    ElMessage.success(nextStatus === 'ACTIVE' ? '渠道已启用' : '渠道已停用')
     statusConfirmOpen.value = false
     statusTarget.value = null
     await loadChannels()
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '更新渠道状态失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '更新渠道状态失败，请稍后重试')
   } finally {
     rowLoadingId.value = null
   }
@@ -169,12 +158,12 @@ async function handleDeleteConfirm() {
   deleteLoading.value = true
   try {
     await deleteChannel(target.id)
-    message.success('外部渠道已删除')
+    ElMessage.success('外部渠道已删除')
     deleteOpen.value = false
     deleteTarget.value = null
     await loadChannels()
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '删除外部渠道失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '删除外部渠道失败，请稍后重试')
   } finally {
     deleteLoading.value = false
   }
@@ -198,11 +187,11 @@ async function handleRotateConfirm() {
     const result = await rotateChannelSecret(target.id)
     rotateOpen.value = false
     rotateTarget.value = null
-    message.success('密钥已轮换，请立即保存新密钥')
+    ElMessage.success('密钥已轮换，请立即保存新密钥')
     showOneTimeSecret(result)
     await loadChannels()
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '密钥轮换失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '密钥轮换失败，请稍后重试')
   } finally {
     rotateLoading.value = false
   }
@@ -251,108 +240,134 @@ onMounted(() => {
     <div class="apple-card filter-bar">
       <div class="filter-item">
         <span class="filter-label">渠道类型</span>
-        <a-select
-          v-model:value="filterChannelType"
-          :options="CHANNEL_TYPE_OPTIONS"
-          allow-clear
+        <el-select
+          v-model="filterChannelType"
+          clearable
           placeholder="全部类型"
           class="filter-select"
-        />
+        >
+          <el-option
+            v-for="option in CHANNEL_TYPE_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">状态</span>
-        <a-select
-          v-model:value="filterStatus"
-          :options="STATUS_OPTIONS"
-          allow-clear
+        <el-select
+          v-model="filterStatus"
+          clearable
           placeholder="全部状态"
           class="filter-select narrow"
-        />
+        >
+          <el-option
+            v-for="option in STATUS_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
       <div class="filter-actions">
-        <a-button :loading="loading" @click="loadChannels">查询</a-button>
-        <a-button @click="handleResetFilters">重置</a-button>
-        <a-button :loading="loading" @click="loadChannels">
-          <template #icon><ReloadOutlined /></template>
-          刷新
-        </a-button>
-        <a-button v-if="canWrite" type="primary" @click="openCreateDrawer">
-          <template #icon><PlusOutlined /></template>
-          新建渠道
-        </a-button>
+        <el-button :loading="loading" @click="loadChannels">查询</el-button>
+        <el-button @click="handleResetFilters">重置</el-button>
+        <el-button :icon="Refresh" :loading="loading" @click="loadChannels">刷新</el-button>
+        <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openCreateDrawer">新建渠道</el-button>
       </div>
     </div>
 
-    <a-alert v-if="loadError" type="error" show-icon class="load-error" :message="loadError">
-      <template #action>
-        <a-button size="small" @click="loadChannels">重试</a-button>
-      </template>
-    </a-alert>
+    <el-alert v-if="loadError" type="error" show-icon :closable="false" class="load-error" :title="loadError">
+      <div class="alert-action-row">
+        <el-button size="small" @click="loadChannels">重试</el-button>
+      </div>
+    </el-alert>
 
     <div class="apple-card apple-table">
-      <a-table
-        :columns="columns"
-        :data-source="channels"
-        :loading="loading"
-        :pagination="false"
+      <el-table
+        v-loading="loading"
+        class="apple-table"
         row-key="id"
-        :scroll="{ x: 1240 }"
-        size="middle"
+        :data="channels"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'channelCode'">
-            <span class="tabular-nums strong">{{ record.channelCode }}</span>
+        <el-table-column prop="id" label="ID" width="80">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.id }}</span>
           </template>
-          <template v-else-if="column.key === 'channelType'">
-            <StatusBadge tone="info" :label="CHANNEL_TYPE_LABEL[record.channelType as ChannelType]" />
+        </el-table-column>
+        <el-table-column prop="channelCode" label="渠道编码" width="160">
+          <template #default="{ row }">
+            <span class="tabular-nums strong">{{ row.channelCode }}</span>
           </template>
-          <template v-else-if="column.key === 'appKey'">
-            <span class="tabular-nums">{{ record.appKey || '-' }}</span>
+        </el-table-column>
+        <el-table-column prop="channelType" label="渠道类型" width="140">
+          <template #default="{ row }">
+            <StatusBadge tone="info" :label="CHANNEL_TYPE_LABEL[row.channelType as ChannelType]" />
           </template>
-          <template v-else-if="column.key === 'secretConfigured'">
-            <StatusBadge :tone="record.secretConfigured ? 'success' : 'neutral'" :label="record.secretConfigured ? '已配置' : '未配置'" />
+        </el-table-column>
+        <el-table-column prop="appKey" label="AppKey" width="220">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.appKey || '-' }}</span>
           </template>
-          <template v-else-if="column.key === 'status'">
+        </el-table-column>
+        <el-table-column label="密钥状态" width="110">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="record.status === 'ACTIVE' ? 'success' : 'neutral'"
-              :label="record.status === 'ACTIVE' ? '启用' : '停用'"
+              :tone="row.secretConfigured ? 'success' : 'neutral'"
+              :label="row.secretConfigured ? '已配置' : '未配置'"
             />
           </template>
-          <template v-else-if="column.key === 'updatedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="90">
+          <template #default="{ row }">
+            <StatusBadge
+              :tone="row.status === 'ACTIVE' ? 'success' : 'neutral'"
+              :label="row.status === 'ACTIVE' ? '启用' : '停用'"
+            />
           </template>
-          <template v-else-if="column.key === 'actions'">
+        </el-table-column>
+        <el-table-column prop="updatedAt" label="更新时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="260" fixed="right">
+          <template #default="{ row }">
             <div class="row-actions">
-              <a-button v-if="canWrite" type="link" size="small" @click="openEditDrawer(record as ChannelConfigView)">
+              <el-button v-if="canWrite" link type="primary" size="small" @click="openEditDrawer(row as ChannelConfigView)">
                 编辑
-              </a-button>
-              <a-button
+              </el-button>
+              <el-button
                 v-if="canWrite"
-                type="link"
+                link
+                type="primary"
                 size="small"
-                :loading="rowLoadingId === record.id"
-                @click="askToggleStatus(record as ChannelConfigView)"
+                :loading="rowLoadingId === row.id"
+                @click="askToggleStatus(row as ChannelConfigView)"
               >
-                {{ record.status === 'ACTIVE' ? '停用' : '启用' }}
-              </a-button>
-              <a-button
-                v-if="canWrite && record.channelType === 'MALL_WEBHOOK'"
-                type="link"
+                {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
+              </el-button>
+              <el-button
+                v-if="canWrite && row.channelType === 'MALL_WEBHOOK'"
+                link
+                type="primary"
                 size="small"
-                @click="askRotate(record as ChannelConfigView)"
+                @click="askRotate(row as ChannelConfigView)"
               >
                 轮换密钥
-              </a-button>
-              <a-button v-if="canWrite" type="link" size="small" danger @click="askDelete(record as ChannelConfigView)">
+              </el-button>
+              <el-button v-if="canWrite" link type="danger" size="small" @click="askDelete(row as ChannelConfigView)">
                 删除
-              </a-button>
+              </el-button>
             </div>
           </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="暂无外部渠道" />
         </template>
-        <template #emptyText>
-          <a-empty description="暂无外部渠道" />
-        </template>
-      </a-table>
+      </el-table>
     </div>
 
     <ChannelFormDrawer
@@ -461,6 +476,10 @@ onMounted(() => {
   margin: 0;
 }
 
+.alert-action-row {
+  margin-top: 8px;
+}
+
 .strong {
   font-weight: 500;
 }
@@ -471,7 +490,7 @@ onMounted(() => {
   gap: 0 2px;
 }
 
-.row-actions :deep(.ant-btn-link) {
+.row-actions :deep(.el-button.is-link) {
   padding-inline: 4px;
 }
 </style>

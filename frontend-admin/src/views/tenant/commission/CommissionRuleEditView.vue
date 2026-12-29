@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import {
-  ArrowLeftOutlined,
-  CheckCircleOutlined,
-  DeleteOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  StopOutlined,
-} from '@ant-design/icons-vue'
+  ArrowLeft,
+  Check,
+  CircleCheck,
+  CircleClose,
+  Delete,
+  Plus,
+} from '@element-plus/icons-vue'
 import {
   activateCommissionRule,
   createCommissionRule,
@@ -229,7 +229,7 @@ async function loadRuleDetail(id: string) {
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '加载分润规则详情失败'
     loadError.value = text
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     loading.value = false
   }
@@ -242,7 +242,7 @@ async function refreshOverrides() {
     overrides.value = await listRuleOverrides(ruleIdParam.value)
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '刷新覆盖规则列表失败'
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     overridesLoading.value = false
   }
@@ -408,7 +408,7 @@ async function handleSave() {
         status: formState.initialStatus,
         isDefault: formState.initialStatus === 'ACTIVE' && formState.initialDefault,
       })
-      message.success('分润规则已创建，现可继续配置 SKU/类目覆盖并执行试算')
+      ElMessage.success('分润规则已创建，现可继续配置 SKU/类目覆盖并执行试算')
       applyRuleDetail(created)
       await router.replace({
         name: 'tenant-commission-rule-edit',
@@ -421,12 +421,12 @@ async function handleSave() {
         ruleConfig,
       })
       applyRuleDetail(updated)
-      message.success(`分润规则已保存（当前版本 v${updated.rule.version}）`)
+      ElMessage.success(`分润规则已保存（当前版本 v${updated.rule.version}）`)
     }
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '保存分润规则失败，请稍后重试'
     formError.value = text
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     saving.value = false
   }
@@ -438,10 +438,10 @@ async function handleActivateAsDefault() {
   try {
     const updated = await activateCommissionRule(ruleIdParam.value, true)
     applyRuleDetail(updated)
-    message.success('已启用该规则并设为租户默认生效规则')
+    ElMessage.success('已启用该规则并设为租户默认生效规则')
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '启用规则失败'
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     statusActionLoading.value = false
   }
@@ -453,10 +453,10 @@ async function handleDeactivate() {
   try {
     const updated = await deactivateCommissionRule(ruleIdParam.value)
     applyRuleDetail(updated)
-    message.success('已停用该分润规则')
+    ElMessage.success('已停用该分润规则')
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '停用规则失败'
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     statusActionLoading.value = false
   }
@@ -516,74 +516,79 @@ onMounted(() => {
       </template>
 
       <template #extra>
-        <a-button @click="goBackToList">
-          <template #icon><ArrowLeftOutlined /></template>
-          返回规则列表
-        </a-button>
+        <el-button :icon="ArrowLeft" @click="goBackToList">返回规则列表</el-button>
 
         <template v-if="canWrite && isEditMode && detail">
-          <a-popconfirm
+          <el-popconfirm
             v-if="detail.rule.status === 'INACTIVE'"
             title="启用并设为默认规则将自动取消同租户原默认规则，确认继续？"
-            ok-text="确认启用"
-            cancel-text="取消"
+            confirm-button-text="确认启用"
+            cancel-button-text="取消"
+            :width="280"
             @confirm="handleActivateAsDefault"
           >
-            <a-button :loading="statusActionLoading">
-              <template #icon><CheckCircleOutlined /></template>
-              启用并设为默认
-            </a-button>
-          </a-popconfirm>
+            <template #reference>
+              <el-button :icon="CircleCheck" :loading="statusActionLoading">
+                启用并设为默认
+              </el-button>
+            </template>
+          </el-popconfirm>
 
-          <a-popconfirm
+          <el-popconfirm
             v-else
             title="停用该规则后新订单将不再命中它；若为默认规则，将同步取消默认标记。确认停用？"
-            ok-text="确认停用"
-            cancel-text="取消"
-            :ok-button-props="{ danger: true }"
+            confirm-button-text="确认停用"
+            cancel-button-text="取消"
+            confirm-button-type="danger"
+            :width="300"
             @confirm="handleDeactivate"
           >
-            <a-button danger :loading="statusActionLoading">
-              <template #icon><StopOutlined /></template>
-              停用规则
-            </a-button>
-          </a-popconfirm>
+            <template #reference>
+              <el-button type="danger" plain :icon="CircleClose" :loading="statusActionLoading">
+                停用规则
+              </el-button>
+            </template>
+          </el-popconfirm>
         </template>
 
-        <a-button
+        <el-button
           v-if="canWrite"
           type="primary"
+          :icon="Check"
           :loading="saving"
           :disabled="loading || Boolean(loadError)"
           @click="handleSave"
         >
-          <template #icon><SaveOutlined /></template>
           {{ isEditMode ? '保存规则' : '创建规则' }}
-        </a-button>
+        </el-button>
       </template>
     </PageHeader>
 
-    <a-alert
+    <el-alert
       v-if="!canWrite"
       type="info"
       show-icon
-      message="当前账号仅具备分润规则只读权限（commission:rule:read），页面已切换为只读展示；您仍可使用下方在线试算面板。"
+      :closable="false"
+      title="当前账号仅具备分润规则只读权限（commission:rule:read），页面已切换为只读展示；您仍可使用下方在线试算面板。"
     />
 
-    <a-alert
+    <el-alert
       v-if="!canWrite && !isEditMode"
       type="warning"
       show-icon
-      message="当前账号缺少分润规则编辑权限（commission:rule:write），无法新建分润规则。"
+      :closable="false"
+      title="当前账号缺少分润规则编辑权限（commission:rule:write），无法新建分润规则。"
     />
 
-    <a-alert v-if="loadError" type="error" show-icon :message="loadError">
-      <template #action>
-        <a-button size="small" @click="ruleIdParam && loadRuleDetail(ruleIdParam)">重新加载</a-button>
-      </template>
-    </a-alert>
+    <el-alert v-if="loadError" type="error" show-icon :closable="false" :title="loadError">
+      <div class="alert-action-row">
+        <el-button size="small" @click="ruleIdParam && loadRuleDetail(ruleIdParam)">
+          重新加载
+        </el-button>
+      </div>
+    </el-alert>
 
-    <a-spin :spinning="loading">
+    <div v-loading="loading" class="editor-spin-wrap">
       <div v-if="!loadError" class="editor-sections">
         <!-- 一、规则主体配置 -->
         <section class="apple-card rule-main-card">
@@ -604,55 +609,55 @@ onMounted(() => {
             </div>
           </div>
 
-          <a-alert v-if="formError" type="error" show-icon :message="formError" />
+          <el-alert v-if="formError" type="error" show-icon :closable="false" :title="formError" />
 
-          <a-form layout="vertical" :disabled="!canWrite">
-            <a-row :gutter="16">
-              <a-col :xs="24" :md="12">
-                <a-form-item label="规则名称" required>
-                  <a-input
-                    v-model:value="formState.ruleName"
+          <el-form label-position="top" :disabled="!canWrite">
+            <el-row :gutter="16">
+              <el-col :xs="24" :md="12">
+                <el-form-item label="规则名称" required>
+                  <el-input
+                    v-model="formState.ruleName"
                     placeholder="例如：标准两级直推 + 黄金极差方案"
                     :maxlength="64"
-                    show-count
+                    show-word-limit
                   />
-                </a-form-item>
-              </a-col>
+                </el-form-item>
+              </el-col>
 
-              <a-col v-if="!isEditMode" :xs="24" :md="12">
-                <a-form-item label="创建后状态">
+              <el-col v-if="!isEditMode" :xs="24" :md="12">
+                <el-form-item label="创建后状态">
                   <div class="initial-status-row">
-                    <a-radio-group
-                      v-model:value="formState.initialStatus"
-                      button-style="solid"
+                    <el-radio-group
+                      v-model="formState.initialStatus"
                       @change="handleInitialStatusChange"
                     >
-                      <a-radio-button value="INACTIVE">保存为草稿（停用）</a-radio-button>
-                      <a-radio-button value="ACTIVE">创建并立即启用</a-radio-button>
-                    </a-radio-group>
-                    <a-checkbox
-                      v-model:checked="formState.initialDefault"
+                      <el-radio-button value="INACTIVE">保存为草稿（停用）</el-radio-button>
+                      <el-radio-button value="ACTIVE">创建并立即启用</el-radio-button>
+                    </el-radio-group>
+                    <el-checkbox
+                      v-model="formState.initialDefault"
                       :disabled="formState.initialStatus !== 'ACTIVE'"
                     >
                       同时设为默认规则
-                    </a-checkbox>
+                    </el-checkbox>
                   </div>
-                </a-form-item>
-              </a-col>
-            </a-row>
+                </el-form-item>
+              </el-col>
+            </el-row>
 
-            <a-form-item label="分润策略类型" required>
-              <a-radio-group
-                v-model:value="formState.strategyType"
-                button-style="solid"
-                @change="handleStrategyChange"
-              >
-                <a-radio-button v-for="opt in STRATEGY_OPTIONS" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
-                </a-radio-button>
-              </a-radio-group>
-              <div class="field-hint">{{ currentStrategyDesc }}</div>
-            </a-form-item>
+            <el-form-item label="分润策略类型" required>
+              <div class="strategy-field">
+                <el-radio-group
+                  v-model="formState.strategyType"
+                  @change="handleStrategyChange"
+                >
+                  <el-radio-button v-for="opt in STRATEGY_OPTIONS" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}
+                  </el-radio-button>
+                </el-radio-group>
+                <div class="field-hint">{{ currentStrategyDesc }}</div>
+              </div>
+            </el-form-item>
 
             <div class="rate-panels-grid" :class="{ 'is-two-col': showLevelSection && showTierSection }">
               <!-- 多级比例配置 -->
@@ -662,38 +667,38 @@ onMounted(() => {
                     <span class="rate-panel-title">多级固定比例（levelRates）</span>
                     <span class="rate-panel-sub">第 1 级为直推（DIRECT），第 2 级及以上为间推（INDIRECT）</span>
                   </div>
-                  <a-button v-if="canWrite" size="small" @click="addLevelRow">
-                    <template #icon><PlusOutlined /></template>
+                  <el-button v-if="canWrite" size="small" :icon="Plus" @click="addLevelRow">
                     新增层级
-                  </a-button>
+                  </el-button>
                 </div>
 
                 <div class="rate-rows">
                   <div v-for="row in formState.levelRows" :key="row.uid" class="rate-row">
-                    <a-input
-                      v-model:value="row.key"
-                      addon-before="第"
-                      addon-after="级"
+                    <el-input
+                      v-model="row.key"
                       style="width: 132px"
                       placeholder="1"
-                    />
-                    <a-input
-                      v-model:value="row.percent"
-                      addon-after="%"
+                    >
+                      <template #prepend>第</template>
+                      <template #append>级</template>
+                    </el-input>
+                    <el-input
+                      v-model="row.percent"
                       style="flex: 1"
                       placeholder="例如 10.00"
-                    />
+                    >
+                      <template #append>%</template>
+                    </el-input>
                     <span class="bps-badge tabular-nums">{{ previewRowBps(row.percent) }}</span>
-                    <a-button
+                    <el-button
                       v-if="canWrite"
-                      type="text"
-                      danger
+                      text
+                      type="danger"
                       size="small"
+                      :icon="Delete"
                       :disabled="formState.levelRows.length <= 1"
                       @click="removeLevelRow(row.uid)"
-                    >
-                      <template #icon><DeleteOutlined /></template>
-                    </a-button>
+                    />
                   </div>
                 </div>
               </div>
@@ -705,37 +710,37 @@ onMounted(() => {
                     <span class="rate-panel-title">等级极差比例（tierDiffRates）</span>
                     <span class="rate-panel-sub">按分销商等级序号（tierLevel）索引，未配置等级安全视为 0%</span>
                   </div>
-                  <a-button v-if="canWrite" size="small" @click="addTierRow">
-                    <template #icon><PlusOutlined /></template>
+                  <el-button v-if="canWrite" size="small" :icon="Plus" @click="addTierRow">
                     新增等级
-                  </a-button>
+                  </el-button>
                 </div>
 
                 <div class="rate-rows">
                   <div v-for="row in formState.tierRows" :key="row.uid" class="rate-row">
-                    <a-input
-                      v-model:value="row.key"
-                      addon-before="等级 L"
+                    <el-input
+                      v-model="row.key"
                       style="width: 132px"
                       placeholder="1"
-                    />
-                    <a-input
-                      v-model:value="row.percent"
-                      addon-after="%"
+                    >
+                      <template #prepend>等级 L</template>
+                    </el-input>
+                    <el-input
+                      v-model="row.percent"
                       style="flex: 1"
                       placeholder="例如 5.00"
-                    />
+                    >
+                      <template #append>%</template>
+                    </el-input>
                     <span class="bps-badge tabular-nums">{{ previewRowBps(row.percent) }}</span>
-                    <a-button
+                    <el-button
                       v-if="canWrite"
-                      type="text"
-                      danger
+                      text
+                      type="danger"
                       size="small"
+                      :icon="Delete"
                       :disabled="formState.tierRows.length <= 1"
                       @click="removeTierRow(row.uid)"
-                    >
-                      <template #icon><DeleteOutlined /></template>
-                    </a-button>
+                    />
                   </div>
                 </div>
               </div>
@@ -760,7 +765,7 @@ onMounted(() => {
                 <span class="cap-bps">{{ theoreticalMaxRateBps }} bps</span>
               </div>
             </div>
-          </a-form>
+          </el-form>
         </section>
 
         <!-- 新建态引导 -->
@@ -792,7 +797,7 @@ onMounted(() => {
           />
         </template>
       </div>
-    </a-spin>
+    </div>
   </div>
 </template>
 
@@ -812,6 +817,14 @@ onMounted(() => {
 
 .meta-dot {
   color: var(--apple-text-tertiary);
+}
+
+.alert-action-row {
+  margin-top: 8px;
+}
+
+.editor-spin-wrap {
+  min-height: 120px;
 }
 
 .editor-sections {
@@ -861,6 +874,12 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+.strategy-field {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
 }
 
 .field-hint {
@@ -928,6 +947,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.rate-row :deep(.el-input-group__prepend),
+.rate-row :deep(.el-input-group__append) {
+  padding: 0 10px;
 }
 
 .bps-badge {

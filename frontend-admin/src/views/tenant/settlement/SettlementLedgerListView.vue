@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import PageHeader from '@/components/PageHeader.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge, { type StatusBadgeTone } from '@/components/StatusBadge.vue'
@@ -129,7 +129,7 @@ function buildQuery(): SettlementLedgerListQuery {
 
 async function load() {
   if (invalidDistributorId()) {
-    message.warning('分销商 ID 必须为整数')
+    ElMessage.warning('分销商 ID 必须为整数')
     return
   }
   loading.value = true
@@ -138,7 +138,7 @@ async function load() {
     rows.value = result.items ?? []
     total.value = result.total ?? 0
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '加载资金流水失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '加载资金流水失败')
   } finally {
     loading.value = false
   }
@@ -146,7 +146,7 @@ async function load() {
 
 function handleSearch(query: DocumentFilterQuery) {
   if (invalidDistributorId()) {
-    message.warning('分销商 ID 必须为整数')
+    ElMessage.warning('分销商 ID 必须为整数')
     return
   }
   appliedQuery.value = { ...query }
@@ -234,104 +234,116 @@ onMounted(() => {
     >
       <div class="filter-item">
         <span class="filter-label">分销商 ID</span>
-        <a-input
-          v-model:value="businessFilters.distributorId"
+        <el-input
+          v-model="businessFilters.distributorId"
           class="filter-input tabular-nums"
-          allow-clear
+          clearable
           placeholder="精确匹配"
-          @press-enter="() => handleSearch(appliedQuery)"
+          @keyup.enter="handleSearch(appliedQuery)"
         />
       </div>
       <div class="filter-item">
         <span class="filter-label">业务类型</span>
-        <a-select
-          v-model:value="businessFilters.bizType"
-          class="filter-select"
-          allow-clear
-          placeholder="全部类型"
-          :options="BIZ_TYPE_OPTIONS"
-        />
+        <el-select v-model="businessFilters.bizType" class="filter-select" clearable placeholder="全部类型">
+          <el-option v-for="opt in BIZ_TYPE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">资金桶</span>
-        <a-select
-          v-model:value="businessFilters.bucket"
-          class="filter-select"
-          allow-clear
-          placeholder="全部资金桶"
-          :options="BUCKET_OPTIONS"
-        />
+        <el-select v-model="businessFilters.bucket" class="filter-select" clearable placeholder="全部资金桶">
+          <el-option v-for="opt in BUCKET_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">业务单号</span>
-        <a-input
-          v-model:value="businessFilters.bizNo"
+        <el-input
+          v-model="businessFilters.bizNo"
           class="filter-input tabular-nums"
-          allow-clear
+          clearable
           placeholder="模糊匹配"
-          @press-enter="() => handleSearch(appliedQuery)"
+          @keyup.enter="handleSearch(appliedQuery)"
         />
       </div>
     </DocumentFilterBar>
 
     <div class="apple-card apple-table">
-      <a-table
+      <el-table
+        v-loading="loading"
         row-key="id"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="{
-          current: pageNo,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (value: number) => `共 ${value} 条`,
-          onChange: handlePageChange,
-        }"
-        :scroll="{ x: 1420 }"
+        :data="rows"
+        :style="{ width: '100%' }"
       >
-        <template #emptyText>
-          <a-empty :description="searched && hasActiveFilter ? '当前筛选条件下无匹配记录' : '暂无数据'">
-            <a-button v-if="searched && hasActiveFilter" @click="handleReset(appliedQuery)">重置筛选</a-button>
-          </a-empty>
-        </template>
-
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'id'">
-            <span class="tabular-nums">{{ record.id }}</span>
+        <el-table-column label="流水 ID" width="150">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.id }}</span>
           </template>
-          <template v-else-if="column.key === 'accountId'">
-            <span class="tabular-nums">{{ record.accountId }}</span>
+        </el-table-column>
+        <el-table-column label="账户 ID" width="140">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.accountId }}</span>
           </template>
-          <template v-else-if="column.key === 'distributorId'">
-            <span class="tabular-nums">{{ record.distributorId }}</span>
+        </el-table-column>
+        <el-table-column label="分销商 ID" width="120">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.distributorId }}</span>
           </template>
-          <template v-else-if="column.key === 'bizType'">
-            {{ BIZ_TYPE_LABELS[record.bizType as LedgerBizType] ?? record.bizType }}
+        </el-table-column>
+        <el-table-column label="业务类型" width="150">
+          <template #default="{ row }">
+            {{ BIZ_TYPE_LABELS[row.bizType as LedgerBizType] ?? row.bizType }}
           </template>
-          <template v-else-if="column.key === 'bizNo'">
-            <span class="tabular-nums">{{ record.bizNo || '-' }}</span>
+        </el-table-column>
+        <el-table-column label="业务单号" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.bizNo || '-' }}</span>
           </template>
-          <template v-else-if="column.key === 'bucket'">
+        </el-table-column>
+        <el-table-column label="资金桶" width="120">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="BUCKET_TONES[record.bucket as SettlementBucket] ?? 'neutral'"
-              :label="BUCKET_LABELS[record.bucket as SettlementBucket] ?? record.bucket"
+              :tone="BUCKET_TONES[row.bucket as SettlementBucket] ?? 'neutral'"
+              :label="BUCKET_LABELS[row.bucket as SettlementBucket] ?? row.bucket"
             />
           </template>
-          <template v-else-if="column.key === 'deltaAmount'">
-            <MoneyText :cents="record.deltaAmount" />
+        </el-table-column>
+        <el-table-column label="变动金额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.deltaAmount" />
           </template>
-          <template v-else-if="column.key === 'balanceBefore'">
-            <MoneyText :cents="record.balanceBefore" :colorize="false" />
+        </el-table-column>
+        <el-table-column label="变动前余额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.balanceBefore" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'balanceAfter'">
-            <MoneyText :cents="record.balanceAfter" :colorize="false" />
+        </el-table-column>
+        <el-table-column label="变动后余额" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.balanceAfter" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column label="记账时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
+        </el-table-column>
+
+        <template #empty>
+          <el-empty :description="searched && hasActiveFilter ? '当前筛选条件下无匹配记录' : '暂无数据'">
+            <el-button v-if="searched && hasActiveFilter" @click="handleReset(appliedQuery)">重置筛选</el-button>
+          </el-empty>
         </template>
-      </a-table>
+      </el-table>
+
+      <div class="pagination-bar">
+        <el-pagination
+          v-model:current-page="pageNo"
+          v-model:page-size="pageSize"
+          :total="total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next"
+          @change="handlePageChange"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -356,5 +368,11 @@ onMounted(() => {
 
 .filter-select {
   width: 148px;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
 }
 </style>

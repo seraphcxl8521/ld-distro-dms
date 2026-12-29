@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message, type TableColumnsType, type TablePaginationConfig } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -53,34 +53,10 @@ const settlementHoldOptions = [
   { label: '否', value: false },
 ]
 
-const columns: TableColumnsType = [
-  { title: '订单行ID', dataIndex: 'itemId', key: 'itemId', width: 100 },
-  { title: '系统订单号', dataIndex: 'orderNo', key: 'orderNo', width: 180 },
-  { title: '外部订单号', dataIndex: 'externalOrderNo', key: 'externalOrderNo', width: 180 },
-  { title: '渠道编码', dataIndex: 'channelCode', key: 'channelCode', width: 110 },
-  { title: '归因分销商ID', dataIndex: 'distributorId', key: 'distributorId', width: 120 },
-  { title: '订单状态', dataIndex: 'orderStatus', key: 'orderStatus', width: 100 },
-  { title: '外部订单行ID', dataIndex: 'externalItemId', key: 'externalItemId', width: 150 },
-  { title: '外部SKU ID', dataIndex: 'externalSkuId', key: 'externalSkuId', width: 150 },
-  { title: '外部类目ID', dataIndex: 'externalCategoryId', key: 'externalCategoryId', width: 130 },
-  { title: 'SKU名称', dataIndex: 'skuName', key: 'skuName', width: 200, ellipsis: true },
-  { title: '购买数量', dataIndex: 'quantity', key: 'quantity', width: 90 },
-  { title: '行实付金额（元）', dataIndex: 'paidAmount', key: 'paidAmount', width: 140, align: 'right' },
-  { title: '行分润基数（元）', dataIndex: 'commissionableAmount', key: 'commissionableAmount', width: 140, align: 'right' },
-  { title: '已退数量', dataIndex: 'refundedQuantity', key: 'refundedQuantity', width: 90 },
-  { title: '已退金额（元）', dataIndex: 'refundedAmount', key: 'refundedAmount', width: 130, align: 'right' },
-  { title: '支付时间', dataIndex: 'paidAt', key: 'paidAt', width: 170 },
-  { title: '发货时间', dataIndex: 'shippedAt', key: 'shippedAt', width: 170 },
-  { title: '确认收货时间', dataIndex: 'receivedAt', key: 'receivedAt', width: 170 },
-  { title: '实际结算时间', dataIndex: 'settledAt', key: 'settledAt', width: 170 },
-  { title: '关闭时间', dataIndex: 'closedAt', key: 'closedAt', width: 170 },
-  { title: '订单创建时间', dataIndex: 'orderCreatedAt', key: 'orderCreatedAt', width: 170 },
-]
-
 const filters = reactive({
   orderNo: '',
   externalOrderNo: '',
-  distributorId: null as number | null,
+  distributorId: undefined as number | undefined,
   orderStatus: undefined as OrderStatus | undefined,
   settlementHold: undefined as boolean | undefined,
   externalSkuId: '',
@@ -90,7 +66,7 @@ const filters = reactive({
 function resetFilters() {
   filters.orderNo = ''
   filters.externalOrderNo = ''
-  filters.distributorId = null
+  filters.distributorId = undefined
   filters.orderStatus = undefined
   filters.settlementHold = undefined
   filters.externalSkuId = ''
@@ -150,16 +126,6 @@ const hasActiveFilters = computed(() => {
   )
 })
 
-const pagination = computed<TablePaginationConfig>(() => ({
-  current: pageNo.value,
-  pageSize: pageSize.value,
-  total: total.value,
-  showSizeChanger: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showQuickJumper: true,
-  showTotal: (count: number) => `共 ${count} 条`,
-}))
-
 const exportParams = computed(() => {
   const { pageNo: _pageNo, pageSize: _pageSize, ...rest } = buildQuery(draftFilter.value, 1, pageSize.value)
   return rest
@@ -172,7 +138,7 @@ async function load() {
     rows.value = result.items ?? []
     total.value = result.total ?? 0
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '订单行明细加载失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '订单行明细加载失败')
   } finally {
     loading.value = false
   }
@@ -203,12 +169,16 @@ function handleResetAll() {
   void load()
 }
 
-function handleTableChange(next: TablePaginationConfig) {
-  const nextSize = next.pageSize ?? pageSize.value
-  const nextPage = nextSize !== pageSize.value ? 1 : (next.current ?? 1)
-  pageNo.value = nextPage
-  pageSize.value = nextSize
-  appliedQuery.value = { ...appliedQuery.value, pageNo: nextPage, pageSize: nextSize }
+function handlePageChange(page: number) {
+  pageNo.value = page
+  appliedQuery.value = { ...appliedQuery.value, pageNo: page, pageSize: pageSize.value }
+  void load()
+}
+
+function handlePageSizeChange(size: number) {
+  pageNo.value = 1
+  pageSize.value = size
+  appliedQuery.value = { ...appliedQuery.value, pageNo: 1, pageSize: size }
   void load()
 }
 
@@ -266,43 +236,65 @@ onMounted(() => {
     >
       <div class="filter-item">
         <span class="filter-label">系统订单号</span>
-        <a-input v-model:value="filters.orderNo" class="filter-control" placeholder="系统订单号" allow-clear />
+        <el-input v-model="filters.orderNo" class="filter-control" placeholder="系统订单号" clearable />
       </div>
       <div class="filter-item">
         <span class="filter-label">外部订单号</span>
-        <a-input v-model:value="filters.externalOrderNo" class="filter-control" placeholder="外部订单号" allow-clear />
+        <el-input v-model="filters.externalOrderNo" class="filter-control" placeholder="外部订单号" clearable />
       </div>
       <div class="filter-item">
         <span class="filter-label">归因分销商ID</span>
-        <a-input-number v-model:value="filters.distributorId" class="filter-control" :min="1" placeholder="分销商ID" />
+        <el-input-number
+          v-model="filters.distributorId"
+          class="filter-control"
+          :min="1"
+          placeholder="分销商ID"
+        />
       </div>
       <div class="filter-item">
         <span class="filter-label">订单状态</span>
-        <a-select
-          v-model:value="filters.orderStatus"
+        <el-select
+          v-model="filters.orderStatus"
           class="filter-control"
-          :options="orderStatusOptions"
           placeholder="全部状态"
-          allow-clear
-        />
+          clearable
+        >
+          <el-option
+            v-for="option in orderStatusOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">结算挂起</span>
-        <a-select
-          v-model:value="filters.settlementHold"
+        <el-select
+          v-model="filters.settlementHold"
           class="filter-control"
-          :options="settlementHoldOptions"
           placeholder="全部"
-          allow-clear
-        />
+          clearable
+        >
+          <el-option
+            v-for="option in settlementHoldOptions"
+            :key="String(option.value)"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">外部SKU ID</span>
-        <a-input v-model:value="filters.externalSkuId" class="filter-control" placeholder="外部SKU ID" allow-clear />
+        <el-input v-model="filters.externalSkuId" class="filter-control" placeholder="外部SKU ID" clearable />
       </div>
       <div class="filter-item">
         <span class="filter-label">外部类目ID</span>
-        <a-input v-model:value="filters.externalCategoryId" class="filter-control" placeholder="外部类目ID" allow-clear />
+        <el-input
+          v-model="filters.externalCategoryId"
+          class="filter-control"
+          placeholder="外部类目ID"
+          clearable
+        />
       </div>
     </DocumentFilterBar>
 
@@ -313,7 +305,7 @@ onMounted(() => {
       </div>
 
       <div v-if="!loading && rows.length === 0" class="empty-state">
-        <a-empty :description="hasActiveFilters ? '当前筛选条件下无匹配记录' : '暂无数据'">
+        <el-empty>
           <template #description>
             <div class="empty-description">
               <span class="empty-title">{{ hasActiveFilters ? '当前筛选条件下无匹配记录' : '暂无数据' }}</span>
@@ -322,49 +314,88 @@ onMounted(() => {
               </span>
             </div>
           </template>
-          <a-button v-if="hasActiveFilters" @click="handleResetAll">重置筛选</a-button>
-        </a-empty>
+          <el-button v-if="hasActiveFilters" @click="handleResetAll">重置筛选</el-button>
+        </el-empty>
       </div>
 
-      <a-table
+      <el-table
         v-else
+        v-loading="loading"
         class="apple-table"
-        :columns="columns"
-        :data-source="rows"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 2600 }"
+        :data="rows"
         row-key="itemId"
         size="small"
-        @change="handleTableChange"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'orderStatus'">
+        <el-table-column prop="itemId" label="订单行ID" width="100" />
+        <el-table-column prop="orderNo" label="系统订单号" width="180" />
+        <el-table-column label="外部订单号" width="180">
+          <template #default="{ row }">{{ row.externalOrderNo ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column label="渠道编码" width="110">
+          <template #default="{ row }">{{ row.channelCode ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column prop="distributorId" label="归因分销商ID" width="120" />
+        <el-table-column label="订单状态" width="100">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="orderStatusTone(record.orderStatus)"
-              :label="orderStatusLabel(record.orderStatus)"
+              :tone="orderStatusTone(row.orderStatus)"
+              :label="orderStatusLabel(row.orderStatus)"
             />
           </template>
-          <template v-else-if="column.key === 'paidAmount'">
-            <MoneyText :cents="record.paidAmount" />
+        </el-table-column>
+        <el-table-column prop="externalItemId" label="外部订单行ID" width="150" />
+        <el-table-column prop="externalSkuId" label="外部SKU ID" width="150" />
+        <el-table-column prop="externalCategoryId" label="外部类目ID" width="130" />
+        <el-table-column prop="skuName" label="SKU名称" width="200" show-overflow-tooltip />
+        <el-table-column prop="quantity" label="购买数量" width="90" />
+        <el-table-column label="行实付金额（元）" width="140" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.paidAmount" />
           </template>
-          <template v-else-if="column.key === 'commissionableAmount'">
-            <MoneyText :cents="record.commissionableAmount" />
+        </el-table-column>
+        <el-table-column label="行分润基数（元）" width="140" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.commissionableAmount" />
           </template>
-          <template v-else-if="column.key === 'refundedAmount'">
-            <MoneyText :cents="record.refundedAmount" />
+        </el-table-column>
+        <el-table-column prop="refundedQuantity" label="已退数量" width="90" />
+        <el-table-column label="已退金额（元）" width="130" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.refundedAmount" />
           </template>
-          <template v-else-if="column.key === 'paidAt'">{{ formatDateTime(record.paidAt) }}</template>
-          <template v-else-if="column.key === 'shippedAt'">{{ formatDateTime(record.shippedAt) }}</template>
-          <template v-else-if="column.key === 'receivedAt'">{{ formatDateTime(record.receivedAt) }}</template>
-          <template v-else-if="column.key === 'settledAt'">{{ formatDateTime(record.settledAt) }}</template>
-          <template v-else-if="column.key === 'closedAt'">{{ formatDateTime(record.closedAt) }}</template>
-          <template v-else-if="column.key === 'orderCreatedAt'">{{ formatDateTime(record.orderCreatedAt) }}</template>
-          <template v-else-if="column.key === 'externalOrderNo' || column.key === 'channelCode'">
-            {{ record[column.key] ?? '-' }}
-          </template>
-        </template>
-      </a-table>
+        </el-table-column>
+        <el-table-column label="支付时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.paidAt) }}</template>
+        </el-table-column>
+        <el-table-column label="发货时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.shippedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="确认收货时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.receivedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="实际结算时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.settledAt) }}</template>
+        </el-table-column>
+        <el-table-column label="关闭时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.closedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="订单创建时间" width="170">
+          <template #default="{ row }">{{ formatDateTime(row.orderCreatedAt) }}</template>
+        </el-table-column>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          :current-page="pageNo"
+          :page-size="pageSize"
+          :total="total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @current-change="handlePageChange"
+          @size-change="handlePageSizeChange"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -425,5 +456,11 @@ onMounted(() => {
 .empty-hint {
   color: #86868b;
   font-size: 12px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

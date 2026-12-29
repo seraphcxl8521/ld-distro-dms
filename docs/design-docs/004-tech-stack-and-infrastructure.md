@@ -1,7 +1,7 @@
 # 004 技术栈与基础中间件选型
 
 - **状态**：Accepted
-- **最近更新**：2026-12-26
+- **最近更新**：2026-12-29
 - **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[docs/FRONTEND.md](../FRONTEND.md)、[001-modular-monolith-and-module-boundaries.md](001-modular-monolith-and-module-boundaries.md)、[002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md)
 
 ## 背景与问题
@@ -27,7 +27,7 @@
    - 定时任务（Outbox 事件投递、`T+N` 售后期结算扫描、打款超时查单）采用 **Spring `@Scheduled` + ShedLock** 保证多实例不重跑。
    - **一期不引入 Kafka/RocketMQ 与 XXL-JOB**，待单机/多实例 Outbox 出现吞吐瓶颈后再平滑演进。
 5. **前端双端技术栈（统一 TypeScript + pnpm + Pinia）**：
-   - `frontend-admin`（PC 管理端）：**Vue 3 + Vite + TypeScript + Ant Design Vue + Pinia + Vue Router + Axios**（已由负责人修订替代初版 Element Plus）。
+   - `frontend-admin`（PC 管理端）：**Vue 3 + Vite + TypeScript + Element Plus + Pinia + Vue Router + Axios**（2026-12-29 由负责人将 PC 管理端组件库统一切换为 Element Plus，沿用既有 Apple HIG 浅色主题基线，替代 Ant Design Vue 4）。
    - `frontend-mobile`（H5 + 微信小程序）：**uni-app（Vue 3 + Vite + TypeScript CLI 模式）+ Wot Design Uni + Pinia**。
 6. **资金与工程底线**：
    - 金额存储统一使用 **`BIGINT`（单位：分）**，Java 领域层统一封装 `dms-common` 的 **`Money` 值对象**，严禁使用 `double`/`float`。

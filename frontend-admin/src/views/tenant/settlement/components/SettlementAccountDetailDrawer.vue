@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { getSettlementAccount, type SettlementAccountView } from '@/api/settlementAccount'
@@ -30,7 +30,7 @@ async function load() {
   try {
     account.value = await getSettlementAccount(props.distributorId)
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '加载结算账户详情失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '加载结算账户详情失败')
   } finally {
     loading.value = false
   }
@@ -49,30 +49,26 @@ watch(
 </script>
 
 <template>
-  <a-drawer v-model:open="open" title="结算账户详情" placement="right" :width="640">
-    <a-spin :spinning="loading">
+  <el-drawer v-model="open" title="结算账户详情" direction="rtl" :size="640">
+    <div v-loading="loading" class="drawer-body">
       <div v-if="account" class="account-detail">
-        <section class="detail-meta apple-card">
-          <div class="meta-item">
-            <span class="meta-label">分销商 ID</span>
-            <span class="meta-value tabular-nums">{{ account.distributorId }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">账户 ID</span>
-            <span class="meta-value tabular-nums">{{ account.accountId }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">账户状态</span>
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="分销商 ID">
+            <span class="tabular-nums">{{ account.distributorId }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="账户 ID">
+            <span class="tabular-nums">{{ account.accountId }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="账户状态">
             <StatusBadge
               :tone="account.status === 'FROZEN' ? 'warning' : 'success'"
               :label="account.status === 'FROZEN' ? '已止付' : '正常'"
             />
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">更新时间</span>
-            <span class="meta-value tabular-nums">{{ formatDateTime(account.updatedAt) }}</span>
-          </div>
-        </section>
+          </el-descriptions-item>
+          <el-descriptions-item label="更新时间">
+            <span class="tabular-nums">{{ formatDateTime(account.updatedAt) }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
 
         <section class="bucket-grid">
           <div class="bucket-card apple-card">
@@ -102,9 +98,9 @@ watch(
           冻结余额为待售后期结算的分润；提现中金额为在途打款冻结金额，不可人工核销；待抵扣欠款由逆向冲正产生，后续分润结算时优先抵扣。
         </p>
       </div>
-      <a-empty v-else-if="!loading" description="暂无账户信息" />
-    </a-spin>
-  </a-drawer>
+      <el-empty v-else-if="!loading" description="暂无账户信息" />
+    </div>
+  </el-drawer>
 </template>
 
 <style scoped>
@@ -112,34 +108,6 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.detail-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.meta-label {
-  color: var(--apple-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-}
-
-.meta-value {
-  color: var(--apple-text);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  word-break: break-all;
 }
 
 .bucket-grid {
@@ -178,5 +146,9 @@ watch(
   color: var(--apple-text-secondary);
   font-size: 12px;
   line-height: 20px;
+}
+
+.drawer-body {
+  min-height: 160px;
 }
 </style>

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { computed, h, reactive, ref, type VNode } from 'vue'
+import { ElMessage } from 'element-plus'
 import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  DeleteOutlined,
-  ExperimentOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons-vue'
+  ArrowDown,
+  ArrowUp,
+  Delete,
+  MagicStick,
+  Plus,
+  Refresh,
+} from '@element-plus/icons-vue'
 import {
   simulateCommissionRule,
   type CommissionType,
@@ -87,16 +87,6 @@ const COMMISSION_TYPE_META: Record<CommissionType, { label: string; tone: Status
   TIER_DIFF: { label: '等级极差', tone: 'warning' },
 }
 
-const resultColumns = [
-  { title: '受益分销商 ID', dataIndex: 'beneficiaryDistributorId', key: 'beneficiaryDistributorId', width: 130 },
-  { title: '分润类型', key: 'commissionType', width: 108 },
-  { title: '层级深度', dataIndex: 'depthLevel', key: 'depthLevel', width: 88, align: 'center' as const },
-  { title: '计算模式', key: 'calculationMode', width: 112 },
-  { title: '分润基数', key: 'commissionableAmountCents', width: 118, align: 'right' as const },
-  { title: '适用比例', key: 'rateBps', width: 108, align: 'right' as const },
-  { title: '预计分润', key: 'commissionAmountCents', width: 120, align: 'right' as const },
-]
-
 /** 使用 BigInt 纯整数计算综合有效佣金率（万分比），避免浮点误差 */
 const effectiveTotalRateText = computed(() => {
   if (!result.value) return '-'
@@ -110,6 +100,24 @@ const previewBaseCentsText = computed(() => {
   if (!DECIMAL_2_RE.test(trimmed)) return '-'
   return `${parseYuanToCents(trimmed)} 分`
 })
+
+function lineRowKey(row: SimulateCommissionLineResponse) {
+  return `${row.beneficiaryDistributorId}-${row.commissionType}-${row.depthLevel}`
+}
+
+/** el-table 合计行：首列标题，末列（预计分润）展示合计金额，中间列留空 */
+function summaryMethod({ columns }: { columns: unknown[] }): Array<string | VNode> {
+  const total = result.value?.totalCommissionCents ?? 0
+  return columns.map((_, index) => {
+    if (index === 0) return h('strong', '合计预计分润')
+    if (index === columns.length - 1) {
+      return h('div', { class: 'summary-amount' }, [
+        h('strong', [h(MoneyText, { cents: total, colorize: total > 0 })]),
+      ])
+    }
+    return ''
+  })
+}
 
 function addNode() {
   const last = formState.chain[formState.chain.length - 1]
@@ -187,7 +195,7 @@ async function handleSimulate() {
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '在线试算失败，请稍后重试'
     formError.value = text
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     simulating.value = false
   }
@@ -203,7 +211,7 @@ async function handleSimulate() {
           基于当前已保存规则{{ props.ruleVersion ? `（v${props.ruleVersion}）` : '' }}与覆盖配置进行纯内存试算，不落库、不影响历史订单。
         </p>
       </div>
-      <a-space v-if="props.maxCommissionDepth !== null || props.selfPurchaseEnabled !== null" :size="8">
+      <el-space v-if="props.maxCommissionDepth !== null || props.selfPurchaseEnabled !== null" :size="8">
         <StatusBadge
           v-if="props.maxCommissionDepth !== null"
           tone="neutral"
@@ -214,55 +222,64 @@ async function handleSimulate() {
           :tone="props.selfPurchaseEnabled ? 'success' : 'neutral'"
           :label="props.selfPurchaseEnabled ? '租户已开启自购返佣' : '租户已关闭自购返佣'"
         />
-      </a-space>
+      </el-space>
     </div>
 
-    <a-alert
+    <el-alert
       v-if="props.hasUnsavedChanges"
       type="warning"
       show-icon
-      message="主规则表单存在未保存的修改，试算将使用后端已保存的规则版本执行；如需试算新配置请先保存规则。"
+      :closable="false"
+      title="主规则表单存在未保存的修改，试算将使用后端已保存的规则版本执行；如需试算新配置请先保存规则。"
     />
 
-    <a-alert v-if="formError" type="error" show-icon :message="formError" />
+    <el-alert v-if="formError" type="error" show-icon :closable="false" :title="formError" />
 
     <div class="simulate-grid">
       <div class="simulate-form-panel">
-        <a-form layout="vertical">
-          <a-row :gutter="12">
-            <a-col :span="14">
-              <a-form-item label="分润基数 / 实付金额（元）" required>
-                <a-input v-model:value="formState.amountYuan" addon-before="¥" placeholder="100.00" />
+        <el-form label-position="top">
+          <el-row :gutter="12">
+            <el-col :span="14">
+              <el-form-item label="分润基数 / 实付金额（元）" required>
+                <el-input v-model="formState.amountYuan" placeholder="100.00">
+                  <template #prepend>¥</template>
+                </el-input>
                 <div class="field-sub tabular-nums">后端整型分：{{ previewBaseCentsText }}</div>
-              </a-form-item>
-            </a-col>
-            <a-col :span="10">
-              <a-form-item label="购买数量" required>
-                <a-input v-model:value="formState.quantity" addon-after="件" placeholder="1" />
-              </a-form-item>
-            </a-col>
-          </a-row>
+              </el-form-item>
+            </el-col>
+            <el-col :span="10">
+              <el-form-item label="购买数量" required>
+                <el-input v-model="formState.quantity" placeholder="1">
+                  <template #append>件</template>
+                </el-input>
+              </el-form-item>
+            </el-col>
+          </el-row>
 
-          <a-row :gutter="12">
-            <a-col :span="12">
-              <a-form-item label="外部 SKU 编码（选填）">
-                <a-input v-model:value="formState.externalSkuId" placeholder="命中 SKU 覆盖时填写" allow-clear />
-              </a-form-item>
-            </a-col>
-            <a-col :span="12">
-              <a-form-item label="外部类目编码（选填）">
-                <a-input
-                  v-model:value="formState.externalCategoryId"
-                  placeholder="命中类目覆盖时填写"
-                  allow-clear
+          <el-row :gutter="12">
+            <el-col :span="12">
+              <el-form-item label="外部 SKU 编码（选填）">
+                <el-input
+                  v-model="formState.externalSkuId"
+                  placeholder="命中 SKU 覆盖时填写"
+                  clearable
                 />
-              </a-form-item>
-            </a-col>
-          </a-row>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="外部类目编码（选填）">
+                <el-input
+                  v-model="formState.externalCategoryId"
+                  placeholder="命中类目覆盖时填写"
+                  clearable
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
 
-          <a-form-item label="是否分销商自购订单">
+          <el-form-item label="是否分销商自购订单">
             <div class="switch-row">
-              <a-switch v-model:checked="formState.selfPurchase" />
+              <el-switch v-model="formState.selfPurchase" />
               <span class="switch-hint">
                 {{
                   formState.selfPurchase
@@ -271,23 +288,21 @@ async function handleSimulate() {
                 }}
               </span>
             </div>
-          </a-form-item>
+          </el-form-item>
 
           <div class="chain-box">
             <div class="chain-head">
               <div>
                 <span class="chain-title">模拟归因链路（由近及远 D0 → DN）</span>
               </div>
-              <a-space :size="6">
-                <a-button size="small" @click="resetSampleChain">
-                  <template #icon><ReloadOutlined /></template>
+              <el-space :size="6">
+                <el-button size="small" :icon="Refresh" @click="resetSampleChain">
                   示例链路
-                </a-button>
-                <a-button size="small" type="dashed" @click="addNode">
-                  <template #icon><PlusOutlined /></template>
+                </el-button>
+                <el-button size="small" plain :icon="Plus" @click="addNode">
                   添加节点
-                </a-button>
-              </a-space>
+                </el-button>
+              </el-space>
             </div>
 
             <div v-if="formState.chain.length === 0" class="chain-empty">
@@ -297,57 +312,71 @@ async function handleSimulate() {
             <div v-else class="chain-list">
               <div v-for="(node, index) in formState.chain" :key="node.uid" class="chain-row">
                 <span class="node-tag tabular-nums">D{{ index }}</span>
-                <a-input
-                  v-model:value="node.distributorId"
+                <el-input
+                  v-model="node.distributorId"
                   size="small"
-                  addon-before="ID"
                   style="flex: 1"
                   placeholder="1001"
-                />
-                <a-input
-                  v-model:value="node.tierLevel"
+                >
+                  <template #prepend>ID</template>
+                </el-input>
+                <el-input
+                  v-model="node.tierLevel"
                   size="small"
-                  addon-before="等级 L"
                   style="width: 124px"
                   placeholder="1"
-                />
-                <a-space :size="2">
-                  <a-button
-                    type="text"
+                >
+                  <template #prepend>等级 L</template>
+                </el-input>
+                <el-space :size="2">
+                  <el-button
+                    link
                     size="small"
+                    :icon="ArrowUp"
                     :disabled="index === 0"
                     title="上移"
+                    aria-label="上移"
                     @click="moveNode(index, -1)"
-                  >
-                    <template #icon><ArrowUpOutlined /></template>
-                  </a-button>
-                  <a-button
-                    type="text"
+                  />
+                  <el-button
+                    link
                     size="small"
+                    :icon="ArrowDown"
                     :disabled="index === formState.chain.length - 1"
                     title="下移"
+                    aria-label="下移"
                     @click="moveNode(index, 1)"
-                  >
-                    <template #icon><ArrowDownOutlined /></template>
-                  </a-button>
-                  <a-button type="text" size="small" danger title="移除" @click="removeNode(node.uid)">
-                    <template #icon><DeleteOutlined /></template>
-                  </a-button>
-                </a-space>
+                  />
+                  <el-button
+                    link
+                    type="danger"
+                    size="small"
+                    :icon="Delete"
+                    title="移除"
+                    aria-label="移除"
+                    @click="removeNode(node.uid)"
+                  />
+                </el-space>
               </div>
             </div>
           </div>
 
-          <a-button type="primary" block size="large" :loading="simulating" @click="handleSimulate">
-            <template #icon><ExperimentOutlined /></template>
+          <el-button
+            class="simulate-submit"
+            type="primary"
+            size="large"
+            :loading="simulating"
+            :icon="MagicStick"
+            @click="handleSimulate"
+          >
             执行在线试算
-          </a-button>
-        </a-form>
+          </el-button>
+        </el-form>
       </div>
 
       <div class="simulate-result-panel">
         <div v-if="!result" class="result-placeholder">
-          <ExperimentOutlined class="placeholder-icon" />
+          <el-icon class="placeholder-icon"><MagicStick /></el-icon>
           <div class="placeholder-title">等待执行试算</div>
           <p class="placeholder-desc">
             在左侧输入分润基数、数量、SKU/类目编码与归因链路后点击「执行在线试算」，即可实时查看各级分润明细与合计金额。
@@ -372,79 +401,74 @@ async function handleSimulate() {
             </div>
           </div>
 
-          <a-alert
+          <el-alert
             v-if="result.lines.length === 0"
             type="info"
             show-icon
-            message="本次试算未产生分润明细"
+            :closable="false"
+            title="本次试算未产生分润明细"
             description="可能命中了「不参与分润」的覆盖规则、归因链为空、自购关闭且无上级，或按向下取整后分润金额为 0 分。"
           />
 
-          <a-table
+          <el-table
             v-else
             class="apple-table"
-            :columns="resultColumns"
-            :data-source="result.lines"
-            :pagination="false"
-            :row-key="
-              (row: SimulateCommissionLineResponse) =>
-                `${row.beneficiaryDistributorId}-${row.commissionType}-${row.depthLevel}`
-            "
+            :data="result.lines"
+            :row-key="lineRowKey"
+            :show-summary="true"
+            :summary-method="summaryMethod"
             size="small"
           >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'beneficiaryDistributorId'">
-                <span class="tabular-nums">#{{ record.beneficiaryDistributorId }}</span>
+            <el-table-column prop="beneficiaryDistributorId" label="受益分销商 ID" width="130">
+              <template #default="{ row }">
+                <span class="tabular-nums">#{{ row.beneficiaryDistributorId }}</span>
               </template>
+            </el-table-column>
 
-              <template v-else-if="column.key === 'commissionType'">
+            <el-table-column label="分润类型" width="108">
+              <template #default="{ row }">
                 <StatusBadge
-                  :tone="COMMISSION_TYPE_META[record.commissionType as CommissionType]?.tone ?? 'neutral'"
-                  :label="COMMISSION_TYPE_META[record.commissionType as CommissionType]?.label ?? record.commissionType"
+                  :tone="COMMISSION_TYPE_META[row.commissionType as CommissionType]?.tone ?? 'neutral'"
+                  :label="COMMISSION_TYPE_META[row.commissionType as CommissionType]?.label ?? row.commissionType"
                 />
               </template>
+            </el-table-column>
 
-              <template v-else-if="column.key === 'depthLevel'">
-                <span class="tabular-nums">第 {{ record.depthLevel }} 级</span>
+            <el-table-column prop="depthLevel" label="层级深度" width="88" align="center">
+              <template #default="{ row }">
+                <span class="tabular-nums">第 {{ row.depthLevel }} 级</span>
               </template>
+            </el-table-column>
 
-              <template v-else-if="column.key === 'calculationMode'">
+            <el-table-column label="计算模式" width="112">
+              <template #default="{ row }">
                 <span class="mode-text">
-                  {{ record.calculationMode === 'FIXED_AMOUNT' ? '按件固定' : '万分比比例' }}
+                  {{ row.calculationMode === 'FIXED_AMOUNT' ? '按件固定' : '万分比比例' }}
                 </span>
               </template>
+            </el-table-column>
 
-              <template v-else-if="column.key === 'commissionableAmountCents'">
-                <MoneyText :cents="record.commissionableAmountCents" :colorize="false" />
+            <el-table-column label="分润基数" width="118" align="right">
+              <template #default="{ row }">
+                <MoneyText :cents="row.commissionableAmountCents" :colorize="false" />
               </template>
+            </el-table-column>
 
-              <template v-else-if="column.key === 'rateBps'">
-                <span v-if="record.calculationMode === 'FIXED_AMOUNT'" class="mode-text">按件固定</span>
-                <PercentText v-else :bps="record.rateBps" />
+            <el-table-column label="适用比例" width="108" align="right">
+              <template #default="{ row }">
+                <span v-if="row.calculationMode === 'FIXED_AMOUNT'" class="mode-text">按件固定</span>
+                <PercentText v-else :bps="row.rateBps" />
               </template>
+            </el-table-column>
 
-              <template v-else-if="column.key === 'commissionAmountCents'">
+            <el-table-column label="预计分润" width="120" align="right">
+              <template #default="{ row }">
                 <strong class="commission-amount">
-                  <MoneyText :cents="record.commissionAmountCents" :colorize="true" />
+                  <MoneyText :cents="row.commissionAmountCents" :colorize="true" />
                 </strong>
               </template>
-            </template>
-
-            <template #summary>
-              <a-table-summary fixed>
-                <a-table-summary-row>
-                  <a-table-summary-cell :index="0" :col-span="6">
-                    <strong>合计预计分润</strong>
-                  </a-table-summary-cell>
-                  <a-table-summary-cell :index="6" align="right">
-                    <strong>
-                      <MoneyText :cents="result.totalCommissionCents" :colorize="result.totalCommissionCents > 0" />
-                    </strong>
-                  </a-table-summary-cell>
-                </a-table-summary-row>
-              </a-table-summary>
-            </template>
-          </a-table>
+            </el-table-column>
+          </el-table>
         </template>
       </div>
     </div>
@@ -561,6 +585,11 @@ async function handleSimulate() {
   gap: 6px;
 }
 
+.chain-row :deep(.el-input-group__prepend),
+.chain-row :deep(.el-input-group__append) {
+  padding: 0 10px;
+}
+
 .node-tag {
   display: inline-flex;
   align-items: center;
@@ -572,6 +601,10 @@ async function handleSimulate() {
   color: var(--apple-primary);
   font-size: 12px;
   font-weight: 600;
+}
+
+.simulate-submit {
+  width: 100%;
 }
 
 .simulate-result-panel {
@@ -649,5 +682,10 @@ async function handleSimulate() {
 
 .commission-amount {
   font-weight: 600;
+}
+
+/* el-table 合计行末列右对齐（Element Plus footer 单元格不继承列 align 样式） */
+:deep(.el-table__footer-wrapper .summary-amount) {
+  text-align: right;
 }
 </style>

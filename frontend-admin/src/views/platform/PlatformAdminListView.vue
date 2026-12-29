@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import type { AccountStatus, PlatformAdminView } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import {
@@ -46,24 +46,6 @@ const statusFilter = computed({
 
 const hasFilter = computed(() => Boolean(query.keyword.trim()) || query.status !== undefined)
 
-const pagination = computed(() => ({
-  current: query.pageNo,
-  pageSize: query.pageSize,
-  total: total.value,
-  showSizeChanger: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showTotal: (value: number) => `共 ${value} 条`,
-}))
-
-const columns = [
-  { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '用户名', dataIndex: 'username', key: 'username', width: 180 },
-  { title: '手机号', dataIndex: 'mobileMasked', key: 'mobileMasked', width: 160 },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
-  { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', width: 180 },
-  { title: '操作', key: 'actions', width: 180 },
-]
-
 async function loadList() {
   loading.value = true
   try {
@@ -77,7 +59,7 @@ async function loadList() {
     items.value = result.items
     total.value = result.total
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '加载平台管理员列表失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '加载平台管理员列表失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -95,10 +77,18 @@ function handleReset() {
   void loadList()
 }
 
-function handleTableChange(next: { current?: number; pageSize?: number }) {
-  query.pageNo = next.current ?? 1
-  query.pageSize = next.pageSize ?? query.pageSize
+function handlePageChange(page: number, pageSize: number) {
+  query.pageNo = page
+  query.pageSize = pageSize
   void loadList()
+}
+
+function handleCurrentChange(page: number) {
+  handlePageChange(page, query.pageSize)
+}
+
+function handleSizeChange(size: number) {
+  handlePageChange(1, size)
 }
 
 function isSelf(record: PlatformAdminView): boolean {
@@ -161,16 +151,16 @@ async function handleConfirm() {
   try {
     if (confirmState.action === 'delete') {
       await deletePlatformAdmin(target.id)
-      message.success('平台管理员已删除')
+      ElMessage.success('平台管理员已删除')
     } else {
       const nextStatus: AccountStatus = target.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'
       await updatePlatformAdminStatus(target.id, nextStatus)
-      message.success(nextStatus === 'ACTIVE' ? '账号已启用' : '账号已禁用')
+      ElMessage.success(nextStatus === 'ACTIVE' ? '账号已启用' : '账号已禁用')
     }
     confirmState.open = false
     await loadList()
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '操作失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '操作失败，请稍后重试')
   } finally {
     confirmState.submitting = false
   }
@@ -189,88 +179,105 @@ onMounted(loadList)
     <PageHeader title="平台管理员" subtitle="管理平台超级管理员账号，支持新增、启停与软删除。" />
 
     <div class="apple-card filter-card">
-      <a-input
-        v-model:value="query.keyword"
+      <el-input
+        v-model="query.keyword"
         class="filter-keyword"
         placeholder="按用户名搜索"
-        allow-clear
-        @press-enter="handleSearch"
-      >
-        <template #prefix><SearchOutlined /></template>
-      </a-input>
-      <a-select v-model:value="statusFilter" class="filter-status" :options="statusOptions" @change="handleSearch" />
-      <a-button type="primary" @click="handleSearch">
-        <SearchOutlined />
-        查询
-      </a-button>
-      <a-button @click="handleReset">
-        <ReloadOutlined />
-        重置
-      </a-button>
+        clearable
+        :prefix-icon="Search"
+        @keydown.enter="handleSearch"
+      />
+      <el-select v-model="statusFilter" class="filter-status" @change="handleSearch">
+        <el-option
+          v-for="option in statusOptions"
+          :key="option.value"
+          :label="option.label"
+          :value="option.value"
+        />
+      </el-select>
+      <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
+      <el-button :icon="Refresh" @click="handleReset">重置</el-button>
       <div class="filter-spacer" />
-      <a-button type="primary" @click="createOpen = true">
-        <PlusOutlined />
+      <el-button type="primary" :icon="Plus" @click="createOpen = true">
         新增平台超管
-      </a-button>
+      </el-button>
     </div>
 
     <div class="apple-card table-card">
-      <a-table
+      <el-table
         class="apple-table"
         row-key="id"
-        :columns="columns"
-        :data-source="items"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 900 }"
-        @change="handleTableChange"
+        :data="items"
+        v-loading="loading"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'id'">
-            <span class="tabular-nums">{{ record.id }}</span>
+        <el-table-column prop="id" label="ID" width="80">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.id }}</span>
           </template>
-          <template v-else-if="column.key === 'username'">
-            <span>{{ record.username }}</span>
-            <a-tag v-if="isSelf(record)" class="self-tag">当前账号</a-tag>
+        </el-table-column>
+        <el-table-column prop="username" label="用户名" width="180">
+          <template #default="{ row }">
+            <span>{{ row.username }}</span>
+            <el-tag v-if="isSelf(row)" class="self-tag" size="small">当前账号</el-tag>
           </template>
-          <template v-else-if="column.key === 'mobileMasked'">
-            <span class="tabular-nums">{{ record.mobileMasked || '-' }}</span>
+        </el-table-column>
+        <el-table-column prop="mobileMasked" label="手机号" width="160">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.mobileMasked || '-' }}</span>
           </template>
-          <template v-else-if="column.key === 'status'">
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="record.status === 'ACTIVE' ? 'success' : 'neutral'"
-              :label="record.status === 'ACTIVE' ? '启用' : '禁用'"
+              :tone="row.status === 'ACTIVE' ? 'success' : 'neutral'"
+              :label="row.status === 'ACTIVE' ? '启用' : '禁用'"
             />
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums muted">{{ formatTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="createdAt" label="创建时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums muted">{{ formatTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'actions'">
-            <a-button
-              type="link"
+        </el-table-column>
+        <el-table-column label="操作" width="180">
+          <template #default="{ row }">
+            <el-button
+              link
               size="small"
-              :disabled="isSelf(record)"
-              @click="openConfirm('status', record as PlatformAdminView)"
+              :disabled="isSelf(row)"
+              @click="openConfirm('status', row as PlatformAdminView)"
             >
-              {{ record.status === 'ACTIVE' ? '禁用' : '启用' }}
-            </a-button>
-            <a-button
-              type="link"
+              {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}
+            </el-button>
+            <el-button
+              link
               size="small"
               danger
-              :disabled="isSelf(record)"
-              @click="openConfirm('delete', record as PlatformAdminView)"
+              :disabled="isSelf(row)"
+              @click="openConfirm('delete', row as PlatformAdminView)"
             >
               删除
-            </a-button>
+            </el-button>
           </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty :description="hasFilter ? '当前筛选条件下无匹配记录' : '暂无数据'">
+            <el-button v-if="hasFilter" size="small" @click="handleReset">重置筛选</el-button>
+          </el-empty>
         </template>
-        <template #emptyText>
-          <a-empty :description="hasFilter ? '当前筛选条件下无匹配记录' : '暂无数据'">
-            <a-button v-if="hasFilter" size="small" @click="handleReset">重置筛选</a-button>
-          </a-empty>
-        </template>
-      </a-table>
+      </el-table>
+
+      <el-pagination
+        class="table-pagination"
+        :current-page="query.pageNo"
+        :page-size="query.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handleCurrentChange"
+        @size-change="handleSizeChange"
+      />
     </div>
 
     <PlatformAdminCreateDrawer v-model:open="createOpen" :on-success="loadList" />
@@ -318,6 +325,12 @@ onMounted(loadList)
 
 .table-card {
   padding: 12px 16px 16px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 
 .self-tag {

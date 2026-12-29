@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import { ApiError, type ExportQueryParams } from '@/api/http'
 import {
   fetchTenantPayouts,
@@ -63,21 +63,6 @@ const PAYOUT_STATUS_OPTIONS = (
   Object.keys(PAYOUT_STATUS_META) as PayoutOrderStatus[]
 ).map((value) => ({ label: PAYOUT_STATUS_META[value].label, value }))
 
-const columns = [
-  { title: '打款单号', dataIndex: 'payoutNo', key: 'payoutNo', width: 180, fixed: 'left' as const },
-  { title: '关联提现申请ID', dataIndex: 'withdrawalId', key: 'withdrawalId', width: 132 },
-  { title: '尝试次数', dataIndex: 'attemptNo', key: 'attemptNo', width: 92 },
-  { title: '打款渠道', dataIndex: 'payoutChannel', key: 'payoutChannel', width: 96 },
-  { title: '打款金额', dataIndex: 'amount', key: 'amount', width: 120, align: 'right' as const },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
-  { title: '渠道流水号', dataIndex: 'channelTradeNo', key: 'channelTradeNo', width: 180 },
-  { title: '失败原因', dataIndex: 'failMessage', key: 'failMessage', width: 220, ellipsis: true },
-  { title: '发起时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '打款成功时间', dataIndex: 'paidAt', key: 'paidAt', width: 170 },
-  { title: '打款失败时间', dataIndex: 'failedAt', key: 'failedAt', width: 170 },
-  { title: '下次查单时间', dataIndex: 'nextQueryAt', key: 'nextQueryAt', width: 170 },
-]
-
 const loading = ref(false)
 const items = ref<PayoutOrderView[]>([])
 const total = ref(0)
@@ -122,7 +107,7 @@ function buildQuery(
   let withdrawalId: number | undefined
   if (rawWithdrawalId) {
     if (!/^\d+$/.test(rawWithdrawalId) || Number(rawWithdrawalId) <= 0) {
-      message.warning('提现申请ID 需为正整数')
+      ElMessage.warning('提现申请ID 需为正整数')
       return null
     }
     withdrawalId = Number(rawWithdrawalId)
@@ -157,7 +142,7 @@ async function loadPayouts() {
     total.value = result.total ?? 0
   } catch (error) {
     if (seq !== requestSeq) return
-    message.error(error instanceof ApiError ? error.message : '打款执行单加载失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '打款执行单加载失败，请稍后重试')
     items.value = []
     total.value = 0
   } finally {
@@ -192,26 +177,18 @@ function handleReset(doc: { timeField: string; from?: string; to?: string; sortB
   void loadPayouts()
 }
 
-function handleTableChange(pager: { current?: number; pageSize?: number }) {
-  const nextPageSize = pager.pageSize ?? pageSize.value
-  if (nextPageSize !== pageSize.value) {
-    pageSize.value = nextPageSize
-    pageNo.value = 1
-  } else {
-    pageNo.value = pager.current ?? 1
-  }
+function handleCurrentChange(page: number) {
+  pageNo.value = page
   appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: pageSize.value }
   void loadPayouts()
 }
 
-const pagination = computed(() => ({
-  current: pageNo.value,
-  pageSize: pageSize.value,
-  total: total.value,
-  showSizeChanger: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showTotal: (value: number) => `共 ${value} 条`,
-}))
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
+  appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: size }
+  void loadPayouts()
+}
 
 const exportParams = computed<ExportQueryParams>(() => {
   const query = draftFilter.value
@@ -271,105 +248,147 @@ onMounted(() => {
     >
       <div class="filter-item">
         <span class="filter-label">打款单号</span>
-        <a-input v-model:value="filters.payoutNo" class="filter-control" placeholder="打款单号" allow-clear />
+        <el-input v-model="filters.payoutNo" class="filter-control" placeholder="打款单号" clearable />
       </div>
       <div class="filter-item">
         <span class="filter-label">提现申请ID</span>
-        <a-input
-          v-model:value="filters.withdrawalId"
+        <el-input
+          v-model="filters.withdrawalId"
           class="filter-control filter-control-sm"
           placeholder="提现申请ID"
-          allow-clear
+          clearable
         />
       </div>
       <div class="filter-item">
         <span class="filter-label">打款渠道</span>
-        <a-select
-          v-model:value="filters.payoutChannel"
+        <el-select
+          v-model="filters.payoutChannel"
           class="filter-control filter-control-sm"
           placeholder="全部"
-          allow-clear
-          :options="PAYOUT_CHANNEL_OPTIONS"
-        />
+          clearable
+        >
+          <el-option
+            v-for="item in PAYOUT_CHANNEL_OPTIONS"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">状态</span>
-        <a-select
-          v-model:value="filters.status"
+        <el-select
+          v-model="filters.status"
           class="filter-control filter-control-sm"
           placeholder="全部"
-          allow-clear
-          :options="PAYOUT_STATUS_OPTIONS"
-        />
+          clearable
+        >
+          <el-option
+            v-for="item in PAYOUT_STATUS_OPTIONS"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
       </div>
       <div class="filter-item">
         <span class="filter-label">渠道流水号</span>
-        <a-input
-          v-model:value="filters.channelTradeNo"
+        <el-input
+          v-model="filters.channelTradeNo"
           class="filter-control"
           placeholder="渠道流水号"
-          allow-clear
+          clearable
         />
       </div>
     </DocumentFilterBar>
 
     <div class="apple-card table-card">
-      <a-table
+      <el-table
         class="apple-table"
         row-key="id"
-        :loading="loading"
-        :columns="columns"
-        :data-source="items"
-        :pagination="pagination"
-        :scroll="{ x: 1680 }"
-        @change="handleTableChange"
+        :data="items"
+        v-loading="loading"
+        style="width: 100%"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'payoutNo'">
-            <span class="tabular-nums">{{ record.payoutNo }}</span>
+        <el-table-column prop="payoutNo" label="打款单号" width="180" fixed="left">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.payoutNo }}</span>
           </template>
-          <template v-else-if="column.key === 'withdrawalId'">
-            <span class="tabular-nums">#{{ record.withdrawalId }}</span>
+        </el-table-column>
+        <el-table-column prop="withdrawalId" label="关联提现申请ID" width="132">
+          <template #default="{ row }">
+            <span class="tabular-nums">#{{ row.withdrawalId }}</span>
           </template>
-          <template v-else-if="column.key === 'attemptNo'">
-            <span>第 {{ record.attemptNo }} 次</span>
+        </el-table-column>
+        <el-table-column prop="attemptNo" label="尝试次数" width="92">
+          <template #default="{ row }">
+            <span>第 {{ row.attemptNo }} 次</span>
           </template>
-          <template v-else-if="column.key === 'payoutChannel'">
-            <span>{{ channelLabel(record.payoutChannel) }}</span>
+        </el-table-column>
+        <el-table-column prop="payoutChannel" label="打款渠道" width="96">
+          <template #default="{ row }">
+            <span>{{ channelLabel(row.payoutChannel) }}</span>
           </template>
-          <template v-else-if="column.key === 'amount'">
-            <MoneyText :cents="record.amount" :colorize="false" />
+        </el-table-column>
+        <el-table-column prop="amount" label="打款金额" width="120" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.amount" :colorize="false" />
           </template>
-          <template v-else-if="column.key === 'status'">
-            <StatusBadge :tone="statusMeta(record.status).tone" :label="statusMeta(record.status).label" />
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
+            <StatusBadge :tone="statusMeta(row.status).tone" :label="statusMeta(row.status).label" />
           </template>
-          <template v-else-if="column.key === 'channelTradeNo'">
-            <span v-if="record.channelTradeNo" class="tabular-nums">{{ record.channelTradeNo }}</span>
+        </el-table-column>
+        <el-table-column prop="channelTradeNo" label="渠道流水号" width="180">
+          <template #default="{ row }">
+            <span v-if="row.channelTradeNo" class="tabular-nums">{{ row.channelTradeNo }}</span>
             <span v-else class="empty-text">-</span>
           </template>
-          <template v-else-if="column.key === 'failMessage'">
-            <div v-if="record.failCode || record.failMessage" class="fail-reason">
-              <span v-if="record.failCode" class="fail-code tabular-nums">{{ record.failCode }}</span>
-              <span v-if="record.failMessage" class="fail-message" :title="record.failMessage">
-                {{ record.failMessage }}
+        </el-table-column>
+        <el-table-column prop="failMessage" label="失败原因" width="220" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div v-if="row.failCode || row.failMessage" class="fail-reason">
+              <span v-if="row.failCode" class="fail-code tabular-nums">{{ row.failCode }}</span>
+              <span v-if="row.failMessage" class="fail-message" :title="row.failMessage">
+                {{ row.failMessage }}
               </span>
             </div>
             <span v-else class="empty-text">-</span>
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="createdAt" label="发起时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'paidAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.paidAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="paidAt" label="打款成功时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'failedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.failedAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="failedAt" label="打款失败时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.failedAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'nextQueryAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.nextQueryAt) }}</span>
+        </el-table-column>
+        <el-table-column prop="nextQueryAt" label="下次查单时间" width="170">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.nextQueryAt) }}</span>
           </template>
-        </template>
-      </a-table>
+        </el-table-column>
+      </el-table>
+
+      <el-pagination
+        class="table-pagination"
+        :current-page="pageNo"
+        :page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handleCurrentChange"
+        @size-change="handleSizeChange"
+      />
     </div>
   </div>
 </template>
@@ -398,6 +417,12 @@ onMounted(() => {
 
 .table-card {
   padding: 12px 16px 16px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 
 .empty-text {

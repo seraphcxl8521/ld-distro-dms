@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Hide, View } from '@element-plus/icons-vue'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 
@@ -75,7 +75,7 @@ async function handleReveal() {
   } catch (error) {
     if (seq !== requestSeq) return
     const text = error instanceof Error && error.message ? error.message : '获取明文失败，请稍后重试'
-    message.error(text)
+    ElMessage.error(text)
     emit('error', text)
   } finally {
     if (seq === requestSeq) loading.value = false
@@ -115,25 +115,25 @@ onBeforeUnmount(() => {
   <span class="pii-plaintext">
     <span class="pii-value tabular-nums" :style="{ fontVariantNumeric: 'tabular-nums' }">{{ displayValue }}</span>
     <template v-if="canDecrypt">
-      <a-button
+      <el-button
         v-if="!isRevealed"
-        type="link"
+        type="primary"
+        link
         size="small"
         class="pii-action"
+        :icon="View"
         :loading="loading"
         @click="handleReveal"
       >
-        <template #icon><EyeOutlined /></template>
         查看明文
-      </a-button>
+      </el-button>
       <template v-else>
         <span class="pii-countdown tabular-nums" :style="{ fontVariantNumeric: 'tabular-nums' }">
           {{ remainingSeconds }}s 后隐藏
         </span>
-        <a-button type="link" size="small" class="pii-action" @click="handleHide">
-          <template #icon><EyeInvisibleOutlined /></template>
+        <el-button type="primary" link size="small" class="pii-action" :icon="Hide" @click="handleHide">
           隐藏明文
-        </a-button>
+        </el-button>
       </template>
     </template>
   </span>

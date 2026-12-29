@@ -11,11 +11,11 @@ const homePath = computed(() => (appStore.channel === 'platform' ? '/platform/te
 
 <template>
   <div class="error-page">
-    <a-result status="404" title="404" sub-title="页面不存在或已被移除，请检查访问地址。">
+    <el-result icon="warning" title="404" sub-title="页面不存在或已被移除，请检查访问地址。">
       <template #extra>
-        <a-button type="primary" @click="router.replace(homePath)">返回首页</a-button>
+        <el-button type="primary" @click="router.replace(homePath)">返回首页</el-button>
       </template>
-    </a-result>
+    </el-result>
   </div>
 </template>
 
