@@ -11,7 +11,7 @@ export const platformRoutes: RouteRecordRaw[] = [
   {
     path: '/platform/admins',
     name: 'platform-admins',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/platform/PlatformAdminListView.vue'),
     meta: { channel: 'platform', title: '平台管理员' },
   },
 ]
