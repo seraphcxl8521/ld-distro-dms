@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { PageResult } from './types'
+import type { PageResult, EntityId } from './types'
 
 /** 分润规则状态：ACTIVE=生效，INACTIVE=停用 */
 export type RuleStatus = 'ACTIVE' | 'INACTIVE'
@@ -22,7 +22,7 @@ export interface RuleConfigPayload {
 
 /** 分润规则列表视图（对齐 CommissionRuleView） */
 export interface CommissionRuleView {
-  id: number
+  id: EntityId
   ruleName: string
   version: number
   strategyType: CommissionStrategyType
@@ -59,7 +59,7 @@ export function listCommissionRules(
 
 /** 租户端：启用分润规则（未传 setDefault 时后端默认设为默认规则） */
 export function activateCommissionRule(
-  ruleId: number,
+  ruleId: EntityId,
   setDefault?: boolean,
 ): Promise<CommissionRuleDetailView> {
   return tenantRequest<CommissionRuleDetailView>({
@@ -70,7 +70,7 @@ export function activateCommissionRule(
 }
 
 /** 租户端：停用分润规则 */
-export function deactivateCommissionRule(ruleId: number): Promise<CommissionRuleDetailView> {
+export function deactivateCommissionRule(ruleId: EntityId): Promise<CommissionRuleDetailView> {
   return tenantRequest<CommissionRuleDetailView>({
     url: `/commission/rules/${ruleId}/deactivate`,
     method: 'post',
@@ -78,7 +78,7 @@ export function deactivateCommissionRule(ruleId: number): Promise<CommissionRule
 }
 
 /** 租户端：删除分润规则（仅停用状态可删除） */
-export function deleteCommissionRule(ruleId: number): Promise<void> {
+export function deleteCommissionRule(ruleId: EntityId): Promise<void> {
   return tenantRequest<void>({
     url: `/commission/rules/${ruleId}`,
     method: 'delete',

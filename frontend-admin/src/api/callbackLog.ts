@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { PageQuery, PageResult, SortDir } from './types'
+import type { PageQuery, PageResult, SortDir, EntityId } from './types'
 
 /** 外部回调事件类型（对齐 CallbackEventType） */
 export type CallbackEventType =
@@ -36,7 +36,7 @@ export interface CallbackLogQuery extends PageQuery {
 
 /** 回调日志分页列表项（不含原文与结果摘要） */
 export interface CallbackLogItemView {
-  id: number
+  id: EntityId
   channelCode: string
   eventId: string
   eventType: CallbackEventType
@@ -62,7 +62,7 @@ export function listCallbackLogs(query: CallbackLogQuery): Promise<PageResult<Ca
 }
 
 /** 租户端：回调日志详情 */
-export function getCallbackLogDetail(id: number): Promise<CallbackLogDetailView> {
+export function getCallbackLogDetail(id: EntityId): Promise<CallbackLogDetailView> {
   return tenantRequest<CallbackLogDetailView>({
     url: `/integration/callbacks/${id}`,
     method: 'get',

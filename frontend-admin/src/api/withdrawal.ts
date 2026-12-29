@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { DocumentQuery, PageResult } from './types'
+import type { DocumentQuery, PageResult, EntityId } from './types'
 
 /** 提现申请状态（对齐 WithdrawalStatus） */
 export type WithdrawalStatus =
@@ -21,17 +21,17 @@ export type StatusBadgeTone = 'success' | 'warning' | 'error' | 'info' | 'neutra
 
 /** 提现申请摘要视图（对齐 WithdrawalSummaryView，仅携带脱敏收款信息） */
 export interface WithdrawalSummaryView {
-  id: number
+  id: EntityId
   withdrawNo: string
-  distributorId: number
-  accountId: number
+  distributorId: EntityId
+  accountId: EntityId
   applyAmount: number
   feeAmount: number
   actualAmount: number
   payoutChannel: PayoutChannel
   payeeInfoMasked: string
   status: WithdrawalStatus
-  reviewerId: number | null
+  reviewerId: EntityId | null
   reviewedAt: string | null
   paidAt: string | null
   terminatedAt: string | null
@@ -42,9 +42,9 @@ export interface WithdrawalSummaryView {
 
 /** 打款执行单只读视图（对齐 PayoutOrderView） */
 export interface PayoutOrderView {
-  id: number
+  id: EntityId
   payoutNo: string
-  withdrawalId: number
+  withdrawalId: EntityId
   attemptNo: number
   payoutChannel: PayoutChannel
   amount: number
@@ -76,7 +76,7 @@ export interface PayeeInfo {
 
 /** 收款信息明文视图（对齐 PayeePlaintextView） */
 export interface PayeePlaintextView {
-  withdrawalId: number
+  withdrawalId: EntityId
   withdrawNo: string
   payoutChannel: PayoutChannel
   payeeInfo: PayeeInfo
@@ -84,7 +84,7 @@ export interface PayeePlaintextView {
 
 /** 提现申请操作结果（对齐 WithdrawalOperationResult） */
 export interface WithdrawalOperationResult {
-  withdrawalId: number
+  withdrawalId: EntityId
   withdrawNo: string
   status: WithdrawalStatus
   applyAmount: number
@@ -95,8 +95,8 @@ export interface WithdrawalOperationResult {
 
 /** 打款执行结果（对齐 PayoutExecutionResult） */
 export interface PayoutExecutionResult {
-  withdrawalId: number
-  payoutOrderId: number
+  withdrawalId: EntityId
+  payoutOrderId: EntityId
   payoutNo: string
   attemptNo: number
   payoutStatus: PayoutOrderStatus
@@ -108,7 +108,7 @@ export interface PayoutExecutionResult {
 
 /** 提现申请分页查询参数（timeField 仅支持 createdAt/reviewedAt/paidAt/terminatedAt） */
 export interface WithdrawalListQuery extends DocumentQuery {
-  distributorId?: number
+  distributorId?: EntityId
   status?: WithdrawalStatus
   payoutChannel?: PayoutChannel
   withdrawNo?: string
@@ -153,7 +153,7 @@ export function listWithdrawals(params: WithdrawalListQuery): Promise<PageResult
 }
 
 /** 查询提现申请详情（摘要 + 按 attemptNo 升序的打款执行单列表） */
-export function getWithdrawalDetail(id: number): Promise<WithdrawalDetailView> {
+export function getWithdrawalDetail(id: EntityId): Promise<WithdrawalDetailView> {
   return tenantRequest<WithdrawalDetailView>({
     url: `/settlement/withdrawals/${id}`,
     method: 'get',
@@ -161,7 +161,7 @@ export function getWithdrawalDetail(id: number): Promise<WithdrawalDetailView> {
 }
 
 /** 受控查看收款人明文（需 pii:decrypt，后端记录审计日志） */
-export function getPayeePlaintext(id: number): Promise<PayeePlaintextView> {
+export function getPayeePlaintext(id: EntityId): Promise<PayeePlaintextView> {
   return tenantRequest<PayeePlaintextView>({
     url: `/settlement/withdrawals/${id}/payee-plaintext`,
     method: 'get',
@@ -169,7 +169,7 @@ export function getPayeePlaintext(id: number): Promise<PayeePlaintextView> {
 }
 
 /** 审批通过并触发打款（需 withdrawal:approve） */
-export function approveWithdrawal(id: number): Promise<PayoutExecutionResult> {
+export function approveWithdrawal(id: EntityId): Promise<PayoutExecutionResult> {
   return tenantRequest<PayoutExecutionResult>({
     url: `/settlement/withdrawals/${id}/approve`,
     method: 'post',
@@ -177,7 +177,7 @@ export function approveWithdrawal(id: number): Promise<PayoutExecutionResult> {
 }
 
 /** 拒绝提现申请（需 withdrawal:approve） */
-export function rejectWithdrawal(id: number, reason: string): Promise<WithdrawalOperationResult> {
+export function rejectWithdrawal(id: EntityId, reason: string): Promise<WithdrawalOperationResult> {
   return tenantRequest<WithdrawalOperationResult>({
     url: `/settlement/withdrawals/${id}/reject`,
     method: 'post',
@@ -186,7 +186,7 @@ export function rejectWithdrawal(id: number, reason: string): Promise<Withdrawal
 }
 
 /** 终止打款失败的提现申请（需 withdrawal:approve） */
-export function terminateWithdrawal(id: number, reason: string): Promise<WithdrawalOperationResult> {
+export function terminateWithdrawal(id: EntityId, reason: string): Promise<WithdrawalOperationResult> {
   return tenantRequest<WithdrawalOperationResult>({
     url: `/settlement/withdrawals/${id}/terminate`,
     method: 'post',
@@ -195,7 +195,7 @@ export function terminateWithdrawal(id: number, reason: string): Promise<Withdra
 }
 
 /** 原单重试打款（需 payout:retry） */
-export function retryPayout(id: number): Promise<PayoutExecutionResult> {
+export function retryPayout(id: EntityId): Promise<PayoutExecutionResult> {
   return tenantRequest<PayoutExecutionResult>({
     url: `/settlement/withdrawals/${id}/retry-payout`,
     method: 'post',

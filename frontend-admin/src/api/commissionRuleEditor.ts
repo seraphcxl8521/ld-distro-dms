@@ -1,3 +1,4 @@
+import type { EntityId } from './types'
 import { tenantRequest } from './http'
 
 /** 分润策略类型（对齐 CommissionStrategyType） */
@@ -31,7 +32,7 @@ export interface RuleConfigPayload {
 
 /** 分润规则视图（对齐 CommissionRuleView） */
 export interface CommissionRuleView {
-  id: number
+  id: EntityId
   ruleName: string
   version: number
   strategyType: CommissionStrategyType
@@ -44,8 +45,8 @@ export interface CommissionRuleView {
 
 /** SKU / 类目覆盖规则视图（对齐 CommissionRuleOverrideView） */
 export interface CommissionRuleOverrideView {
-  id: number
-  ruleId: number
+  id: EntityId
+  ruleId: EntityId
   scopeType: OverrideScopeType
   externalTargetId: string
   participate: boolean
@@ -86,7 +87,7 @@ export interface OverrideMutationRequest {
 
 /** 试算归因链节点（对齐 SimulateAttributionNodeRequest） */
 export interface SimulateAttributionNodeRequest {
-  distributorId: number
+  distributorId: EntityId
   tierLevel: number
 }
 
@@ -102,9 +103,9 @@ export interface SimulateCommissionRequest {
 
 /** 规则试算明细行（对齐 SimulateCommissionLineResponse） */
 export interface SimulateCommissionLineResponse {
-  orderId: number
-  orderItemId: number
-  beneficiaryDistributorId: number
+  orderId: EntityId
+  orderItemId: EntityId
+  beneficiaryDistributorId: EntityId
   commissionType: CommissionType
   depthLevel: number
   calculationMode: CalculationMode
@@ -126,7 +127,7 @@ export interface TenantCommissionSettingSnapshot {
 }
 
 /** 查询分润规则详情（含下属覆盖规则列表） */
-export function fetchCommissionRuleDetail(ruleId: number | string): Promise<CommissionRuleDetailView> {
+export function fetchCommissionRuleDetail(ruleId: EntityId | string): Promise<CommissionRuleDetailView> {
   return tenantRequest<CommissionRuleDetailView>({
     url: `/commission/rules/${ruleId}`,
     method: 'get',
@@ -144,7 +145,7 @@ export function createCommissionRule(params: CreateRuleRequest): Promise<Commiss
 
 /** 原地更新分润规则（自动递增 version） */
 export function updateCommissionRule(
-  ruleId: number | string,
+  ruleId: EntityId | string,
   params: UpdateRuleRequest,
 ): Promise<CommissionRuleDetailView> {
   return tenantRequest<CommissionRuleDetailView>({
@@ -156,7 +157,7 @@ export function updateCommissionRule(
 
 /** 启用分润规则（默认同步设为唯一默认生效规则） */
 export function activateCommissionRule(
-  ruleId: number | string,
+  ruleId: EntityId | string,
   setDefault = true,
 ): Promise<CommissionRuleDetailView> {
   return tenantRequest<CommissionRuleDetailView>({
@@ -167,7 +168,7 @@ export function activateCommissionRule(
 }
 
 /** 停用分润规则 */
-export function deactivateCommissionRule(ruleId: number | string): Promise<CommissionRuleDetailView> {
+export function deactivateCommissionRule(ruleId: EntityId | string): Promise<CommissionRuleDetailView> {
   return tenantRequest<CommissionRuleDetailView>({
     url: `/commission/rules/${ruleId}/deactivate`,
     method: 'post',
@@ -175,7 +176,7 @@ export function deactivateCommissionRule(ruleId: number | string): Promise<Commi
 }
 
 /** 查询指定规则下的 SKU / 类目覆盖列表 */
-export function listRuleOverrides(ruleId: number | string): Promise<CommissionRuleOverrideView[]> {
+export function listRuleOverrides(ruleId: EntityId | string): Promise<CommissionRuleOverrideView[]> {
   return tenantRequest<CommissionRuleOverrideView[]>({
     url: `/commission/rules/${ruleId}/overrides`,
     method: 'get',
@@ -184,7 +185,7 @@ export function listRuleOverrides(ruleId: number | string): Promise<CommissionRu
 
 /** 新增 SKU / 类目覆盖规则 */
 export function createRuleOverride(
-  ruleId: number | string,
+  ruleId: EntityId | string,
   params: OverrideMutationRequest,
 ): Promise<CommissionRuleOverrideView> {
   return tenantRequest<CommissionRuleOverrideView>({
@@ -196,8 +197,8 @@ export function createRuleOverride(
 
 /** 更新 SKU / 类目覆盖规则 */
 export function updateRuleOverride(
-  ruleId: number | string,
-  overrideId: number | string,
+  ruleId: EntityId | string,
+  overrideId: EntityId | string,
   params: OverrideMutationRequest,
 ): Promise<CommissionRuleOverrideView> {
   return tenantRequest<CommissionRuleOverrideView>({
@@ -208,7 +209,7 @@ export function updateRuleOverride(
 }
 
 /** 删除 SKU / 类目覆盖规则 */
-export function deleteRuleOverride(ruleId: number | string, overrideId: number | string): Promise<void> {
+export function deleteRuleOverride(ruleId: EntityId | string, overrideId: EntityId | string): Promise<void> {
   return tenantRequest<void>({
     url: `/commission/rules/${ruleId}/overrides/${overrideId}`,
     method: 'delete',
@@ -217,7 +218,7 @@ export function deleteRuleOverride(ruleId: number | string, overrideId: number |
 
 /** 纯内存在线试算分润规则（不落库） */
 export function simulateCommissionRule(
-  ruleId: number | string,
+  ruleId: EntityId | string,
   params: SimulateCommissionRequest,
 ): Promise<SimulateCommissionResponse> {
   return tenantRequest<SimulateCommissionResponse>({

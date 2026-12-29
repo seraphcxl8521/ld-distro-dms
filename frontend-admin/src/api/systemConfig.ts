@@ -1,3 +1,4 @@
+import type { EntityId } from './types'
 import { tenantRequest } from './http'
 
 /** 外部渠道类型（对齐 ChannelType） */
@@ -16,7 +17,7 @@ export const CHANNEL_TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
 
 /** 租户业务配置快照（对齐 TenantSettingSnapshot；金额单位分，费率单位万分比） */
 export interface TenantSettingSnapshot {
-  tenantId: number
+  tenantId: EntityId
   autoApproveDistributor: boolean
   selfPurchaseCommission: boolean
   settlementWindowDays: number
@@ -39,7 +40,7 @@ export interface UpdateTenantSettingRequest {
 
 /** 渠道配置视图（对齐 ChannelConfigView，不含任何明文或密文 Secret） */
 export interface ChannelConfigView {
-  id: number
+  id: EntityId
   channelType: ChannelType
   channelCode: string
   appKey: string | null
@@ -102,12 +103,12 @@ export function createChannel(params: CreateChannelRequest): Promise<ChannelSecr
 }
 
 /** 租户端：编辑外部渠道 */
-export function updateChannel(id: number, params: UpdateChannelRequest): Promise<ChannelConfigView> {
+export function updateChannel(id: EntityId, params: UpdateChannelRequest): Promise<ChannelConfigView> {
   return tenantRequest<ChannelConfigView>({ url: `/integration/channels/${id}`, method: 'put', data: params })
 }
 
 /** 租户端：启停外部渠道 */
-export function updateChannelStatus(id: number, status: ChannelStatus): Promise<ChannelConfigView> {
+export function updateChannelStatus(id: EntityId, status: ChannelStatus): Promise<ChannelConfigView> {
   return tenantRequest<ChannelConfigView>({
     url: `/integration/channels/${id}/status`,
     method: 'patch',
@@ -116,7 +117,7 @@ export function updateChannelStatus(id: number, status: ChannelStatus): Promise<
 }
 
 /** 租户端：轮换商城回调渠道密钥（返回一次性明文 plainSecret） */
-export function rotateChannelSecret(id: number): Promise<ChannelSecretCreatedView> {
+export function rotateChannelSecret(id: EntityId): Promise<ChannelSecretCreatedView> {
   return tenantRequest<ChannelSecretCreatedView>({
     url: `/integration/channels/${id}/rotate-secret`,
     method: 'post',
@@ -124,6 +125,6 @@ export function rotateChannelSecret(id: number): Promise<ChannelSecretCreatedVie
 }
 
 /** 租户端：删除外部渠道（后端软删除） */
-export function deleteChannel(id: number): Promise<void> {
+export function deleteChannel(id: EntityId): Promise<void> {
   return tenantRequest<void>({ url: `/integration/channels/${id}`, method: 'delete' })
 }

@@ -16,6 +16,7 @@ import DangerConfirmModal from '@/components/DangerConfirmModal.vue'
 import TenantFormDrawer from './components/TenantFormDrawer.vue'
 import TenantDetailDrawer from './components/TenantDetailDrawer.vue'
 import TenantSettingDrawer from './components/TenantSettingDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 const query = reactive({
   pageNo: 1,
@@ -112,7 +113,7 @@ function openEdit(tenant: TenantDetailView) {
 
 /** 详情抽屉 */
 const detailOpen = ref(false)
-const detailTenantId = ref<number | null>(null)
+const detailTenantId = ref<EntityId | null>(null)
 
 function openDetail(tenant: TenantDetailView) {
   detailTenantId.value = tenant.id

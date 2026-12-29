@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { ApiError } from '@/api/http'
 import { createDistributor, type DistributorDetailView, type TierView } from '@/api/distributor'
+import type { EntityId } from '@/api/types'
 
 interface Props {
   /** 可选的租户分销商等级列表 */
@@ -22,8 +23,8 @@ const form = reactive<{
   mobile: string
   password: string
   nickname: string
-  parentId: number | null
-  tierId: number | null
+  parentId: EntityId | null
+  tierId: EntityId | null
 }>({
   mobile: '',
   password: '',
@@ -72,7 +73,7 @@ async function handleSubmit() {
     message.warning('昵称长度不能超过 64 个字符')
     return
   }
-  if (form.parentId !== null && (!Number.isInteger(form.parentId) || form.parentId < 0)) {
+  if (form.parentId !== null && (!Number.isInteger(Number(form.parentId)) || Number(form.parentId) < 0)) {
     message.warning('上级分销商 ID 须为大于等于 0 的整数')
     return
   }

@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { ApiError } from '@/api/http'
+import type { EntityId } from '@/api/types'
 import {
   createTenantUser,
   updateTenantUser,
@@ -32,7 +33,7 @@ const form = reactive({
   username: '',
   password: '',
   mobile: '',
-  roleIds: [] as number[],
+  roleIds: [] as EntityId[],
 })
 const submitting = ref(false)
 

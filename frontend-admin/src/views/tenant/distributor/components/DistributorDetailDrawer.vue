@@ -5,6 +5,7 @@ import MoneyText from '@/components/MoneyText.vue'
 import PiiPlaintextButton from '@/components/PiiPlaintextButton.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import DistributorSubtreePanel from './DistributorSubtreePanel.vue'
+import type { EntityId } from '@/api/types'
 import {
   distributorStatusMeta,
   fetchDistributorDetail,
@@ -21,11 +22,11 @@ interface Props {
   /** 抽屉是否打开 */
   open: boolean
   /** 当前查看的分销商 ID；为空时展示空态 */
-  distributorId?: number | null
+  distributorId?: EntityId | null
 }
 
 interface BreadcrumbItem {
-  id: number
+  id: EntityId
   label: string
 }
 
@@ -47,7 +48,7 @@ const TIER_LABEL: Record<string, string> = { AUTO_UPGRADE: '自动晋升', MANUA
 const activeTab = ref<DetailTabKey>('basic')
 const logType = ref<LogTypeKey>('tier')
 
-const currentId = ref<number | null>(null)
+const currentId = ref<EntityId | null>(null)
 const trail = ref<BreadcrumbItem[]>([])
 
 const detail = ref<DistributorDetail | null>(null)
@@ -72,7 +73,7 @@ function nodeLabel(d: Pick<DistributorDetail, 'nickname' | 'distributorNo'>): st
   return d.nickname || d.distributorNo || '分销商'
 }
 
-async function loadDetail(id: number) {
+async function loadDetail(id: EntityId) {
   const seq = ++detailSeq
   detailLoading.value = true
   detailError.value = ''
@@ -90,7 +91,7 @@ async function loadDetail(id: number) {
   }
 }
 
-async function loadLogs(id: number) {
+async function loadLogs(id: EntityId) {
   const seq = ++logsSeq
   logsLoading.value = true
   logsError.value = ''
@@ -131,7 +132,7 @@ function resetState() {
   reparentPage.value = 1
 }
 
-function startWatch(id: number) {
+function startWatch(id: EntityId) {
   resetState()
   currentId.value = id
   void loadDetail(id)
@@ -267,9 +268,9 @@ function formatId(value?: number | null): string {
   return value === null || value === undefined ? '-' : String(value)
 }
 
-function formatParent(value?: number | null): string {
+function formatParent(value?: EntityId | null): string {
   if (value === null || value === undefined) return '-'
-  return value === 0 ? '根节点（0）' : String(value)
+  return Number(value) === 0 ? '根节点（0）' : String(value)
 }
 
 function formatTierLevel(value?: number | null): string {
@@ -381,7 +382,7 @@ function formatTierChangeType(value?: string | null): string {
               <a-descriptions-item label="直推有效分销商数">
                 <span class="tabular-nums">{{ formatId(detail.directActiveCount) }}</span>
               </a-descriptions-item>
-              <a-descriptions-item label="上级链" :span="2">
+              <a-descriptions-item label="上级链">
                 <span class="path-text tabular-nums">{{ detail.ancestorPath || '-' }}</span>
               </a-descriptions-item>
               <a-descriptions-item label="创建时间">

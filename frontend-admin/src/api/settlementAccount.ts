@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { PageQuery, PageResult, SortQuery, TimeRangeQuery } from './types'
+import type { PageQuery, PageResult, SortQuery, TimeRangeQuery, EntityId } from './types'
 
 /** 结算账户状态：NORMAL 正常，FROZEN 已止付 */
 export type SettlementAccountStatus = 'NORMAL' | 'FROZEN'
@@ -22,9 +22,9 @@ export type SettlementBucket = 'FROZEN' | 'WITHDRAWABLE' | 'PENDING_WITHDRAW' | 
 
 /** 结算账户只读视图（对齐 SettlementAccountView，金额为整型分） */
 export interface SettlementAccountView {
-  accountId: number
-  tenantId: number
-  distributorId: number
+  accountId: EntityId
+  tenantId: EntityId
+  distributorId: EntityId
   frozenAmount: number
   withdrawableAmount: number
   pendingWithdrawAmount: number
@@ -35,8 +35,8 @@ export interface SettlementAccountView {
 
 /** 结算账户四桶快照（对齐 SettlementAccountSnapshot） */
 export interface SettlementAccountSnapshot {
-  tenantId: number
-  distributorId: number
+  tenantId: EntityId
+  distributorId: EntityId
   frozenAmount: number
   withdrawableAmount: number
   pendingWithdrawAmount: number
@@ -46,8 +46,8 @@ export interface SettlementAccountSnapshot {
 
 /** 人工核销结果（对齐 ManualClearanceResult） */
 export interface ManualClearanceResult {
-  tenantId: number
-  distributorId: number
+  tenantId: EntityId
+  distributorId: EntityId
   clearedFrozenAmount: number
   clearedWithdrawableAmount: number
   clearedArrearsAmount: number
@@ -56,9 +56,9 @@ export interface ManualClearanceResult {
 
 /** 资金流水只读视图（对齐 LedgerEntryView，金额为整型分） */
 export interface LedgerEntryView {
-  id: number
-  accountId: number
-  distributorId: number
+  id: EntityId
+  accountId: EntityId
+  distributorId: EntityId
   bizType: LedgerBizType
   bizNo: string
   bucket: SettlementBucket
@@ -70,14 +70,14 @@ export interface LedgerEntryView {
 
 /** 租户端结算账户列表查询参数 */
 export interface SettlementAccountListQuery extends PageQuery {
-  distributorId?: number
+  distributorId?: EntityId
   status?: SettlementAccountStatus
   hasArrears?: boolean
 }
 
 /** 租户端资金流水列表查询参数 */
 export interface SettlementLedgerListQuery extends PageQuery, SortQuery, TimeRangeQuery {
-  distributorId?: number
+  distributorId?: EntityId
   bizType?: LedgerBizType
   bucket?: SettlementBucket
   bizNo?: string
@@ -100,7 +100,7 @@ export function listSettlementAccounts(
 }
 
 /** 租户端：结算账户详情 */
-export function getSettlementAccount(distributorId: number): Promise<SettlementAccountView> {
+export function getSettlementAccount(distributorId: EntityId): Promise<SettlementAccountView> {
   return tenantRequest<SettlementAccountView>({
     url: `/settlement/accounts/${distributorId}`,
     method: 'get',
@@ -109,7 +109,7 @@ export function getSettlementAccount(distributorId: number): Promise<SettlementA
 
 /** 租户端：账户止付（需 withdrawal:approve） */
 export function freezeSettlementAccount(
-  distributorId: number,
+  distributorId: EntityId,
   data: SettlementReasonRequest,
 ): Promise<SettlementAccountSnapshot> {
   return tenantRequest<SettlementAccountSnapshot>({
@@ -121,7 +121,7 @@ export function freezeSettlementAccount(
 
 /** 租户端：解除账户止付（需 withdrawal:approve） */
 export function unfreezeSettlementAccount(
-  distributorId: number,
+  distributorId: EntityId,
   data: SettlementReasonRequest,
 ): Promise<SettlementAccountSnapshot> {
   return tenantRequest<SettlementAccountSnapshot>({
@@ -133,7 +133,7 @@ export function unfreezeSettlementAccount(
 
 /** 租户端：人工核销（不可逆，需 withdrawal:approve） */
 export function manualClearanceSettlementAccount(
-  distributorId: number,
+  distributorId: EntityId,
   data: SettlementReasonRequest,
 ): Promise<ManualClearanceResult> {
   return tenantRequest<ManualClearanceResult>({

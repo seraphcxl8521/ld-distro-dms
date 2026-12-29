@@ -1,6 +1,6 @@
 import type { AccountStatus, PlatformAdminView } from './auth'
 import { platformRequest } from './http'
-import type { PageQuery, PageResult } from './types'
+import type { PageQuery, PageResult, EntityId } from './types'
 
 /** 平台管理员分页查询参数（对齐 PlatformAdminController#list） */
 export interface PlatformAdminQuery extends PageQuery {
@@ -26,11 +26,11 @@ export function createPlatformAdmin(params: CreatePlatformAdminParams): Promise<
 }
 
 /** 平台端：启用或禁用平台管理员 */
-export function updatePlatformAdminStatus(id: number, status: AccountStatus): Promise<PlatformAdminView> {
+export function updatePlatformAdminStatus(id: EntityId, status: AccountStatus): Promise<PlatformAdminView> {
   return platformRequest<PlatformAdminView>({ url: `/admins/${id}/status`, method: 'patch', data: { status } })
 }
 
 /** 平台端：软删除平台管理员 */
-export function deletePlatformAdmin(id: number): Promise<void> {
+export function deletePlatformAdmin(id: EntityId): Promise<void> {
   return platformRequest<void>({ url: `/admins/${id}`, method: 'delete' })
 }

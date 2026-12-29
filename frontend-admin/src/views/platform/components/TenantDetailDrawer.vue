@@ -4,10 +4,11 @@ import { message } from 'ant-design-vue'
 import { getTenantDetail, type TenantDetailView } from '@/api/platform'
 import { ApiError } from '@/api/http'
 import StatusBadge from '@/components/StatusBadge.vue'
+import type { EntityId } from '@/api/types'
 
 interface Props {
   /** 租户 ID */
-  tenantId: number | null
+  tenantId: EntityId | null
 }
 
 const props = defineProps<Props>()

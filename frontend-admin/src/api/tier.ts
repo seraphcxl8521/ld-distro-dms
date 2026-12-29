@@ -1,3 +1,4 @@
+import type { EntityId } from './types'
 import { tenantRequest } from './http'
 
 /** 晋升条件匹配模式：ALL=全部满足，ANY=任一满足 */
@@ -16,7 +17,7 @@ export interface UpgradeRule {
 
 /** 分销商等级视图（对齐 TierView） */
 export interface TierView {
-  id: number
+  id: EntityId
   tierCode: string
   tierName: string
   tierLevel: number
@@ -40,7 +41,7 @@ export function listTiers(): Promise<TierView[]> {
 }
 
 /** 租户端：分销商等级详情 */
-export function getTier(id: number): Promise<TierView> {
+export function getTier(id: EntityId): Promise<TierView> {
   return tenantRequest<TierView>({ url: `/tiers/${id}`, method: 'get' })
 }
 
@@ -50,11 +51,11 @@ export function createTier(params: TierSaveParams): Promise<TierView> {
 }
 
 /** 租户端：更新分销商等级 */
-export function updateTier(id: number, params: TierSaveParams): Promise<TierView> {
+export function updateTier(id: EntityId, params: TierSaveParams): Promise<TierView> {
   return tenantRequest<TierView>({ url: `/tiers/${id}`, method: 'put', data: params })
 }
 
 /** 租户端：删除分销商等级 */
-export function deleteTier(id: number): Promise<void> {
+export function deleteTier(id: EntityId): Promise<void> {
   return tenantRequest<void>({ url: `/tiers/${id}`, method: 'delete' })
 }

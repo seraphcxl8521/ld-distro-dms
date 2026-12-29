@@ -1,12 +1,12 @@
 import { platformRequest } from './http'
-import type { PageQuery, PageResult } from './types'
+import type { PageQuery, PageResult, EntityId } from './types'
 
 /** 租户状态（对齐 TenantStatus） */
 export type TenantStatus = 'ACTIVE' | 'SUSPENDED'
 
 /** 平台端租户详情视图（对齐 TenantDetailView） */
 export interface TenantDetailView {
-  id: number
+  id: EntityId
   tenantCode: string
   tenantName: string
   status: TenantStatus
@@ -18,16 +18,16 @@ export interface TenantDetailView {
 
 /** 租户原子开通结果（对齐 TenantProvisionResult） */
 export interface TenantProvisionResult {
-  tenantId: number
+  tenantId: EntityId
   tenantCode: string
   tenantName: string
-  adminUserId: number
+  adminUserId: EntityId
   adminUsername: string
 }
 
 /** 租户业务配置快照（对齐 TenantSettingSnapshot，金额单位分，费率单位万分比） */
 export interface TenantSettingSnapshot {
-  tenantId: number
+  tenantId: EntityId
   autoApproveDistributor: boolean
   selfPurchaseCommission: boolean
   settlementWindowDays: number
@@ -86,7 +86,7 @@ export function listTenants(params: TenantListQuery): Promise<PageResult<TenantD
 }
 
 /** 平台端：租户详情 */
-export function getTenantDetail(id: number): Promise<TenantDetailView> {
+export function getTenantDetail(id: EntityId): Promise<TenantDetailView> {
   return platformRequest<TenantDetailView>({ url: `/tenants/${id}`, method: 'get' })
 }
 
@@ -96,29 +96,29 @@ export function createTenant(data: CreateTenantRequest): Promise<TenantProvision
 }
 
 /** 平台端：更新租户基础信息 */
-export function updateTenant(id: number, data: UpdateTenantRequest): Promise<TenantDetailView> {
+export function updateTenant(id: EntityId, data: UpdateTenantRequest): Promise<TenantDetailView> {
   return platformRequest<TenantDetailView>({ url: `/tenants/${id}`, method: 'put', data })
 }
 
 /** 平台端：启停租户 */
-export function updateTenantStatus(id: number, data: UpdateTenantStatusRequest): Promise<TenantDetailView> {
+export function updateTenantStatus(id: EntityId, data: UpdateTenantStatusRequest): Promise<TenantDetailView> {
   return platformRequest<TenantDetailView>({ url: `/tenants/${id}/status`, method: 'patch', data })
 }
 
 /** 平台端：读取租户业务配置快照 */
-export function getTenantSetting(id: number): Promise<TenantSettingSnapshot> {
+export function getTenantSetting(id: EntityId): Promise<TenantSettingSnapshot> {
   return platformRequest<TenantSettingSnapshot>({ url: `/tenants/${id}/setting`, method: 'get' })
 }
 
 /** 平台端：全量覆盖租户业务配置 */
-export function updateTenantSetting(id: number, data: TenantSettingRequest): Promise<TenantSettingSnapshot> {
+export function updateTenantSetting(id: EntityId, data: TenantSettingRequest): Promise<TenantSettingSnapshot> {
   return platformRequest<TenantSettingSnapshot>({ url: `/tenants/${id}/setting`, method: 'put', data })
 }
 
 /** 平台端：重置指定租户管理员密码 */
 export function resetTenantAdminPassword(
-  id: number,
-  userId: number,
+  id: EntityId,
+  userId: EntityId,
   data: ResetPasswordRequest,
 ): Promise<void> {
   return platformRequest<void>({
@@ -129,6 +129,6 @@ export function resetTenantAdminPassword(
 }
 
 /** 平台端：强制踢出该租户下所有在线会话 */
-export function forceKickoutTenant(id: number): Promise<ForceKickoutResult> {
+export function forceKickoutTenant(id: EntityId): Promise<ForceKickoutResult> {
   return platformRequest<ForceKickoutResult>({ url: `/tenants/${id}/force-kickout`, method: 'post' })
 }

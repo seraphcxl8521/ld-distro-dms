@@ -5,6 +5,7 @@ import { ApiError } from '@/api/http'
 import { getTenantOrderDetail, type OrderDetail } from '@/api/order'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import type { EntityId } from '@/api/types'
 
 type StatusBadgeTone = 'success' | 'warning' | 'error' | 'info' | 'neutral'
 type OrderStatusValue = 'PAID' | 'SHIPPED' | 'RECEIVED' | 'SETTLED' | 'CLOSED'
@@ -71,7 +72,7 @@ function formatOrderDateTime(value?: string | null) {
 
 interface Props {
   open: boolean
-  orderId: number | null
+  orderId: EntityId | null
 }
 
 const props = defineProps<Props>()
@@ -128,7 +129,7 @@ function resetState() {
   errorMessage.value = ''
 }
 
-async function loadDetail(orderId: number) {
+async function loadDetail(orderId: EntityId) {
   const seq = ++requestSeq
   loading.value = true
   errorMessage.value = ''

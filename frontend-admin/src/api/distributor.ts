@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { PageQuery, PageResult } from './types'
+import type { PageQuery, PageResult, EntityId } from './types'
 
 /** 分销商状态（对齐 DistributorStatus） */
 export type DistributorStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'FROZEN' | 'TERMINATED'
@@ -29,14 +29,14 @@ export type DistributorActionType =
 
 /** 分销商列表行视图（对齐 DistributorSummaryView，仅含脱敏手机号） */
 export interface DistributorSummaryView {
-  id: number
+  id: EntityId
   distributorNo: string
   inviteCode: string
   mobileMasked: string
   nickname: string | null
-  parentId: number
+  parentId: EntityId
   depth: number
-  tierId: number | null
+  tierId: EntityId | null
   tierLevel: number
   status: DistributorStatus
   directActiveCount: number
@@ -45,15 +45,15 @@ export interface DistributorSummaryView {
 
 /** 分销商详情视图（对齐 DistributorDetailView，仅含脱敏手机号） */
 export interface DistributorDetailView {
-  id: number
+  id: EntityId
   distributorNo: string
   inviteCode: string
   mobileMasked: string
   nickname: string | null
-  parentId: number
+  parentId: EntityId
   ancestorPath: string
   depth: number
-  tierId: number | null
+  tierId: EntityId | null
   tierLevel: number
   status: DistributorStatus
   settledSalesAmount: number
@@ -65,13 +65,13 @@ export interface DistributorDetailView {
 
 /** 明文手机号查看结果（对齐 PlainMobileView） */
 export interface PlainMobileView {
-  distributorId: number
+  distributorId: EntityId
   mobile: string
 }
 
 /** 分销商等级视图（对齐 TierView） */
 export interface TierView {
-  id: number
+  id: EntityId
   tierCode: string
   tierName: string
   tierLevel: number
@@ -83,7 +83,7 @@ export interface TierView {
 /** 分销商分页查询参数（对齐 TenantDistributorController#listDistributors） */
 export interface DistributorPageQuery extends PageQuery {
   status?: DistributorStatus
-  tierId?: number
+  tierId?: EntityId
   distributorNo?: string
   inviteCode?: string
   mobile?: string
@@ -95,8 +95,8 @@ export interface CreateDistributorParams {
   mobile: string
   password: string
   nickname?: string
-  parentId?: number
-  tierId?: number
+  parentId?: EntityId
+  tierId?: EntityId
 }
 
 /** 驳回入驻参数（对齐 RejectDistributorRequest） */
@@ -111,7 +111,7 @@ export interface StatusReasonParams {
 
 /** 人工调级参数（对齐 AdjustTierRequest） */
 export interface AdjustTierParams {
-  targetTierId: number
+  targetTierId: EntityId
   reason?: string
 }
 
@@ -122,7 +122,7 @@ export interface ResetDistributorPasswordParams {
 
 /** 移线参数（对齐 ReparentDistributorRequest） */
 export interface ReparentDistributorParams {
-  newParentId: number
+  newParentId: EntityId
   reason?: string
 }
 
@@ -134,9 +134,9 @@ export interface TerminateDistributorParams {
 
 /** 移线结果（对齐 ReparentResultView） */
 export interface ReparentResultView {
-  distributorId: number
-  oldParentId: number
-  newParentId: number
+  distributorId: EntityId
+  oldParentId: EntityId
+  newParentId: EntityId
   oldAncestorPath: string
   newAncestorPath: string
   affectedSubtreeCount: number
@@ -144,9 +144,9 @@ export interface ReparentResultView {
 
 /** 清退结果（对齐 TerminateResultView） */
 export interface TerminateResultView {
-  distributorId: number
+  distributorId: EntityId
   promotedChildCount: number
-  promotedToParentId: number
+  promotedToParentId: EntityId
 }
 
 /** 租户端：分页查询分销商 */
@@ -155,12 +155,12 @@ export function listDistributors(params: DistributorPageQuery): Promise<PageResu
 }
 
 /** 租户端：查询分销商详情（详情钩子基础接口） */
-export function getDistributor(id: number): Promise<DistributorDetailView> {
+export function getDistributor(id: EntityId): Promise<DistributorDetailView> {
   return tenantRequest<DistributorDetailView>({ url: `/distributors/${id}`, method: 'get' })
 }
 
 /** 租户端：按需查看明文手机号（需 pii:decrypt，后端写审计日志） */
-export function revealDistributorPlainMobile(id: number): Promise<PlainMobileView> {
+export function revealDistributorPlainMobile(id: EntityId): Promise<PlainMobileView> {
   return tenantRequest<PlainMobileView>({ url: `/distributors/${id}/plain-mobile`, method: 'get' })
 }
 
@@ -170,42 +170,42 @@ export function createDistributor(data: CreateDistributorParams): Promise<Distri
 }
 
 /** 租户端：审核通过 */
-export function approveDistributor(id: number): Promise<DistributorDetailView> {
+export function approveDistributor(id: EntityId): Promise<DistributorDetailView> {
   return tenantRequest<DistributorDetailView>({ url: `/distributors/${id}/approve`, method: 'post' })
 }
 
 /** 租户端：驳回入驻申请 */
-export function rejectDistributor(id: number, data: RejectDistributorParams): Promise<DistributorDetailView> {
+export function rejectDistributor(id: EntityId, data: RejectDistributorParams): Promise<DistributorDetailView> {
   return tenantRequest<DistributorDetailView>({ url: `/distributors/${id}/reject`, method: 'post', data })
 }
 
 /** 租户端：冻结分销商 */
-export function freezeDistributor(id: number, data: StatusReasonParams): Promise<DistributorDetailView> {
+export function freezeDistributor(id: EntityId, data: StatusReasonParams): Promise<DistributorDetailView> {
   return tenantRequest<DistributorDetailView>({ url: `/distributors/${id}/freeze`, method: 'post', data })
 }
 
 /** 租户端：解冻分销商 */
-export function unfreezeDistributor(id: number, data: StatusReasonParams): Promise<DistributorDetailView> {
+export function unfreezeDistributor(id: EntityId, data: StatusReasonParams): Promise<DistributorDetailView> {
   return tenantRequest<DistributorDetailView>({ url: `/distributors/${id}/unfreeze`, method: 'post', data })
 }
 
 /** 租户端：人工调级 */
-export function adjustDistributorTier(id: number, data: AdjustTierParams): Promise<DistributorDetailView> {
+export function adjustDistributorTier(id: EntityId, data: AdjustTierParams): Promise<DistributorDetailView> {
   return tenantRequest<DistributorDetailView>({ url: `/distributors/${id}/tier`, method: 'post', data })
 }
 
 /** 租户端：重置分销商登录密码 */
-export function resetDistributorPassword(id: number, data: ResetDistributorPasswordParams): Promise<void> {
+export function resetDistributorPassword(id: EntityId, data: ResetDistributorPasswordParams): Promise<void> {
   return tenantRequest<void>({ url: `/distributors/${id}/reset-password`, method: 'post', data })
 }
 
 /** 租户端：分销商移线 */
-export function reparentDistributor(id: number, data: ReparentDistributorParams): Promise<ReparentResultView> {
+export function reparentDistributor(id: EntityId, data: ReparentDistributorParams): Promise<ReparentResultView> {
   return tenantRequest<ReparentResultView>({ url: `/distributors/${id}/reparent`, method: 'post', data })
 }
 
 /** 租户端：清退分销商 */
-export function terminateDistributor(id: number, data: TerminateDistributorParams): Promise<TerminateResultView> {
+export function terminateDistributor(id: EntityId, data: TerminateDistributorParams): Promise<TerminateResultView> {
   return tenantRequest<TerminateResultView>({ url: `/distributors/${id}/terminate`, method: 'post', data })
 }
 

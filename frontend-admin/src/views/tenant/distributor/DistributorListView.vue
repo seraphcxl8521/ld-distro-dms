@@ -25,6 +25,7 @@ import { hasPermission } from '@/utils/permission'
 import DistributorActionModals from './components/DistributorActionModals.vue'
 import DistributorCreateDrawer from './components/DistributorCreateDrawer.vue'
 import DistributorDetailDrawer from './components/DistributorDetailDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 const route = useRoute()
 const tenantAuth = useTenantAuthStore()
@@ -62,7 +63,7 @@ const rows = ref<DistributorSummaryView[]>([])
 const tiers = ref<TierView[]>([])
 const loading = ref(false)
 const detailOpen = ref(false)
-const detailId = ref<number | null>(null)
+const detailId = ref<EntityId | null>(null)
 
 const createOpen = ref(false)
 const activeAction = ref<DistributorActionType | null>(null)
@@ -73,7 +74,7 @@ const tierOptions = computed(() =>
 )
 
 const tierNameById = computed(() => {
-  const map = new Map<number, string>()
+  const map = new Map<EntityId, string>()
   for (const tier of tiers.value) map.set(tier.id, tier.tierName)
   return map
 })
@@ -259,7 +260,7 @@ const columns = computed<TableColumnsType<DistributorSummaryView>>(() => [
   },
 ])
 
-const approvingId = ref<number | null>(null)
+const approvingId = ref<EntityId | null>(null)
 
 async function handleApprove(record: DistributorSummaryView) {
   if (approvingId.value !== null) return

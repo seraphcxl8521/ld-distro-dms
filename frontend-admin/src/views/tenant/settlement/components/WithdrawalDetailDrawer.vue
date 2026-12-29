@@ -32,6 +32,7 @@ import {
 } from '@/api/withdrawal'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
+import type { EntityId } from '@/api/types'
 
 type DangerAction = 'approve' | 'reject' | 'terminate' | 'retry'
 
@@ -73,7 +74,7 @@ const props = defineProps<{
   /** 抽屉是否打开 */
   open: boolean
   /** 当前查看的提现申请 ID */
-  withdrawalId: number | null
+  withdrawalId: EntityId | null
 }>()
 
 const emit = defineEmits<{
@@ -102,7 +103,7 @@ function notifyError(error: unknown, fallback: string) {
   message.error(error instanceof ApiError && error.message ? error.message : fallback)
 }
 
-async function loadDetail(id: number) {
+async function loadDetail(id: EntityId) {
   const seq = ++detailSeq
   loading.value = true
   try {
@@ -326,7 +327,7 @@ const attemptColumns: TableColumnsType<PayoutOrderView> = [
             <a-descriptions-item label="打款时间">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.paidAt) }}</span>
             </a-descriptions-item>
-            <a-descriptions-item label="终止时间">
+            <a-descriptions-item label="终止时间" :span="2">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.terminatedAt) }}</span>
             </a-descriptions-item>
             <a-descriptions-item label="驳回/终止原因" :span="2">

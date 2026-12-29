@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { DocumentQuery, PageResult } from './types'
+import type { DocumentQuery, PageResult, EntityId } from './types'
 
 /** 订单行与逆向订单接口端点（对齐 TenantOrderController） */
 export const ORDER_ITEM_ENDPOINTS = {
@@ -22,7 +22,7 @@ export type ReverseType = 'REFUND_ONLY' | 'RETURN_REFUND'
 export interface OrderItemQuery extends DocumentQuery {
   orderNo?: string
   externalOrderNo?: string
-  distributorId?: number
+  distributorId?: EntityId
   orderStatus?: OrderStatus
   settlementHold?: boolean
   externalSkuId?: string
@@ -33,15 +33,15 @@ export interface OrderItemQuery extends DocumentQuery {
 export interface ReverseOrderQuery extends DocumentQuery {
   reverseNo?: string
   externalReverseNo?: string
-  orderId?: number
+  orderId?: EntityId
   status?: ReverseOrderStatus
   reverseType?: ReverseType
 }
 
 /** 订单行列表视图（对齐 OrderItemRowView） */
 export interface OrderItemRowView {
-  itemId: number
-  orderId: number
+  itemId: EntityId
+  orderId: EntityId
   externalItemId: string | null
   externalSkuId: string | null
   externalCategoryId: string | null
@@ -54,7 +54,7 @@ export interface OrderItemRowView {
   orderNo: string
   externalOrderNo: string | null
   channelCode: string | null
-  distributorId: number
+  distributorId: EntityId
   orderStatus: OrderStatus
   paidAt: string | null
   shippedAt: string | null
@@ -66,10 +66,10 @@ export interface OrderItemRowView {
 
 /** 逆向订单摘要视图（对齐 ReverseOrderSummaryView） */
 export interface ReverseOrderSummaryView {
-  reverseOrderId: number
+  reverseOrderId: EntityId
   reverseNo: string
   externalReverseNo: string | null
-  orderId: number
+  orderId: EntityId
   reverseType: ReverseType
   status: ReverseOrderStatus
   refundAmount: number

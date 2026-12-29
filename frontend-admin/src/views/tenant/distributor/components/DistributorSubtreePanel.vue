@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import type { EntityId } from '@/api/types'
 import {
   distributorStatusMeta,
   fetchDistributorSubtree,
@@ -9,11 +10,11 @@ import {
 
 interface Props {
   /** 当前查看的分销商 ID，面板展示其全部下级子树 */
-  distributorId: number
+  distributorId: EntityId
 }
 
 interface SubtreeTreeNode {
-  key: number
+  key: EntityId
   raw: SubtreeNode
   children?: SubtreeTreeNode[]
 }
@@ -32,7 +33,7 @@ let requestSeq = 0
 
 /** 后端返回扁平节点列表，按 parentId 组装为树；找不到父节点的节点作为顶层兜底展示 */
 function buildSubtreeTree(list: SubtreeNode[]): SubtreeTreeNode[] {
-  const nodeMap = new Map<number, SubtreeTreeNode>()
+  const nodeMap = new Map<EntityId, SubtreeTreeNode>()
   for (const node of list) {
     nodeMap.set(node.id, { key: node.id, raw: node })
   }

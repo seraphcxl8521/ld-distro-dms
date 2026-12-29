@@ -21,6 +21,7 @@ import {
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import { formatCentsToYuan } from '@/utils/format'
+import type { EntityId } from '@/api/types'
 
 type WriteAction = 'freeze' | 'unfreeze' | 'clearance'
 
@@ -45,7 +46,7 @@ const loading = ref(false)
 const searched = ref(false)
 
 const drawerOpen = ref(false)
-const drawerDistributorId = ref<number | null>(null)
+const drawerDistributorId = ref<EntityId | null>(null)
 const drawerRefreshKey = ref(0)
 
 const dangerOpen = ref(false)

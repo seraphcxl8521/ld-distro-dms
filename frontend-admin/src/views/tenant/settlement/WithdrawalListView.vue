@@ -24,6 +24,7 @@ import {
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 interface DraftFilters {
   distributorId: string
@@ -113,7 +114,7 @@ const items = ref<WithdrawalSummaryView[]>([])
 const loading = ref(false)
 
 const drawerOpen = ref(false)
-const selectedId = ref<number | null>(null)
+const selectedId = ref<EntityId | null>(null)
 
 let listSeq = 0
 

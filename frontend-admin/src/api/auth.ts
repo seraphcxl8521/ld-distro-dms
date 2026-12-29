@@ -1,3 +1,4 @@
+import type { EntityId } from './types'
 import { platformRequest, tenantRequest } from './http'
 
 /** 账号状态 */
@@ -12,13 +13,13 @@ export interface PlatformLoginParams {
 /** 平台端登录结果（对齐 PlatformLoginResult） */
 export interface PlatformLoginResult {
   token: string
-  userId: number
+  userId: EntityId
   username: string
 }
 
 /** 平台管理员脱敏视图（对齐 PlatformAdminView） */
 export interface PlatformAdminView {
-  id: number
+  id: EntityId
   username: string
   mobileMasked: string
   status: AccountStatus
@@ -35,9 +36,9 @@ export interface TenantLoginParams {
 /** 租户端登录结果（对齐 TenantLoginResult） */
 export interface TenantLoginResult {
   token: string
-  tenantId: number
+  tenantId: EntityId
   tenantCode: string
-  userId: number
+  userId: EntityId
   username: string
   roles: string[]
   permissions: string[]
@@ -45,8 +46,8 @@ export interface TenantLoginResult {
 
 /** 租户端当前登录账号视图（对齐 TenantCurrentUserView） */
 export interface TenantCurrentUserView {
-  tenantId: number
-  userId: number
+  tenantId: EntityId
+  userId: EntityId
   username: string
   mobileMasked: string
   status: AccountStatus

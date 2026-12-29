@@ -8,9 +8,10 @@ import {
   type CallbackProcessStatus,
 } from '@/api/callbackLog'
 import StatusBadge from '@/components/StatusBadge.vue'
+import type { EntityId } from '@/api/types'
 
 interface Props {
-  logId: number | null
+  logId: EntityId | null
 }
 
 const props = defineProps<Props>()
@@ -102,7 +103,7 @@ function resetDetail() {
   loadError.value = ''
 }
 
-async function loadDetail(id: number) {
+async function loadDetail(id: EntityId) {
   const seq = ++requestSeq
   loading.value = true
   loadError.value = ''

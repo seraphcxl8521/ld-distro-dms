@@ -16,10 +16,11 @@ import PercentText from '@/components/PercentText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { StatusBadgeTone } from '@/components/StatusBadge.vue'
 import { formatLocalDateTime } from '@/utils/time'
+import type { EntityId } from '@/api/types'
 
 interface Props {
   open: boolean
-  recordId: number | null
+  recordId: EntityId | null
 }
 
 const props = defineProps<Props>()
@@ -64,7 +65,7 @@ function formatDateTime(value: string | null | undefined): string {
   return formatLocalDateTime(new Date(value)).replace('T', ' ') || value
 }
 
-async function loadDetail(recordId: number) {
+async function loadDetail(recordId: EntityId) {
   const seq = ++requestSeq
   loading.value = true
   errorMessage.value = ''

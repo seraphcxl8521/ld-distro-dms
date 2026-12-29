@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { DocumentQuery, PageResult } from './types'
+import type { DocumentQuery, PageResult, EntityId } from './types'
 
 /** 正向分销订单状态 */
 export type OrderStatus = 'PAID' | 'SHIPPED' | 'RECEIVED' | 'SETTLED' | 'CLOSED'
@@ -17,18 +17,18 @@ export type DistributorStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'FROZEN' | '
 export interface TenantOrderQuery extends DocumentQuery {
   orderNo?: string
   externalOrderNo?: string
-  distributorId?: number
+  distributorId?: EntityId
   orderStatus?: OrderStatus
   settlementHold?: boolean
 }
 
 /** 分销订单摘要视图（对齐 OrderSummaryView） */
 export interface OrderSummary {
-  orderId: number
+  orderId: EntityId
   orderNo: string
   externalOrderNo: string | null
   channelCode: string
-  distributorId: number
+  distributorId: EntityId
   buyerExternalId: string | null
   isSelfPurchase: boolean | null
   totalPaidAmount: number
@@ -48,8 +48,8 @@ export interface OrderSummary {
 
 /** 订单行 SKU 明细视图（对齐 OrderItemView） */
 export interface OrderItem {
-  orderItemId: number
-  orderId: number
+  orderItemId: EntityId
+  orderId: EntityId
   externalItemId: string | null
   externalSkuId: string | null
   externalCategoryId: string | null
@@ -64,18 +64,18 @@ export interface OrderItem {
 
 /** 归因快照链路节点（对齐 AttributionNodeView） */
 export interface AttributionNode {
-  distributorId: number
+  distributorId: EntityId
   level: number
-  tierId: number | null
+  tierId: EntityId | null
   tierLevel: number
   status: DistributorStatus | string | null
 }
 
 /** 下单时刻归因快照视图（对齐 AttributionSnapshotView） */
 export interface AttributionSnapshot {
-  snapshotId: number
-  orderId: number
-  directDistributorId: number
+  snapshotId: EntityId
+  orderId: EntityId
+  directDistributorId: EntityId
   selfPurchaseEnabled: boolean | null
   ruleVersion: string | null
   chain: AttributionNode[]
@@ -84,10 +84,10 @@ export interface AttributionSnapshot {
 
 /** 逆向售后单摘要视图（对齐 ReverseOrderSummaryView） */
 export interface ReverseOrderSummary {
-  reverseOrderId: number
+  reverseOrderId: EntityId
   reverseNo: string
   externalReverseNo: string | null
-  orderId: number
+  orderId: EntityId
   reverseType: ReverseType
   status: ReverseOrderStatus
   refundAmount: number
@@ -139,6 +139,6 @@ export function listTenantOrders(params: TenantOrderQuery): Promise<PageResult<O
 }
 
 /** 租户端：分销订单详情 */
-export function getTenantOrderDetail(orderId: number): Promise<OrderDetail> {
+export function getTenantOrderDetail(orderId: EntityId): Promise<OrderDetail> {
   return tenantRequest<OrderDetail>({ url: `/orders/${orderId}`, method: 'get' })
 }

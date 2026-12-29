@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { DocumentQuery, PageResult } from './types'
+import type { DocumentQuery, PageResult, EntityId } from './types'
 
 export interface CommissionFilterOption {
   label: string
@@ -17,10 +17,10 @@ export type ReversalSourceStatus = 'FROZEN' | 'SETTLED'
 
 /** 正向分润明细只读视图 */
 export interface CommissionRecordView {
-  id: number
-  orderId: number
-  orderItemId: number
-  beneficiaryDistributorId: number
+  id: EntityId
+  orderId: EntityId
+  orderItemId: EntityId
+  beneficiaryDistributorId: EntityId
   commissionType: CommissionType
   depthLevel: number
   /** 分润基数（分） */
@@ -46,12 +46,12 @@ export interface CommissionRecordDetailView {
 
 /** 分润冲正流水只读视图 */
 export interface CommissionReversalView {
-  id: number
-  reverseOrderId: number
-  orderId: number
-  orderItemId: number
-  commissionRecordId: number
-  beneficiaryDistributorId: number
+  id: EntityId
+  reverseOrderId: EntityId
+  orderId: EntityId
+  orderItemId: EntityId
+  commissionRecordId: EntityId
+  beneficiaryDistributorId: EntityId
   /** 冲正金额（分） */
   reversalAmount: number
   sourceStatus: ReversalSourceStatus
@@ -61,17 +61,17 @@ export interface CommissionReversalView {
 
 /** 分润明细分页查询（timeField：createdAt/settledAt/reversedAt） */
 export interface CommissionRecordQuery extends DocumentQuery {
-  orderId?: number
-  beneficiaryDistributorId?: number
+  orderId?: EntityId
+  beneficiaryDistributorId?: EntityId
   status?: CommissionStatus
   commissionType?: CommissionType
 }
 
 /** 分润冲正流水分页查询（timeField：createdAt） */
 export interface CommissionReversalQuery extends DocumentQuery {
-  orderId?: number
-  reverseOrderId?: number
-  beneficiaryDistributorId?: number
+  orderId?: EntityId
+  reverseOrderId?: EntityId
+  beneficiaryDistributorId?: EntityId
   sourceStatus?: ReversalSourceStatus
 }
 
@@ -159,7 +159,7 @@ export function listCommissionRecords(query: CommissionRecordQuery): Promise<Pag
 }
 
 /** 查询单条分润明细详情及关联冲正流水 */
-export function getCommissionRecordDetail(recordId: number): Promise<CommissionRecordDetailView> {
+export function getCommissionRecordDetail(recordId: EntityId): Promise<CommissionRecordDetailView> {
   return tenantRequest<CommissionRecordDetailView>({
     url: `/commission/records/${recordId}`,
     method: 'get',

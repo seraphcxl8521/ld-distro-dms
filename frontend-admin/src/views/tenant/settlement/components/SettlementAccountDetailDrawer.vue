@@ -4,10 +4,11 @@ import { message } from 'ant-design-vue'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { getSettlementAccount, type SettlementAccountView } from '@/api/settlementAccount'
+import type { EntityId } from '@/api/types'
 
 interface Props {
   /** 分销商 ID（账户维度唯一键） */
-  distributorId: number | null
+  distributorId: EntityId | null
   /** 外部写操作完成后递增，触发重新拉取详情 */
   refreshKey?: number
 }

@@ -8,6 +8,7 @@ import {
   triggerBlobDownload,
   type ExportErrorInfo,
 } from '@/utils/download'
+import { parseJsonPreservingIds } from '@/utils/json'
 import type { ApiResponse } from './types'
 
 /** 双通道标识：平台端与租户端各自独立会话 */
@@ -88,6 +89,16 @@ function createClient(channel: AuthChannel): AxiosInstance {
     headers: { 'Content-Type': 'application/json' },
     // 4xx/5xx 统一在业务层解包，保证错误体解析与全局拦截走同一条路径
     validateStatus: () => true,
+    // 雪花 ID 超出 JS 安全整数范围，解析时保留为字符串避免精度丢失（如提现单号详情 404）
+    transformResponse: (data: unknown) => {
+      if (typeof data !== 'string') return data
+      if (!data.trim()) return data
+      try {
+        return parseJsonPreservingIds(data)
+      } catch {
+        return data
+      }
+    },
   })
 
   client.interceptors.request.use((config) => {

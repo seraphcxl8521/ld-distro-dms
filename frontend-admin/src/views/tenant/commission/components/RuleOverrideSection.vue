@@ -14,6 +14,7 @@ import {
 } from '@/api/commissionRuleEditor'
 import { ApiError } from '@/api/http'
 import StatusBadge, { type StatusBadgeTone } from '@/components/StatusBadge.vue'
+import type { EntityId } from '@/api/types'
 import {
   formatBpsToPercent,
   formatCentsToYuan,
@@ -72,7 +73,7 @@ const sortedOverrides = computed(() => {
     if (a.scopeType !== b.scopeType) {
       return a.scopeType === 'SKU' ? -1 : 1
     }
-    return a.id - b.id
+    return Number(a.id) - Number(b.id)
   })
 })
 
@@ -93,8 +94,8 @@ const columns = computed(() => {
 
 const drawerOpen = ref(false)
 const submitting = ref(false)
-const deletingId = ref<number | null>(null)
-const editingOverrideId = ref<number | null>(null)
+const deletingId = ref<EntityId | null>(null)
+const editingOverrideId = ref<EntityId | null>(null)
 const formError = ref('')
 let rowSeed = 1
 

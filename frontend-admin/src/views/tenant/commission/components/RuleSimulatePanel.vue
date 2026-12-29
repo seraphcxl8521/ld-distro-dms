@@ -387,8 +387,8 @@ async function handleSimulate() {
             :data-source="result.lines"
             :pagination="false"
             :row-key="
-              (row: SimulateCommissionLineResponse, idx?: number) =>
-                `${row.beneficiaryDistributorId}-${row.commissionType}-${idx ?? 0}`
+              (row: SimulateCommissionLineResponse) =>
+                `${row.beneficiaryDistributorId}-${row.commissionType}-${row.depthLevel}`
             "
             size="small"
           >

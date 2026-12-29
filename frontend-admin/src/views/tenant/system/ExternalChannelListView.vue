@@ -21,6 +21,7 @@ import {
 } from '@/api/systemConfig'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
+import type { EntityId } from '@/api/types'
 
 const CHANNEL_TYPE_LABEL: Record<ChannelType, string> = {
   MALL_WEBHOOK: '商城回调',
@@ -43,7 +44,7 @@ const filterStatus = ref<ChannelStatus | undefined>(undefined)
 const loading = ref(false)
 const loadError = ref('')
 const channels = ref<ChannelConfigView[]>([])
-const rowLoadingId = ref<number | null>(null)
+const rowLoadingId = ref<EntityId | null>(null)
 
 const columns: TableColumnsType<ChannelConfigView> = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },

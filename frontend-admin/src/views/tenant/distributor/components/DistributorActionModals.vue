@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { ApiError } from '@/api/http'
 import DangerConfirmModal, { type DangerConfirmPayload, type DangerSummaryItem } from '@/components/DangerConfirmModal.vue'
+import type { EntityId } from '@/api/types'
 import {
   DISTRIBUTOR_STATUS_META,
   adjustDistributorTier,
@@ -34,10 +35,10 @@ const emit = defineEmits<{
 
 const submitting = ref(false)
 const reason = ref('')
-const newParentId = ref<number | null>(null)
+const newParentId = ref<EntityId | null>(null)
 const reparentConfirmOpen = ref(false)
 const terminateConfirmOpen = ref(false)
-const targetTierId = ref<number | null>(null)
+const targetTierId = ref<EntityId | null>(null)
 const newPassword = ref('')
 const confirmPassword = ref('')
 
@@ -208,11 +209,11 @@ function handleReparentNext() {
   const distributor = props.distributor
   if (!distributor) return
   const target = newParentId.value
-  if (target === null || !Number.isInteger(target) || target < 0) {
+  if (target === null || !Number.isInteger(Number(target)) || Number(target) < 0) {
     message.warning('请输入大于等于 0 的新上级分销商 ID（0 表示租户根节点）')
     return
   }
-  if (target === distributor.id) {
+  if (Number(target) === Number(distributor.id)) {
     message.warning('新上级不能为分销商自身')
     return
   }

@@ -1,5 +1,5 @@
 import { tenantRequest } from './http'
-import type { DocumentQuery, PageResult } from './types'
+import type { DocumentQuery, PageResult, EntityId } from './types'
 
 /** 打款渠道 */
 export type PayoutChannel = 'WECHAT' | 'ALIPAY' | 'BANK'
@@ -9,9 +9,9 @@ export type PayoutOrderStatus = 'INIT' | 'PAYING' | 'PAID' | 'PAY_FAILED'
 
 /** 打款执行单只读视图（对齐 PayoutOrderView） */
 export interface PayoutOrderView {
-  id: number
+  id: EntityId
   payoutNo: string
-  withdrawalId: number
+  withdrawalId: EntityId
   attemptNo: number
   payoutChannel: PayoutChannel
   /** 打款金额（分） */
@@ -29,7 +29,7 @@ export interface PayoutOrderView {
 /** 租户端打款执行单分页查询条件 */
 export interface PayoutListQuery extends DocumentQuery {
   payoutNo?: string
-  withdrawalId?: number
+  withdrawalId?: EntityId
   payoutChannel?: PayoutChannel
   status?: PayoutOrderStatus
   channelTradeNo?: string

@@ -10,7 +10,7 @@ import {
   type CallbackProcessStatus,
   type CallbackSortBy,
 } from '@/api/callbackLog'
-import type { SortDir } from '@/api/types'
+import type { SortDir, EntityId} from '@/api/types'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -90,7 +90,7 @@ const pageSize = ref(20)
 const loading = ref(false)
 
 const drawerOpen = ref(false)
-const selectedLogId = ref<number | null>(null)
+const selectedLogId = ref<EntityId | null>(null)
 
 const columns = [
   { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },

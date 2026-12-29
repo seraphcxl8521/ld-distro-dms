@@ -20,6 +20,9 @@ export interface PageQuery {
   pageSize?: number
 }
 
+/** 后端 Long 实体 ID：雪花 ID 超出 JS 安全整数，HTTP 层解析后可能为字符串 */
+export type EntityId = string | number
+
 /** 排序方向 */
 export type SortDir = 'ASC' | 'DESC'
 
