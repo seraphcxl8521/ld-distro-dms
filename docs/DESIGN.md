@@ -14,7 +14,7 @@
 
 ## 设计 Token
 
-PC 端通过 Ant Design Vue 4 `ConfigProvider` 注入核心 Token，配合少量 Scoped SCSS 补齐材质与细节；移动端通过 Wot Design Uni 主题变量与局部 SCSS 保持一致。
+PC 端通过 **Element Plus CSS 变量**（`--el-color-primary` 等，映射至 Apple HIG 浅色 Token）与少量 SCSS 覆写（`styles/apple-theme.scss`）注入主题并补齐材质与细节；移动端通过 Wot Design Uni 主题变量与局部 SCSS 保持一致。
 
 ### 色彩（仅浅色主题）
 

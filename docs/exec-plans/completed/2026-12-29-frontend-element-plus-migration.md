@@ -1,13 +1,13 @@
 # frontend-admin 组件库迁移至 Element Plus 执行计划
 
-- **状态**：Active（计划已确认，待启动执行）
+- **状态**：Completed
 - **负责人**：待指定
 - **开始日期**：2026-12-29
 - **关联 Issue**：[#13 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus](https://github.com/seraphcxl8521/ld-distro-dms/issues/13)
 - **关联文档**：[004-tech-stack-and-infrastructure.md](../../design-docs/004-tech-stack-and-infrastructure.md)、[FRONTEND.md](../../FRONTEND.md)、[DESIGN.md](../../DESIGN.md)、[SECURITY.md](../../SECURITY.md)
 - **主工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-element-plus`
 - **主开发分支**：`feat/frontend-element-plus`（基于 `main` `e1cd8df`）
-- **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-29-frontend-element-plus-migration-specs/`
+- **子任务 Spec 目录**：`docs/exec-plans/completed/2026-12-29-frontend-element-plus-migration-specs/`
 
 ## 目标
 
@@ -61,7 +61,7 @@
 | T2.8 | Wave 2 | 分润规则/明细/冲正列表与详情 | 是（`feat/ep-t2-8-commission-lists`） | 5–6 分钟 | 2 | `pi` | [T2.8](2026-12-29-frontend-element-plus-migration-specs/T2.8-commission-lists.md) | Done | 2026-12-29 18:33 | 0fe8d17；type-check/test 55/55/build；零残留 |
 | T3.1 | Wave 3 | 分支合流、卸载 Ant Design 与零残留清理 | 否（主工作树 / `feat/frontend-element-plus`） | 5–6 分钟 | 3 | `claude` | [T3.1](2026-12-29-frontend-element-plus-migration-specs/T3.1-merge-cleanup.md) | Done | 2026-12-29 18:54 | 2921568；16 分支合流；零残留；type-check/test 55/55/build；子工作树与分支已清理 |
 | T3.2 | Wave 3 | 基础范围验证与浏览器冒烟测试 | 否（主工作树 / `feat/frontend-element-plus`） | 5–6 分钟 | 2 | `pi` | [T3.2](2026-12-29-frontend-element-plus-migration-specs/T3.2-basic-verification.md) | Done | 2026-12-29 18:57 | 007401b；make verify-frontend 通过；浏览器冒烟全 PASS，console 0 error；未改业务源码 |
-| T3.3 | Wave 3 | 权威文档同步与结果登记 | 否（主工作树 / `feat/frontend-element-plus`） | 4–5 分钟 | 1 | `pi` | [T3.3](2026-12-29-frontend-element-plus-migration-specs/T3.3-docs-sync.md) | Running | 2026-12-29 19:07 | dispatch ctx_c46d4cf5a184 |
+| T3.3 | Wave 3 | 权威文档同步与结果登记 | 否（主工作树 / `feat/frontend-element-plus`） | 4–5 分钟 | 1 | `pi` | [T3.3](2026-12-29-frontend-element-plus-migration-specs/T3.3-docs-sync.md) | Done | 2026-12-29 19:07 | 权威文档同步；计划与 Spec 已归档至 `completed/`；文档核对无过时表述 |
 
 ## 主任务巡检与超时熔断协议
 
@@ -88,7 +88,7 @@
 
 ## 结果（完成时填写）
 
-- 实际结果：待执行
-- 验证证据：待执行
-- 与计划的偏差：待执行
-- 遗留技术债：待执行
+- 实际结果：已完成 `frontend-admin` 组件库由 Ant Design Vue 4 全量迁移至 Element Plus：Wave 1/2 共 16 个分支合流（提交 `2921568`），迁移 54 个 `.vue` 文件（4 个纯原生组件未改动），卸载 `ant-design-vue` 与 `@ant-design/icons-vue`，`frontend-admin/src` 零残留；T3.2 基础范围验证与浏览器冒烟全部通过；T3.3 同步 `docs/design-docs/004-tech-stack-and-infrastructure.md`、`docs/FRONTEND.md`、`docs/DESIGN.md`、`AGENTS.md` 与 `docs/QUALITY_SCORE.md`，并按 `docs/PLANS.md` 归档计划与 Spec 至 `docs/exec-plans/completed/`。
+- 验证证据：`make verify-frontend` 退出码 0（`frontend-admin` `pnpm type-check` 0 报错 + Vitest 9 文件 55/55 + `vite build` 成功；`frontend-mobile` `type-check` + `build:h5` + `build:mp-weixin` 成功）；`rg -n 'ant-design-vue|@ant-design|<a-|\.ant-' frontend-admin/src` 0 命中；Orca 内置浏览器基础冒烟全 PASS（平台端/租户端登录与工作台、租户管理表格与右侧抽屉、单据筛选栏与快捷按钮/导出预校验、分销商详情树与 PII 明文、高危确认弹窗），console 0 error/warning，`body` 背景 `#F5F5F7`、`--el-color-primary` `#0071e3`；文档核对 `rg -n 'ant-design-vue|Ant Design|ConfigProvider|appleTheme' docs/FRONTEND.md docs/DESIGN.md docs/design-docs/004-tech-stack-and-infrastructure.md`（历史设计决策表述除外）无过时表述；详见 `docs/QUALITY_SCORE.md` 与 `docs/exec-plans/completed/2026-12-29-frontend-element-plus-migration-specs/T3.2-basic-verification.md`。
+- 与计划的偏差：无业务实现偏差，T3.2 未修改任何业务源码、样式或依赖；本地演示种子 4001 占位密文导致「查看明文」返回参数错误（占位数据非 UI 缺陷），另以本地临时分销商复验明文展示与 30 秒倒计时；本地演示库保留 1 条本次冒烟临时分销商记录（仅本地容器，未写入仓库）；T3.2 验证环境准备（本地 `.env` 占位副本与演示账号临时密码哈希重置）均未入库。
+- 遗留技术债：本次迁移未新增阻断或待修复技术债；未测项为非 Chromium 浏览器、无障碍专项、深色模式（非目标）、全页面全路径深链 E2E 与 `frontend-mobile` 真机/浏览器 E2E（`frontend-mobile` 仅执行构建门禁）；既有 `TD-002`~`TD-006` 保持现状。

@@ -1,7 +1,7 @@
 # Frontend
 
 > 职责：记录前端技术选型、目录边界、实现约定和验证方式。
-> 当前状态：`frontend-admin` 已完成 Issue #11 全部页面后端对接，并通过独立集成验收与二次复测（Passing，2026-12-29）；`frontend-mobile` 按后续阶段实施。PC 端组件库采用 `Ant Design Vue 4`（已与 `004` ADR 同步），视觉规范见 [DESIGN.md](DESIGN.md)。
+> 当前状态：`frontend-admin` 已完成 Issue #11 全部页面后端对接并通过独立集成验收与二次复测（Passing，2026-12-29），且已于 2026-12-29 完成组件库全量迁移至 `Element Plus`（含 `@element-plus/icons-vue`，已与 `004` ADR 同步）；`frontend-mobile` 按后续阶段实施。视觉规范见 [DESIGN.md](DESIGN.md)。
 
 ## 技术栈与终端划分
 
@@ -9,7 +9,7 @@
 
 | 工程目录 | 技术栈与组件库 | 目标终端 | 目标角色与核心场景 |
 | --- | --- | --- | --- |
-| `frontend-admin` | Vue 3 + Vite + TypeScript + Ant Design Vue 4 + Pinia + Vue Router + Axios + Vitest | 桌面浏览器 | 平台超级管理员（租户管理、平台管理员）+ 租户运营后台（工作台、分销商与等级、正逆向订单与订单行、分润规则/试算/明细/冲正、结算账户/流水/提现/打款、业务配置/外部渠道/回调日志/IAM） |
+| `frontend-admin` | Vue 3 + Vite + TypeScript + Element Plus（含 `@element-plus/icons-vue`）+ Pinia + Vue Router + Axios + Vitest | 桌面浏览器 | 平台超级管理员（租户管理、平台管理员）+ 租户运营后台（工作台、分销商与等级、正逆向订单与订单行、分润规则/试算/明细/冲正、结算账户/流水/提现/打款、业务配置/外部渠道/回调日志/IAM） |
 | `frontend-mobile` | uni-app（Vue 3 + Vite + TypeScript CLI 模式）+ Wot Design Uni + Pinia | H5 移动端（优先验收）+ 微信小程序（保持零编译报错） | 分销商工作台（工作台汇总、直推团队、订单与分润明细、资金流水与提现申请） |
 
 ## 目录与模块边界
@@ -49,7 +49,7 @@
 
 ## 样式与主题
 
-- 采用**组件库原生 Design Token + 少量 Scoped SCSS**，不引入 Tailwind CSS / UnoCSS 等额外原子化 CSS 框架。
+- 采用 **Element Plus CSS 变量（Design Token）+ 少量 SCSS 覆写**（`styles/apple-theme.scss`），不引入 Tailwind CSS / UnoCSS 等额外原子化 CSS 框架。
 - 仅支持**浅色主题**与**简体中文**，视觉风格遵循 Apple HIG（浅灰画布 `#F5F5F7`、纯白圆角卡片 `#FFFFFF`、毛玻璃顶栏、Apple System Blue `#0071E3`、等宽数字排版）；完整 Token 与交互规范见 [DESIGN.md](DESIGN.md)。
 
 ## 构建与测试
