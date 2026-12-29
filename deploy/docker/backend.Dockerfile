@@ -12,6 +12,7 @@ COPY dms-commission/pom.xml dms-commission/pom.xml
 COPY dms-settlement/pom.xml dms-settlement/pom.xml
 COPY dms-integration/pom.xml dms-integration/pom.xml
 COPY dms-app/pom.xml dms-app/pom.xml
+COPY deploy/docker/maven-settings.xml /root/.m2/settings.xml
 RUN mvn -B -ntp -pl dms-app -am -DskipTests dependency:go-offline
 
 COPY dms-common/ dms-common/

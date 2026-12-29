@@ -6,7 +6,7 @@
 
 ```text
 deploy/
-├── docker/                         # dms-app / dms-web 多阶段 Dockerfile 与 Nginx 模板
+├── docker/                         # dms-app / dms-web 多阶段 Dockerfile、Nginx 模板与 Maven settings
 ├── local/                          # 本地 Docker 仿真编排（端口仅绑定 127.0.0.1）
 ├── prod/single-node/               # 192.168.0.200 单机生产编排与运维脚本
 │   ├── docker-compose.yml
@@ -32,7 +32,7 @@ make local-down    # 停止本地仿真栈（保留数据卷）
 
 ## 镜像构建、推送与离线交付
 
-镜像 Tag 必须使用不可变标识，默认取当前 Git short SHA；所有入口都拒绝 `latest`。
+镜像 Tag 必须使用不可变标识，默认取当前 Git short SHA；所有入口都拒绝 `latest`。后端镜像构建阶段通过仓库内 `deploy/docker/maven-settings.xml` 将 Maven Central 优先指向阿里云公共镜像 `https://maven.aliyun.com/repository/public`，不依赖宿主机 `~/.m2/settings.xml`。本地 arm64 机器可显式传 `PLATFORM=linux/arm64` 做原生冒烟，生产默认仍为 `linux/amd64`。
 
 ```bash
 # 构建 linux/amd64 镜像：dms-app:<TAG> 与 dms-web:<TAG>

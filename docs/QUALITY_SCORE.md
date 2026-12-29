@@ -44,6 +44,7 @@ Checks:
   -> 恢复演练：restore-mysql.sh --full dms-full-20261229-224710.sql.gz --target-db dms_restore_drill --yes → 校验和 OK，[restore] done: target_db=dms_restore_drill；源库与恢复库均 27 表（26 业务/框架表 + flyway_schema_history），flyway_schema_history 均 1 条 init schema success=1，cmn_outbox_event 行数均为 0；CHECKSUM TABLE 对比 27 表中 26 张完全一致，仅 shedlock 因运行中调度锁时间戳不同（预期运行时状态）
   -> 告警：ops-alert.sh 正常场景退出码 0（DMS ops alert check passed）；模拟异常（PUBLIC_PORT=10099）退出码 1，stderr 输出【DMS 单机运维告警】及 dms-web 首页 HTTP 状态异常（返回 000，期望 200），告警日志写入成功
   -> 清理：docker compose down -v --remove-orphans 移除 4 容器与网络；docker rmi 删除 4 个本地测试镜像；rm -rf /tmp/dms-t32b-smoke；复核无残留容器/卷/网络/镜像，lsof 10020 与 18080 无监听
+  -> 后续永久配置：新增 deploy/docker/maven-settings.xml（Aliyun 公共镜像，mirrorOf=central），backend.Dockerfile 构建阶段 COPY 到 /root/.m2/settings.xml（2026-12-29 用户确认）
 Result: 全部通过；Issue #15 运维基线、favicon 404 治理与文档一致性收口完成，TD-002 关闭
 Scope:
 - Issue #15 T3.1/T3.2a/T3.2b 基础范围验证；未改业务源码；不重跑 317 项前端全页面 E2E、跨浏览器与无障碍专项；未在 192.168.0.200 生产机执行
