@@ -66,7 +66,7 @@ make verify-frontend
 # 5. 一键全量验证（Schema 生成 + 后端测试 + 双端前端构建）
 make verify
 
-# 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（需先启动 Docker）
+# 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（含租户/分销商/订单/分润/结算/提现/打款/回调演示数据，需先启动 Docker）
 make demo-up
 ```
 
@@ -103,6 +103,7 @@ make demo-up
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
 - **部署、备份与可靠性基线**：[docs/RELIABILITY.md](docs/RELIABILITY.md)
 - **质量基线与实测验证记录**：[docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)
+- **执行计划与独立验收归档**：[docs/exec-plans/completed/](docs/exec-plans/completed/)（含 Issue #11 `frontend-admin` 实现、首轮验收、缺陷修复与二次复测计划及子任务 Spec）
 
 ## 许可证
 

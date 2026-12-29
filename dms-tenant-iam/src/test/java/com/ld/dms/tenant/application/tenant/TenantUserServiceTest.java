@@ -349,6 +349,20 @@ class TenantUserServiceTest {
     }
 
     @Test
+    void decryptUserMobileWithoutBoundMobileReturnsBusinessError() {
+        UserEntity target = tenantUser(300L, UserStatus.ACTIVE);
+        target.setMobileEncrypted(null);
+        when(userMapper.selectOne(any())).thenReturn(target);
+
+        assertBusinessError(() -> service.decryptUserMobile(300L, OPERATOR_ID, "10.2.2.4"),
+                ErrorCode.UNPROCESSABLE_ENTITY);
+        assertThat(auditAppender.list).hasSize(1);
+        assertThat(auditAppender.list.get(0).getFormattedMessage())
+                .contains("\"action\":\"PII_DECRYPT_USER_MOBILE\"")
+                .contains("\"result\":\"FAIL\"");
+    }
+
+    @Test
     void decryptUserMobileAuditsFailureAndDoesNotLeakPlaintext() {
         UserEntity target = tenantUser(300L, UserStatus.ACTIVE);
         target.setMobileEncrypted("v1:not-a-valid-ciphertext");
