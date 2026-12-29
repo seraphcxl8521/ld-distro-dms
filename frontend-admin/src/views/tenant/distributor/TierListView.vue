@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import PageHeader from '@/components/PageHeader.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import DangerConfirmModal from '@/components/DangerConfirmModal.vue'
@@ -26,15 +26,6 @@ const editingTier = ref<TierView | null>(null)
 const deleteOpen = ref(false)
 const deleting = ref(false)
 const deleteTarget = ref<TierView | null>(null)
-
-const columns = [
-  { title: '等级数值', dataIndex: 'tierLevel', key: 'tierLevel', width: 100 },
-  { title: '等级编码', dataIndex: 'tierCode', key: 'tierCode', width: 120 },
-  { title: '等级名称', dataIndex: 'tierName', key: 'tierName', width: 160 },
-  { title: '晋升条件', key: 'upgradeRule' },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 180 },
-  { title: '操作', key: 'actions', width: 140 },
-]
 
 const deleteSummary = computed(() => {
   const tier = deleteTarget.value
@@ -82,10 +73,10 @@ async function handleSubmit(payload: TierSaveParams) {
   try {
     if (editingTier.value) {
       await updateTier(editingTier.value.id, payload)
-      message.success('分销商等级已更新')
+      ElMessage.success('分销商等级已更新')
     } else {
       await createTier(payload)
-      message.success('分销商等级已新建')
+      ElMessage.success('分销商等级已新建')
     }
     drawerOpen.value = false
     await loadTiers()
@@ -104,7 +95,7 @@ async function handleDelete() {
   deleting.value = true
   try {
     await deleteTier(deleteTarget.value.id)
-    message.success('分销商等级已删除')
+    ElMessage.success('分销商等级已删除')
     deleteOpen.value = false
     deleteTarget.value = null
     await loadTiers()
@@ -120,47 +111,53 @@ onMounted(loadTiers)
   <div class="tier-list-view">
     <PageHeader title="分销商等级" subtitle="维护分销商等级与自动晋升条件，等级编码与等级数值在租户内唯一">
       <template v-if="canWrite" #extra>
-        <a-button type="primary" @click="openCreate">新建分销商等级</a-button>
+        <el-button type="primary" @click="openCreate">新建分销商等级</el-button>
       </template>
     </PageHeader>
 
-    <a-card :bordered="false">
-      <a-table
-        :columns="columns"
-        :data-source="tiers"
-        :loading="loading"
-        :pagination="false"
+    <div class="apple-card">
+      <el-table
+        v-loading="loading"
+        class="apple-table"
         row-key="id"
+        :data="tiers"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'upgradeRule'">
-            <span v-if="!hasRuleThreshold(record.upgradeRule)" class="rule-empty">不限制</span>
+        <el-table-column prop="tierLevel" label="等级数值" width="100" />
+        <el-table-column prop="tierCode" label="等级编码" width="120" />
+        <el-table-column prop="tierName" label="等级名称" width="160" />
+        <el-table-column label="晋升条件">
+          <template #default="{ row }">
+            <span v-if="!hasRuleThreshold(row.upgradeRule)" class="rule-empty">不限制</span>
             <div v-else class="rule-summary tabular-nums">
-              <span class="rule-mode">{{ isAnyMode(record.upgradeRule) ? '任一满足' : '全部满足' }}：</span>
-              <span v-if="record.upgradeRule.minSettledSalesAmount && record.upgradeRule.minSettledSalesAmount > 0">
-                已结算销售金额 ≥ <MoneyText :cents="record.upgradeRule.minSettledSalesAmount" :colorize="false" />
+              <span class="rule-mode">{{ isAnyMode(row.upgradeRule) ? '任一满足' : '全部满足' }}：</span>
+              <span v-if="row.upgradeRule.minSettledSalesAmount && row.upgradeRule.minSettledSalesAmount > 0">
+                已结算销售金额 ≥ <MoneyText :cents="row.upgradeRule.minSettledSalesAmount" :colorize="false" />
               </span>
-              <span v-if="record.upgradeRule.minSettledOrderCount && record.upgradeRule.minSettledOrderCount > 0">
-                已结算订单数 ≥ {{ record.upgradeRule.minSettledOrderCount }}
+              <span v-if="row.upgradeRule.minSettledOrderCount && row.upgradeRule.minSettledOrderCount > 0">
+                已结算订单数 ≥ {{ row.upgradeRule.minSettledOrderCount }}
               </span>
-              <span v-if="record.upgradeRule.minDirectActiveCount && record.upgradeRule.minDirectActiveCount > 0">
-                直推有效分销商数 ≥ {{ record.upgradeRule.minDirectActiveCount }}
+              <span v-if="row.upgradeRule.minDirectActiveCount && row.upgradeRule.minDirectActiveCount > 0">
+                直推有效分销商数 ≥ {{ row.upgradeRule.minDirectActiveCount }}
               </span>
             </div>
           </template>
-          <template v-else-if="column.key === 'updatedAt'">
-            {{ formatDateTime(record.updatedAt) }}
+        </el-table-column>
+        <el-table-column label="更新时间" width="180">
+          <template #default="{ row }">
+            {{ formatDateTime(row.updatedAt) }}
           </template>
-          <template v-else-if="column.key === 'actions'">
-            <a-space v-if="canWrite">
-              <a-button type="link" size="small" @click="openEdit(record as TierView)">编辑</a-button>
-              <a-button type="link" size="small" danger @click="openDelete(record as TierView)">删除</a-button>
-            </a-space>
+        </el-table-column>
+        <el-table-column label="操作" width="140">
+          <template #default="{ row }">
+            <el-space v-if="canWrite">
+              <el-button link type="primary" size="small" @click="openEdit(row as TierView)">编辑</el-button>
+              <el-button link type="danger" size="small" @click="openDelete(row as TierView)">删除</el-button>
+            </el-space>
             <span v-else class="readonly-tip">仅查看</span>
           </template>
-        </template>
-      </a-table>
-    </a-card>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <TierFormDrawer
       v-model:open="drawerOpen"
