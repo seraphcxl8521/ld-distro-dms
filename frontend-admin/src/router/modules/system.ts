@@ -5,7 +5,7 @@ export const systemRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/system/setting',
     name: 'tenant-system-setting',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/system/TenantSettingView.vue'),
     meta: {
       channel: 'tenant',
       title: '业务配置',
@@ -16,7 +16,7 @@ export const systemRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/system/channels',
     name: 'tenant-system-channels',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/system/ExternalChannelListView.vue'),
     meta: {
       channel: 'tenant',
       title: '外部渠道',
