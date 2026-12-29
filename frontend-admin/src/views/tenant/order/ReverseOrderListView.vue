@@ -15,6 +15,7 @@ import {
   type ReverseType,
 } from '@/api/orderSub'
 import type { SortDir } from '@/api/types'
+import { buildDocumentFilterQuery } from '@/utils/documentExport'
 
 interface DocumentFilterQuery {
   timeField: string
@@ -87,11 +88,7 @@ function buildQuery(doc: DocumentFilterQuery, pageNo: number, pageSize: number):
     orderId: filters.orderId ?? undefined,
     status: filters.status,
     reverseType: filters.reverseType,
-    timeField: doc.timeField,
-    from: doc.from,
-    to: doc.to,
-    sortBy: doc.sortBy,
-    sortDir: doc.sortDir,
+    ...buildDocumentFilterQuery(doc),
     pageNo,
     pageSize,
   }

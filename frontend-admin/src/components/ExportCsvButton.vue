@@ -4,9 +4,9 @@ import { message, Modal } from 'ant-design-vue'
 import { DownloadOutlined } from '@ant-design/icons-vue'
 import { ApiError, exportCsvBlob, type AuthChannel, type ExportQueryParams } from '@/api/http'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
+import { prepareExportRequest } from '@/utils/documentExport'
 import { ExportRequestError } from '@/utils/download'
 import { hasPermission } from '@/utils/permission'
-import { validateExportRange } from '@/utils/time'
 
 interface Props {
   /** 导出接口路径（相对当前通道 baseURL，如 /orders/export） */
@@ -34,13 +34,6 @@ const DEFAULT_RETRY_AFTER_SECONDS = 10
 const tenantAuth = useTenantAuthStore()
 
 const canExport = computed(() => hasPermission(tenantAuth.permissions, 'export:execute'))
-
-function asString(value: ExportQueryParams[string]): string | undefined {
-  return typeof value === 'string' && value.trim() ? value : undefined
-}
-
-const resolvedFrom = computed(() => props.from ?? asString(props.params.from))
-const resolvedTo = computed(() => props.to ?? asString(props.params.to))
 
 const loading = ref(false)
 const cooldown = ref(0)
@@ -98,17 +91,15 @@ function handleExportError(error: unknown) {
 async function handleExport() {
   if (loading.value || cooldown.value > 0) return
 
-  const from = resolvedFrom.value
-  const to = resolvedTo.value
-  const validation = validateExportRange(from, to)
-  if (!validation.valid) {
-    message.warning(validation.reason || '请选择合法的导出时间范围')
+  const prepared = prepareExportRequest(props.params, { from: props.from, to: props.to })
+  if (!prepared.valid) {
+    message.warning(prepared.reason || '请选择合法的导出时间范围')
     return
   }
 
   loading.value = true
   try {
-    await exportCsvBlob(props.channel, props.url, { ...props.params, from, to })
+    await exportCsvBlob(props.channel, props.url, prepared.params)
     message.success('导出文件已开始下载')
   } catch (error) {
     handleExportError(error)

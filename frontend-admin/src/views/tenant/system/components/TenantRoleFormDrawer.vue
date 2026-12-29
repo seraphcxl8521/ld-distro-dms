@@ -8,6 +8,11 @@ import {
   type PermissionItemView,
   type TenantRoleView,
 } from '@/api/iam'
+import {
+  groupPermissions,
+  updatePermissionSelection,
+  type PermissionGroupLike,
+} from '@/utils/rolePermission'
 
 interface Props {
   /** 后端动态下发的权限点目录 */
@@ -28,11 +33,6 @@ const open = defineModel<boolean>('open', { required: true })
 
 const BUILT_IN_ADMIN = 'TENANT_ADMIN'
 
-interface PermissionGroup {
-  name: string
-  items: PermissionItemView[]
-}
-
 const form = reactive({
   roleCode: '',
   roleName: '',
@@ -43,18 +43,9 @@ const submitting = ref(false)
 const isEdit = computed(() => props.role !== null)
 const isBuiltInAdmin = computed(() => props.role?.roleCode === BUILT_IN_ADMIN)
 
-const permissionGroups = computed<PermissionGroup[]>(() => {
-  const groups: PermissionGroup[] = []
-  for (const item of props.permissions) {
-    const existing = groups.find((group) => group.name === item.group)
-    if (existing) {
-      existing.items.push(item)
-    } else {
-      groups.push({ name: item.group, items: [item] })
-    }
-  }
-  return groups
-})
+const permissionGroups = computed<PermissionGroupLike<PermissionItemView>[]>(() =>
+  groupPermissions(props.permissions),
+)
 
 function resetForm() {
   form.roleCode = props.role?.roleCode ?? ''
@@ -64,13 +55,9 @@ function resetForm() {
 
 watch(open, () => resetForm())
 
-function toggleGroup(group: PermissionGroup, checked: boolean) {
+function toggleGroup(group: PermissionGroupLike<PermissionItemView>, checked: boolean) {
   const codes = group.items.map((item) => item.code)
-  if (checked) {
-    selectedCodes.value = Array.from(new Set([...selectedCodes.value, ...codes]))
-  } else {
-    selectedCodes.value = selectedCodes.value.filter((code) => !codes.includes(code))
-  }
+  selectedCodes.value = updatePermissionSelection(selectedCodes.value, codes, checked)
 }
 
 async function handleSubmit() {

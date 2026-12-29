@@ -20,6 +20,7 @@ export interface DocumentFilterQuery {
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { getQuickRange, type QuickRangeKey } from '@/utils/time'
+import { buildDocumentFilterQuery } from '@/utils/documentExport'
 
 interface Props {
   /** timeField 白名单选项 */
@@ -81,13 +82,13 @@ function applyQuickRange(key: QuickRangeKey) {
 }
 
 function buildQuery(): DocumentFilterQuery {
-  return {
+  return buildDocumentFilterQuery({
     timeField: timeField.value,
     from: range.value?.[0],
     to: range.value?.[1],
     sortBy: sortBy.value,
     sortDir: sortDir.value,
-  }
+  })
 }
 
 watch(

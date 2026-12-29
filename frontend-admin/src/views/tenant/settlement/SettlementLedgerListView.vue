@@ -9,6 +9,7 @@ import DocumentFilterBar, {
   type FilterOption,
 } from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
+import { buildDocumentExportParams } from '@/utils/documentExport'
 import {
   listSettlementLedger,
   type LedgerBizType,
@@ -172,14 +173,9 @@ function handlePageChange(nextPage: number, nextSize: number) {
   void load()
 }
 
-const exportParams = computed(() => ({
-  ...buildBusinessParams(),
-  timeField: draftFilter.value.timeField,
-  from: draftFilter.value.from,
-  to: draftFilter.value.to,
-  sortBy: draftFilter.value.sortBy,
-  sortDir: draftFilter.value.sortDir,
-}))
+const exportParams = computed(() =>
+  buildDocumentExportParams(draftFilter.value, buildBusinessParams()),
+)
 
 const hasActiveFilter = computed(
   () =>

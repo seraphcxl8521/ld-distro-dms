@@ -17,6 +17,7 @@ import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import { buildDocumentFilterQuery } from '@/utils/documentExport'
 import OrderDetailDrawer from './components/OrderDetailDrawer.vue'
 
 type StatusBadgeTone = 'success' | 'warning' | 'error' | 'info' | 'neutral'
@@ -182,7 +183,7 @@ function buildAppliedQuery(doc: DocumentFilterQuery): TenantOrderQuery {
   const orderNo = businessFilters.orderNo.trim()
   const externalOrderNo = businessFilters.externalOrderNo.trim()
   return {
-    ...doc,
+    ...buildDocumentFilterQuery(doc),
     orderNo: orderNo || undefined,
     externalOrderNo: externalOrderNo || undefined,
     distributorId:

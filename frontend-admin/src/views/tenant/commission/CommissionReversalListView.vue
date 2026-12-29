@@ -22,6 +22,7 @@ import type { StatusBadgeTone } from '@/components/StatusBadge.vue'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
+import { buildDocumentFilterQuery } from '@/utils/documentExport'
 
 interface FilterQuery {
   timeField: string
@@ -144,11 +145,7 @@ async function fetchReversals() {
 
 function buildAppliedQuery(query: FilterQuery): CommissionReversalQuery {
   return {
-    timeField: query.timeField,
-    from: query.from,
-    to: query.to,
-    sortBy: query.sortBy,
-    sortDir: query.sortDir,
+    ...buildDocumentFilterQuery(query),
     orderId: filters.orderId ?? undefined,
     reverseOrderId: filters.reverseOrderId ?? undefined,
     beneficiaryDistributorId: filters.beneficiaryDistributorId ?? undefined,

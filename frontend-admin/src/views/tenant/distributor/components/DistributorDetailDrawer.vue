@@ -7,6 +7,12 @@ import StatusBadge from '@/components/StatusBadge.vue'
 import DistributorSubtreePanel from './DistributorSubtreePanel.vue'
 import type { EntityId } from '@/api/types'
 import {
+  appendTrailNode,
+  applyDetailToTrail,
+  truncateTrailTo,
+  type DistributorTrailItem,
+} from '@/utils/distributorTrail'
+import {
   distributorStatusMeta,
   fetchDistributorDetail,
   fetchDistributorPlainMobile,
@@ -23,11 +29,6 @@ interface Props {
   open: boolean
   /** 当前查看的分销商 ID；为空时展示空态 */
   distributorId?: EntityId | null
-}
-
-interface BreadcrumbItem {
-  id: EntityId
-  label: string
 }
 
 type DetailTabKey = 'basic' | 'subtree' | 'logs'
@@ -49,7 +50,7 @@ const activeTab = ref<DetailTabKey>('basic')
 const logType = ref<LogTypeKey>('tier')
 
 const currentId = ref<EntityId | null>(null)
-const trail = ref<BreadcrumbItem[]>([])
+const trail = ref<DistributorTrailItem[]>([])
 
 const detail = ref<DistributorDetail | null>(null)
 const detailLoading = ref(false)
@@ -81,13 +82,7 @@ async function loadDetail(id: EntityId) {
     const data = await fetchDistributorDetail(id)
     if (seq !== detailSeq) return
     detail.value = data
-    const label = nodeLabel(data)
-    const trailIndex = trail.value.findIndex((item) => item.id === data.id)
-    if (trailIndex >= 0) {
-      trail.value[trailIndex] = { id: data.id, label }
-    } else {
-      trail.value = [{ id: data.id, label }]
-    }
+    trail.value = applyDetailToTrail(trail.value, data)
   } catch (err) {
     if (seq !== detailSeq) return
     detail.value = null
@@ -156,10 +151,7 @@ function retryDetail() {
 /** 点击子树节点：在当前抽屉内切换查看目标分销商，并压入面包屑栈 */
 function handleSubtreeSelect(node: SubtreeNode) {
   if (currentId.value === null) return
-  const nextTrail: BreadcrumbItem[] = [
-    ...trail.value,
-    { id: node.id, label: node.nickname || node.distributorNo || `#${node.id}` },
-  ]
+  const nextTrail = appendTrailNode(trail.value, node)
   resetState()
   currentId.value = node.id
   trail.value = nextTrail
@@ -169,9 +161,9 @@ function handleSubtreeSelect(node: SubtreeNode) {
 }
 
 function handleTrailClick(index: number) {
-  const target = trail.value[index]
-  if (!target || index === trail.value.length - 1) return
-  const nextTrail = trail.value.slice(0, index + 1)
+  const nextTrail = truncateTrailTo(trail.value, index)
+  if (!nextTrail) return
+  const target = nextTrail[nextTrail.length - 1]
   resetState()
   currentId.value = target.id
   trail.value = nextTrail

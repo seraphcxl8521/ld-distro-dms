@@ -27,6 +27,7 @@ import CommissionRecordDetailDrawer from './components/CommissionRecordDetailDra
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
+import { buildDocumentFilterQuery } from '@/utils/documentExport'
 
 interface FilterQuery {
   timeField: string
@@ -170,11 +171,7 @@ async function fetchRecords() {
 
 function buildAppliedQuery(query: FilterQuery): CommissionRecordQuery {
   return {
-    timeField: query.timeField,
-    from: query.from,
-    to: query.to,
-    sortBy: query.sortBy,
-    sortDir: query.sortDir,
+    ...buildDocumentFilterQuery(query),
     orderId: filters.orderId ?? undefined,
     beneficiaryDistributorId: filters.beneficiaryDistributorId ?? undefined,
     status: filters.status,

@@ -16,6 +16,7 @@ import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { SortDir } from '@/api/types'
+import { buildDocumentExportParams } from '@/utils/documentExport'
 
 interface PayoutFilterState {
   payoutNo: string
@@ -217,19 +218,14 @@ const exportParams = computed<ExportQueryParams>(() => {
   const withdrawalText = filters.withdrawalId.trim()
   const payoutNo = filters.payoutNo.trim()
   const channelTradeNo = filters.channelTradeNo.trim()
-  return {
+  return buildDocumentExportParams(query, {
     payoutNo: payoutNo || undefined,
     // 非法值原样交给后端校验拒绝，避免静默放宽筛选范围
     withdrawalId: withdrawalText ? (/^[1-9]\d*$/.test(withdrawalText) ? Number(withdrawalText) : withdrawalText) : undefined,
     payoutChannel: filters.payoutChannel || undefined,
     status: filters.status || undefined,
     channelTradeNo: channelTradeNo || undefined,
-    timeField: query.timeField,
-    from: query.from,
-    to: query.to,
-    sortBy: query.sortBy,
-    sortDir: query.sortDir,
-  }
+  })
 })
 
 function channelLabel(channel: PayoutChannel): string {

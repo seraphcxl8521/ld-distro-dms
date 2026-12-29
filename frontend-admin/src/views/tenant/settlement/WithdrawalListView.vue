@@ -23,6 +23,7 @@ import {
 } from '@/api/withdrawal'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
+import { buildDocumentExportParams } from '@/utils/documentExport'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
 import type { EntityId } from '@/api/types'
 
@@ -152,18 +153,13 @@ const exportParams = computed<ExportQueryParams>(() => {
   const query = draftFilter.value
   const distributorText = draft.distributorId.trim()
   const withdrawNo = draft.withdrawNo.trim()
-  return {
-    timeField: query.timeField,
-    from: query.from,
-    to: query.to,
-    sortBy: query.sortBy,
-    sortDir: query.sortDir,
+  return buildDocumentExportParams(query, {
     // 非法值原样交给后端校验拒绝，避免静默放宽筛选范围
     distributorId: distributorText ? (/^[1-9]\d*$/.test(distributorText) ? Number(distributorText) : distributorText) : undefined,
     withdrawNo: withdrawNo || undefined,
     status: draft.status,
     payoutChannel: draft.payoutChannel,
-  }
+  })
 })
 
 function notifyError(error: unknown, fallback: string) {
