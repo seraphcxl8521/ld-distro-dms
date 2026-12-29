@@ -42,15 +42,15 @@
 
 | 编号 | 波次 | 子任务名称 | 新工作树 / 子分支 | 预估时长 | 难度 | 委派智能体 | Spec | 状态 | 派发时间 | 已完成检查点 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T0 | Wave 0 | 底座依赖与 Apple HIG 变量初始化 | 否（主工作树 / `feat/frontend-element-plus`） | 5 分钟 | 3 | `claude` | [T0](2026-12-29-frontend-element-plus-migration-specs/T0-foundation-and-theme.md) | Pending | - | - |
-| T1.1 | Wave 1 | 核心业务与安全公共组件 | 是（`feat/ep-t1-1-common-components`） | 5–6 分钟 | 3 | `claude` | [T1.1](2026-12-29-frontend-element-plus-migration-specs/T1.1-common-components.md) | Pending | - | - |
-| T1.2 | Wave 1 | 布局外壳、登录、工作台与错误页 | 是（`feat/ep-t1-2-layout-auth-workbench`） | 5–6 分钟 | 2 | `pi` | [T1.2](2026-12-29-frontend-element-plus-migration-specs/T1.2-layout-auth-workbench.md) | Pending | - | - |
-| T1.3 | Wave 1 | 平台端租户与管理员模块 | 是（`feat/ep-t1-3-platform`） | 6–7 分钟 | 2 | `pi` | [T1.3](2026-12-29-frontend-element-plus-migration-specs/T1.3-platform.md) | Pending | - | - |
-| T1.4 | Wave 1 | 分销商详情、子树与高危弹窗 | 是（`feat/ep-t1-4-distributor-detail`） | 6–7 分钟 | 3 | `claude` | [T1.4](2026-12-29-frontend-element-plus-migration-specs/T1.4-distributor-detail.md) | Pending | - | - |
-| T1.5 | Wave 1 | 分销商与等级列表及建档 | 是（`feat/ep-t1-5-distributor-lists`） | 5–6 分钟 | 2 | `pi` | [T1.5](2026-12-29-frontend-element-plus-migration-specs/T1.5-distributor-lists.md) | Pending | - | - |
-| T1.6 | Wave 1 | 分润规则编辑主视图 | 是（`feat/ep-t1-6-commission-rule-edit`） | 6–8 分钟 | 4 | `antigravity` | [T1.6](2026-12-29-frontend-element-plus-migration-specs/T1.6-commission-rule-edit.md) | Pending | - | - |
-| T1.7 | Wave 1 | 分润规则覆盖配置组件 | 是（`feat/ep-t1-7-rule-override`） | 6–7 分钟 | 3 | `claude` | [T1.7](2026-12-29-frontend-element-plus-migration-specs/T1.7-rule-override.md) | Pending | - | - |
-| T1.8 | Wave 1 | 分润在线试算面板 | 是（`feat/ep-t1-8-rule-simulate`） | 5–6 分钟 | 3 | `claude` | [T1.8](2026-12-29-frontend-element-plus-migration-specs/T1.8-rule-simulate.md) | Pending | - | - |
+| T0 | Wave 0 | 底座依赖与 Apple HIG 变量初始化 | 否（主工作树 / `feat/frontend-element-plus`） | 5 分钟 | 3 | `claude` | [T0](2026-12-29-frontend-element-plus-migration-specs/T0-foundation-and-theme.md) | Done | 2026-12-29 18:23 | a499f60；type-check/test 55/55/build 通过 |
+| T1.1 | Wave 1 | 核心业务与安全公共组件 | 是（`feat/ep-t1-1-common-components`） | 5–6 分钟 | 3 | `claude` | [T1.1](2026-12-29-frontend-element-plus-migration-specs/T1.1-common-components.md) | Running | 2026-12-29 18:27 | dispatch ctx_a97a30984597 |
+| T1.2 | Wave 1 | 布局外壳、登录、工作台与错误页 | 是（`feat/ep-t1-2-layout-auth-workbench`） | 5–6 分钟 | 2 | `pi` | [T1.2](2026-12-29-frontend-element-plus-migration-specs/T1.2-layout-auth-workbench.md) | Running | 2026-12-29 18:27 | dispatch ctx_11f27bcd836c |
+| T1.3 | Wave 1 | 平台端租户与管理员模块 | 是（`feat/ep-t1-3-platform`） | 6–7 分钟 | 2 | `pi` | [T1.3](2026-12-29-frontend-element-plus-migration-specs/T1.3-platform.md) | Running | 2026-12-29 18:27 | dispatch ctx_a70affddcbfb |
+| T1.4 | Wave 1 | 分销商详情、子树与高危弹窗 | 是（`feat/ep-t1-4-distributor-detail`） | 6–7 分钟 | 3 | `claude` | [T1.4](2026-12-29-frontend-element-plus-migration-specs/T1.4-distributor-detail.md) | Running | 2026-12-29 18:27 | dispatch ctx_ccf4e20abf3b |
+| T1.5 | Wave 1 | 分销商与等级列表及建档 | 是（`feat/ep-t1-5-distributor-lists`） | 5–6 分钟 | 2 | `pi` | [T1.5](2026-12-29-frontend-element-plus-migration-specs/T1.5-distributor-lists.md) | Running | 2026-12-29 18:27 | dispatch ctx_a14ca546e535 |
+| T1.6 | Wave 1 | 分润规则编辑主视图 | 是（`feat/ep-t1-6-commission-rule-edit`） | 6–8 分钟 | 4 | `antigravity` | [T1.6](2026-12-29-frontend-element-plus-migration-specs/T1.6-commission-rule-edit.md) | Running | 2026-12-29 18:27 | dispatch ctx_b5c9c5ff47dc |
+| T1.7 | Wave 1 | 分润规则覆盖配置组件 | 是（`feat/ep-t1-7-rule-override`） | 6–7 分钟 | 3 | `claude` | [T1.7](2026-12-29-frontend-element-plus-migration-specs/T1.7-rule-override.md) | Running | 2026-12-29 18:27 | dispatch ctx_05ea2f9e24ff |
+| T1.8 | Wave 1 | 分润在线试算面板 | 是（`feat/ep-t1-8-rule-simulate`） | 5–6 分钟 | 3 | `claude` | [T1.8](2026-12-29-frontend-element-plus-migration-specs/T1.8-rule-simulate.md) | Running | 2026-12-29 18:27 | dispatch ctx_05c7d8d2ba2f |
 | T2.1 | Wave 2 | 提现申请与打款执行单 | 是（`feat/ep-t2-1-withdrawal-payout`） | 6–7 分钟 | 3 | `claude` | [T2.1](2026-12-29-frontend-element-plus-migration-specs/T2.1-withdrawal-payout.md) | Pending | - | - |
 | T2.2 | Wave 2 | 结算账户与资金流水 | 是（`feat/ep-t2-2-settlement-account-ledger`） | 5–6 分钟 | 2 | `pi` | [T2.2](2026-12-29-frontend-element-plus-migration-specs/T2.2-settlement-account-ledger.md) | Pending | - | - |
 | T2.3 | Wave 2 | 业务配置与外部渠道 | 是（`feat/ep-t2-3-setting-channel`） | 6–7 分钟 | 3 | `claude` | [T2.3](2026-12-29-frontend-element-plus-migration-specs/T2.3-setting-channel.md) | Pending | - | - |
