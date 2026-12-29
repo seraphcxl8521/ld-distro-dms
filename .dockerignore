@@ -1,0 +1,29 @@
+# VCS and local metadata
+.git
+.gitignore
+.DS_Store
+**/.DS_Store
+.idea/
+.vscode/
+
+# Environment variables and secrets (keep the example template)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build outputs and dependency directories
+**/node_modules
+**/target
+**/dist
+**/unpackage
+**/.vite
+**/*.tsbuildinfo
+**/logs
+**/*.log
+
+# Documentation and local development helpers stay out of image build contexts
+docs/
+docker-compose*.yml
