@@ -16,7 +16,7 @@ export const commissionRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/commission/rules/new',
     name: 'tenant-commission-rule-create',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/commission/CommissionRuleEditView.vue'),
     meta: {
       channel: 'tenant',
       title: '新建分润规则',
@@ -28,7 +28,7 @@ export const commissionRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/commission/rules/:ruleId/edit',
     name: 'tenant-commission-rule-edit',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/commission/CommissionRuleEditView.vue'),
     meta: {
       channel: 'tenant',
       title: '配置分润规则',
