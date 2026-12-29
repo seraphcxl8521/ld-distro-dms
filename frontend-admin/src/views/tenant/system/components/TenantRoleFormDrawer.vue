@@ -141,23 +141,26 @@ async function handleSubmit() {
         </a-form-item>
         <a-form-item label="权限点">
           <div class="permission-groups">
-            <div v-for="group in permissionGroups" :key="group.name" class="permission-group">
-              <div class="permission-group-title">{{ group.name }}</div>
-              <a-checkbox-group
-                v-model:value="selectedCodes"
-                :disabled="isBuiltInAdmin"
-                class="permission-group-items"
-              >
-                <a-checkbox v-for="item in group.items" :key="item.code" :value="item.code">
-                  <span>{{ item.displayName }}</span>
-                  <span
-                    v-if="!ownedPermissions.includes(item.code)"
-                    class="permission-own-hint"
-                  >（当前账号无此权限点）</span>
-                  <span class="permission-code tabular-nums">{{ item.code }}</span>
-                </a-checkbox>
-              </a-checkbox-group>
-            </div>
+            <!-- 单一复选框组包裹全部分组，避免各组共用同一 v-model 时互相覆盖已选项 -->
+            <a-checkbox-group
+              v-model:value="selectedCodes"
+              :disabled="isBuiltInAdmin"
+              class="permission-group-list"
+            >
+              <div v-for="group in permissionGroups" :key="group.name" class="permission-group">
+                <div class="permission-group-title">{{ group.name }}</div>
+                <div class="permission-group-items">
+                  <a-checkbox v-for="item in group.items" :key="item.code" :value="item.code">
+                    <span>{{ item.displayName }}</span>
+                    <span
+                      v-if="!ownedPermissions.includes(item.code)"
+                      class="permission-own-hint"
+                    >（当前账号无此权限点）</span>
+                    <span class="permission-code tabular-nums">{{ item.code }}</span>
+                  </a-checkbox>
+                </div>
+              </div>
+            </a-checkbox-group>
             <a-empty v-if="permissionGroups.length === 0" description="暂无可用权限点" />
           </div>
         </a-form-item>
@@ -196,6 +199,13 @@ async function handleSubmit() {
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius);
   background: #f5f5f7;
+}
+
+.permission-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
 }
 
 .permission-group-title {
