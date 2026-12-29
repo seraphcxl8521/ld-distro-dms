@@ -5,7 +5,7 @@ export const platformRoutes: RouteRecordRaw[] = [
   {
     path: '/platform/tenants',
     name: 'platform-tenants',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/platform/TenantListView.vue'),
     meta: { channel: 'platform', title: '租户管理' },
   },
   {
