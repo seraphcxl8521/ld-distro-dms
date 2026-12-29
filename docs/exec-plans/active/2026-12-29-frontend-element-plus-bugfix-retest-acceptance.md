@@ -37,8 +37,8 @@
 
 | 状态 | 编号 | 验收子任务名称 | 预估时长 | 难度 | 工作树 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | R1.1 | 分润域 Low-1 闭环 + 分润核心回归（真实浏览器 DOM/样式实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.1](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.1-commission-low1-retest.md) |
-| [ ] | R1.2 | 结算域 Low-2 闭环 + 结算/系统集成回归（真实浏览器 DOM 实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.2](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.2-settlement-low2-retest.md) |
+| [~] | R1.1 | 分润域 Low-1 闭环 + 分润核心回归（真实浏览器 DOM/样式实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.1](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.1-commission-low1-retest.md) |
+| [~] | R1.2 | 结算域 Low-2 闭环 + 结算/系统集成回归（真实浏览器 DOM 实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.2](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.2-settlement-low2-retest.md) |
 
 ### Wave R2：静态门禁复测（主任务串行）
 
@@ -64,8 +64,8 @@
 | 任务编号 | dispatchId / taskId | 验收范围 | startedAt | 状态 | 断言统计 / 备注 |
 | --- | --- | --- | --- | --- | --- |
 | R0 | -（主任务独占） | 隔离环境搭建与基线探针 | 2026-12-29 20:55 CST | Done | 隔离 MySQL/Redis 容器、后端 18703、前端 18704 就绪，health 200，双端登录 code=0；临时凭据 `/private/tmp/dms-epacc/creds.env` |
-| R1.1 | - | 分润域 Low-1 闭环 + 核心回归 | - | Pending | 待派发 |
-| R1.2 | - | 结算域 Low-2 闭环 + 回归 | - | Pending | 待派发 |
+| R1.1 | `ctx_208ae57a8f38` / `task_372ca057f7ab` | 分润域 Low-1 闭环 + 核心回归 | 2026-12-29 20:56 CST | Running | `codex`，已派发 |
+| R1.2 | `ctx_641f1065a840` / `task_d95ecdbd9cbe` | 结算域 Low-2 闭环 + 回归 | 2026-12-29 20:56 CST | Running | `codex`，已派发 |
 | R2 | -（主任务） | 静态零残留与前端门禁 | - | Pending | 待 R1 完成后执行 |
 | R3 | -（主任务） | 汇总、清理、文档与 PR 评论 | - | Pending | 待 R2 完成后执行 |
 
@@ -74,6 +74,7 @@
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
 | 2026-12-29 20:55 CST | R0 完成 | - | 隔离环境 18701–18704 就绪，后端 health 200、前端 200，平台/租户登录 code=0 | 准备派发 R1.1/R1.2 |
+| 2026-12-29 20:56 CST | 派发登记 | R1.1 0m / R1.2 0m | 两个 `codex` worker ready（`ctx_208ae57a8f38`、`ctx_641f1065a840`），隔离端口 18701–18704 全部 LISTEN | 已登记台账，启动 5 分钟巡检 cron |
 
 ## 结果（完成时填写）
 
