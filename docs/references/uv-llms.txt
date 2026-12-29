@@ -1,31 +1,23 @@
 uv-llms.txt
 ===========
 
-STATUS
-Placeholder. uv has not been confirmed as part of this project's toolchain.
+STATUS: Not Adopted
+uv is not used by this project. The toolchain is Java 21 + Maven for the backend and Node.js + pnpm for the frontends; there is no Python project, pyproject.toml or uv lockfile in this repository.
 
 PROJECT USAGE
-Unconfirmed. The repository contains no Python project, pyproject.toml, or uv lockfile.
+Not applicable. The repository contains no Python code, pyproject.toml or uv lockfile.
 
 PURPOSE
-If the project adopts uv, keep a concise, LLM-friendly reference for its usage and repository conventions here.
+Reference placeholder kept only to make the non-adoption explicit. Do not introduce uv without a new architecture decision.
 
-SOURCE METADATA TO FILL
-- Title:
-- URL:
-- uv version:
-- Retrieved at:
-- Scope:
-
-CONTENT TO ADD
-- Pinned uv and Python versions.
-- Project sync, run, lock, and test commands.
-- Lockfile and dependency-update policy.
-- CI and package-index configuration.
-- Known limitations and project-specific conventions.
+SOURCE METADATA
+- Title: uv
+- URL: https://docs.astral.sh/uv/
+- Version / commit: not pinned (not adopted)
+- Retrieved at: 2026-12-29
+- Scope: Language toolchain / package management
 
 UPDATE RULES
-- Replace this placeholder only after uv is actually adopted.
-- Keep source metadata and retrieval date current.
+- Keep STATUS: Not Adopted until an accepted ADR adopts uv.
 - Put project-specific commands in the canonical setup or frontend/backend documentation.
 - Never include credentials, tokens, or private index URLs.
