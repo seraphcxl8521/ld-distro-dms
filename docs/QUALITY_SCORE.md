@@ -20,6 +20,22 @@
 
 ```text
 Date: 2026-12-29
+Commit: 1abae57 (feat/frontend-admin-integration，Issue #11 Wave F2.1 合入后基础回归与文档同步)
+Checks:
+- 修正演示种子行数文档偏差：`demo_seed.sql` 实际为 `stl_ledger_entry` 18 行、`stl_withdrawal_request` 3 行（WD20260001/2/3）、`stl_payout_order` 2 行；同步更正本文件与 `docs/exec-plans/completed/2026-12-28-frontend-admin-implementation.md` 中「流水 22 / 提现 4」及 HTTP 冒烟 total 描述。
+- 新增无 DOM 依赖纯函数与基础回归单测：`frontend-admin/src/utils/rolePermission.ts` + `rolePermission.spec.ts`（5 项：分组聚合、跨组勾选保留、跨组取消、分组全选合并、分组清空不覆盖）；`distributorTrail.ts` + `distributorTrail.spec.ts`（5 项：外部打开初始化单节点、名称回退、子树下钻追加、loadDetail 只回填当前节点、面包屑/返回截断）；`documentExport.ts` + `documentExport.spec.ts`（6 项：当前草稿参数覆盖陈旧参数、未点查询改选时间范围、超 93 天预检拦截、缺失时间拦截、显式 from/to 覆盖、筛选查询复制）；组件与 8 类单据页改为复用这些纯函数，未新增任何依赖。
+- `cd frontend-admin && pnpm type-check && pnpm test && pnpm build` 退出码 0：vue-tsc 0 报错；Vitest 9 文件 55/55 通过；vite build 成功（仅历史 chunk 体积与动态导入提示）。
+- `make verify-frontend` 退出码 0：frontend-admin `pnpm install`（already up to date）+ type-check + Vitest 9 文件 55/55 + build；frontend-mobile `pnpm install`（already up to date）+ type-check + build:h5 + build:mp-weixin 全部成功（仅 wot-design-uni sass 弃用警告）。
+- 后端定向单测（JDK 21）：`mvn -pl dms-app,dms-tenant-iam -am test -Dtest=DemoSeedSqlTest,'*User*Test' -Dsurefire.failIfNoSpecifiedTests=false` 退出码 0，BUILD SUCCESS；dms-tenant-iam `TenantUserServiceTest` 18/18、dms-app `TenantUserControllerTest` 10/10 + `DemoSeedSqlTest` 5/5，合计 33/33 PASS。
+Result: 全部通过（前端 55/55、后端定向 33/33、双端前端门禁 0 报错）
+Scope:
+- Issue #11 Wave F2.1 合入后基础范围回归单测、前端双端门禁复跑、演示种子行数文档同步与计划台账更新
+Unverified / failing:
+- 无失败；本轮未新增真实浏览器 E2E 重测与真实 MySQL/Redis 集成复跑，均由已有自动化与历史验收覆盖
+```
+
+```text
+Date: 2026-12-29
 Commit: working tree (feat/frontend-admin-integration，Issue #11 frontend-admin 独立集成验收 A1.1–A2.2)
 Checks:
 - 独立集成验收（隔离环境 MySQL:18601 / Redis:18602 / 后端:18603 / 前端:18604，8 个只读或受限写 `codex` 子任务；全部只验不改源码，隔离环境验收后已销毁）：
@@ -46,10 +62,10 @@ Commit: working tree (feat/frontend-admin-integration，Issue #11 演示种子�
 Checks:
 - 演示种子 `dms-app/src/main/resources/db/demo/demo_seed.sql` 补充订单/订单行/归因快照/逆向单/分润明细/冲正/流水/提现/打款/回调日志/待审核分销商演示数据，固定 ID、`INSERT IGNORE` 幂等、金额/比例/时间均使用演示静态值，不含真实密钥或个人信息。
 - 新增 `DemoSeedSqlTest`（静态门禁 4 项）：覆盖 10 张业务单据表、全部 INSERT 使用 `INSERT IGNORE`、无敏感模板、含 `PAY_FAILED`/`PENDING_REVIEW`/`PENDING` 示例。
-- 新增 `DemoSeedDataMysqlRedisIntegrationTest`（真实 MySQL + Redis 1 项）：连续两次执行 `demo_seed.sql` 幂等；租户 1 经真实查询服务可读出订单 4、订单行 5、逆向单 1、分润明细 8（SETTLED/PENDING/FULLY_REVERSED）、冲正 1、账户四桶余额、流水 22、提现 4、打款 2、回调 2、待审核分销商 ≥1；账户余额与流水按桶汇总严格一致（5001=460/0/500/0，5002=400/2000/3000/0）。
+- 新增 `DemoSeedDataMysqlRedisIntegrationTest`（真实 MySQL + Redis 1 项）：连续两次执行 `demo_seed.sql` 幂等；租户 1 经真实查询服务可读出订单 4、订单行 5、逆向单 1、分润明细 8（SETTLED/PENDING/FULLY_REVERSED）、冲正 1、账户四桶余额、流水 18、提现 3（WD20260001/2/3）、打款 2、回调 2、待审核分销商 ≥1；账户余额与流水按桶汇总严格一致（5001=460/0/500/0，5002=400/2000/3000/0）。
 - `make verify-backend` 退出码 0：dms-app 373/373 通过（含新增静态 4 项），全部 8 模块 BUILD SUCCESS。
 - `make verify-integration` 退出码 0：39/39 通过（原 38 + 新增 1）。
-- 真实 HTTP 冒烟（本地 8080，dev profile，租户账号 DEMO_TENANT/demo_admin）：`/orders` total=4、`/orders/items` total=5、`/reverse-orders` total=1、`/commission/records` total=8、`/commission/reversals` total=1、`/settlement/accounts` total=3、`/settlement/ledger` total=22、`/settlement/withdrawals` total=4（含 PENDING_REVIEW WD20260002）、`/settlement/payouts` total=2（含 PAY_FAILED PO20260002）、`/integration/callbacks` total=2、`/distributors` total=4。
+- 真实 HTTP 冒烟（本地 8080，dev profile，租户账号 DEMO_TENANT/demo_admin）：`/orders` total=4、`/orders/items` total=5、`/reverse-orders` total=1、`/commission/records` total=8、`/commission/reversals` total=1、`/settlement/accounts` total=3、`/settlement/ledger` total=18、`/settlement/withdrawals` total=3（含 PENDING_REVIEW WD20260002）、`/settlement/payouts` total=2（含 PAY_FAILED PO20260002）、`/integration/callbacks` total=2、`/distributors` total=4。
 Result: 全部通过（后端 373/373、集成 39/39、HTTP 冒烟各列表均有数据）
 Scope:
 - Issue #11 演示种子补充与测试验证；未改后端业务逻辑与数据库迁移脚本
