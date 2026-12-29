@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { ElMessage } from 'element-plus'
+import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ApiError } from '@/api/http'
 import {
   listPermissionCatalog,
@@ -40,19 +40,11 @@ const permissionNameByCode = computed(() => {
   return map
 })
 
-const columns = [
-  { title: '角色编码', dataIndex: 'roleCode', key: 'roleCode', width: 200 },
-  { title: '角色名称', dataIndex: 'roleName', key: 'roleName', width: 180 },
-  { title: '权限点', dataIndex: 'permissionCodes', key: 'permissionCodes' },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 180 },
-  { title: '操作', key: 'actions', width: 160, fixed: 'right' as const },
-]
-
 async function loadPermissions() {
   try {
     permissions.value = await listPermissionCatalog()
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '加载权限点目录失败')
+    ElMessage.error(error instanceof ApiError ? error.message : '加载权限点目录失败')
   }
 }
 
@@ -89,9 +81,14 @@ function handleReset() {
   void loadRoles()
 }
 
-function handleTableChange(pagination: { current?: number; pageSize?: number }) {
-  pageNo.value = pagination.current ?? 1
-  pageSize.value = pagination.pageSize ?? 20
+function handlePageChange(page: number) {
+  pageNo.value = page
+  void loadRoles()
+}
+
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
   void loadRoles()
 }
 
@@ -145,7 +142,7 @@ async function handleDeleteConfirm() {
   deleting.value = true
   try {
     await softDeleteTenantRole(deletingRole.value.id)
-    message.success('角色已删除')
+    ElMessage.success('角色已删除')
     deleteOpen.value = false
     // 当前页删空时回退一页
     if (rows.value.length === 1 && pageNo.value > 1) {
@@ -153,7 +150,7 @@ async function handleDeleteConfirm() {
     }
     void loadRoles()
   } catch (error) {
-    message.error(error instanceof ApiError ? error.message : '删除角色失败，请稍后重试')
+    ElMessage.error(error instanceof ApiError ? error.message : '删除角色失败，请稍后重试')
   } finally {
     deleting.value = false
   }
@@ -169,90 +166,100 @@ onMounted(() => {
   <div class="role-list-page">
     <PageHeader title="角色与权限" subtitle="管理租户运营账号的角色及其权限点">
       <template #extra>
-        <a-button v-if="canWrite" type="primary" @click="handleCreate">
-          <template #icon><PlusOutlined /></template>
+        <el-button v-if="canWrite" type="primary" @click="handleCreate">
+          <el-icon><Plus /></el-icon>
           新增角色
-        </a-button>
+        </el-button>
       </template>
     </PageHeader>
 
     <div class="apple-card">
       <div class="filter-bar">
-        <a-input
-          v-model:value="keyword"
+        <el-input
+          v-model="keyword"
           placeholder="搜索角色编码 / 角色名称"
-          allow-clear
+          clearable
           style="width: 260px"
-          @press-enter="handleSearch"
+          @keydown.enter="handleSearch"
         />
-        <a-button type="primary" :loading="loading" @click="handleSearch">查询</a-button>
-        <a-button @click="handleReset">
-          <template #icon><ReloadOutlined /></template>
+        <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">
+          <el-icon><Refresh /></el-icon>
           重置
-        </a-button>
+        </el-button>
       </div>
 
-      <a-alert v-if="loadError" type="error" show-icon :message="loadError" class="load-error">
-        <template #action>
-          <a-button size="small" @click="loadRoles">重试</a-button>
-        </template>
-      </a-alert>
+      <el-alert v-if="loadError" type="error" show-icon :closable="false" :title="loadError" class="load-error">
+        <div class="alert-action-row">
+          <el-button size="small" @click="loadRoles">重试</el-button>
+        </div>
+      </el-alert>
 
       <div class="apple-table">
-        <a-table
+        <el-table
+          v-loading="loading"
+          class="apple-table"
           row-key="id"
-          :columns="columns"
-          :data-source="rows"
-          :loading="loading"
-          :pagination="{
-            current: pageNo,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (t: number) => `共 ${t} 条`,
-          }"
-          :scroll="{ x: 960 }"
-          @change="handleTableChange"
+          :data="rows"
+          style="width: 100%"
         >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'roleCode'">
-              <span class="role-code tabular-nums">{{ record.roleCode }}</span>
-              <StatusBadge v-if="record.roleCode === BUILT_IN_ADMIN" tone="info" label="内置" class="built-in-badge" />
+          <el-table-column prop="roleCode" label="角色编码" width="200">
+            <template #default="{ row }">
+              <span class="role-code tabular-nums">{{ row.roleCode }}</span>
+              <StatusBadge v-if="row.roleCode === BUILT_IN_ADMIN" tone="info" label="内置" class="built-in-badge" />
             </template>
-            <template v-else-if="column.key === 'permissionCodes'">
+          </el-table-column>
+          <el-table-column prop="roleName" label="角色名称" width="180" />
+          <el-table-column prop="permissionCodes" label="权限点">
+            <template #default="{ row }">
               <div class="permission-tags">
-                <a-tag v-for="code in record.permissionCodes" :key="code" :title="code">
+                <el-tag v-for="code in row.permissionCodes" :key="code" :title="code">
                   {{ permissionLabel(code) }}
-                </a-tag>
-                <span v-if="record.permissionCodes.length === 0" class="empty-text">未配置权限点</span>
+                </el-tag>
+                <span v-if="row.permissionCodes.length === 0" class="empty-text">未配置权限点</span>
               </div>
             </template>
-            <template v-else-if="column.key === 'updatedAt'">
-              <span class="tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+          </el-table-column>
+          <el-table-column prop="updatedAt" label="更新时间" width="180">
+            <template #default="{ row }">
+              <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
             </template>
-            <template v-else-if="column.key === 'actions'">
-              <a-space v-if="canWrite">
-                <a-button type="link" size="small" @click="handleEdit(record)">编辑</a-button>
-                <a-button
-                  v-if="record.roleCode !== BUILT_IN_ADMIN"
-                  type="link"
+          </el-table-column>
+          <el-table-column label="操作" width="160" fixed="right">
+            <template #default="{ row }">
+              <div v-if="canWrite" class="row-actions">
+                <el-button link type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
+                <el-button
+                  v-if="row.roleCode !== BUILT_IN_ADMIN"
+                  link
+                  type="danger"
                   size="small"
-                  danger
-                  @click="handleDeleteClick(record)"
+                  @click="handleDeleteClick(row)"
                 >
                   删除
-                </a-button>
-              </a-space>
+                </el-button>
+              </div>
               <span v-else class="empty-text">-</span>
             </template>
+          </el-table-column>
+          <template #empty>
+            <el-empty :description="appliedKeyword ? '当前筛选条件下无匹配记录' : '暂无角色'">
+              <el-button v-if="appliedKeyword" size="small" @click="handleReset">重置筛选</el-button>
+            </el-empty>
           </template>
-          <template #emptyText>
-            <a-empty :description="appliedKeyword ? '当前筛选条件下无匹配记录' : '暂无角色'">
-              <a-button v-if="appliedKeyword" size="small" @click="handleReset">重置筛选</a-button>
-            </a-empty>
-          </template>
-        </a-table>
+        </el-table>
       </div>
+
+      <el-pagination
+        class="table-pagination"
+        :current-page="pageNo"
+        :page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="handlePageChange"
+        @size-change="handleSizeChange"
+      />
     </div>
 
     <TenantRoleFormDrawer
@@ -280,12 +287,17 @@ onMounted(() => {
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 12px;
 }
 
 .load-error {
   margin-bottom: 12px;
+}
+
+.alert-action-row {
+  margin-top: 8px;
 }
 
 .role-code {
@@ -302,14 +314,31 @@ onMounted(() => {
   gap: 4px;
 }
 
-.permission-tags :deep(.ant-tag) {
+.permission-tags :deep(.el-tag) {
   margin-inline-end: 0;
   border-radius: var(--apple-radius-tag);
   font-size: 12px;
 }
 
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.row-actions :deep(.el-button.is-link) {
+  height: 24px;
+  padding: 0 4px;
+}
+
 .empty-text {
   color: var(--apple-text-tertiary);
   font-size: 12px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>
