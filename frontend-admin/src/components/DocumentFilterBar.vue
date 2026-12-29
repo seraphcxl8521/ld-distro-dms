@@ -19,28 +19,26 @@ export interface DocumentFilterQuery {
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getQuickRange, type QuickRangeKey } from '@/utils/time'
+import { dateRangeToTimeRange, getQuickDateRange, type QuickRangeKey } from '@/utils/time'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
 
 interface Props {
   /** timeField 白名单选项 */
   timeFieldOptions: FilterOption[]
-  /** sortBy 白名单选项 */
-  sortByOptions: FilterOption[]
   /** 默认 timeField，缺省取 timeFieldOptions 首项 */
   defaultTimeField?: string
-  /** 默认 sortBy，缺省取 sortByOptions 首项 */
-  defaultSortBy?: string
-  /** 默认排序方向 */
-  defaultSortDir?: SortDir
+  /** 当前表格排序字段（由表头排序驱动） */
+  sortBy?: string
+  /** 当前表格排序方向（由表头排序驱动） */
+  sortDir?: SortDir
   /** 查询按钮加载态 */
   loading?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   defaultTimeField: undefined,
-  defaultSortBy: undefined,
-  defaultSortDir: 'DESC',
+  sortBy: 'createdAt',
+  sortDir: 'DESC',
   loading: false,
 })
 
@@ -52,20 +50,24 @@ const emit = defineEmits<{
 }>()
 
 const QUICK_RANGES: { key: QuickRangeKey; label: string }[] = [
-  { key: 'today', label: '今天' },
+  { key: 'today', label: '今日' },
+  { key: 'yesterday', label: '昨日' },
   { key: '7d', label: '近 7 天' },
   { key: '30d', label: '近 30 天' },
-  { key: '90d', label: '近 90 天' },
+  { key: 'thisMonth', label: '本月' },
+  { key: 'lastMonth', label: '上月' },
 ]
+
+const shortcuts = QUICK_RANGES.map(({ key, label }) => ({
+  text: label,
+  value: () => getQuickDateRange(key),
+}))
 
 const defaultTimeField = computed(
   () => props.defaultTimeField ?? props.timeFieldOptions[0]?.value ?? 'createdAt',
 )
-const defaultSortBy = computed(() => props.defaultSortBy ?? props.sortByOptions[0]?.value ?? 'createdAt')
 
 const timeField = ref<string>(defaultTimeField.value)
-const sortBy = ref<string>(defaultSortBy.value)
-const sortDir = ref<SortDir>(props.defaultSortDir)
 const range = ref<[string, string] | null>(null)
 
 function handleRangeChange(value: unknown) {
@@ -76,23 +78,19 @@ function handleRangeChange(value: unknown) {
   }
 }
 
-function applyQuickRange(key: QuickRangeKey) {
-  const { from, to } = getQuickRange(key)
-  range.value = [from, to]
-}
-
 function buildQuery(): DocumentFilterQuery {
+  const timeRange = range.value ? dateRangeToTimeRange(range.value[0], range.value[1]) : null
   return buildDocumentFilterQuery({
     timeField: timeField.value,
-    from: range.value?.[0],
-    to: range.value?.[1],
-    sortBy: sortBy.value,
-    sortDir: sortDir.value,
+    from: timeRange?.from,
+    to: timeRange?.to,
+    sortBy: props.sortBy,
+    sortDir: props.sortDir,
   })
 }
 
 watch(
-  [timeField, sortBy, sortDir, range],
+  [timeField, () => props.sortBy, () => props.sortDir, range],
   () => emit('draft-change', buildQuery()),
   { immediate: true },
 )
@@ -103,8 +101,6 @@ function handleSearch() {
 
 function handleReset() {
   timeField.value = defaultTimeField.value
-  sortBy.value = defaultSortBy.value
-  sortDir.value = props.defaultSortDir
   range.value = null
   emit('reset', buildQuery())
 }
@@ -124,34 +120,21 @@ function handleReset() {
         <span class="filter-label">时间范围</span>
         <el-date-picker
           :model-value="range"
-          type="datetimerange"
+          type="daterange"
           class="filter-range"
-          format="YYYY-MM-DD HH:mm:ss"
-          value-format="YYYY-MM-DDTHH:mm:ss"
-          :start-placeholder="'开始时间'"
-          :end-placeholder="'结束时间'"
+          format="YYYY-MM-DD"
+          value-format="YYYY-MM-DD"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          clearable
+          unlink-panels
+          :shortcuts="shortcuts"
           @update:model-value="handleRangeChange"
         />
       </div>
 
-      <div class="filter-quick" role="group" aria-label="快捷时间范围">
-        <el-button v-for="item in QUICK_RANGES" :key="item.key" size="small" @click="applyQuickRange(item.key)">
-          {{ item.label }}
-        </el-button>
-      </div>
-
       <slot />
-
-      <div class="filter-item">
-        <span class="filter-label">排序</span>
-        <el-select v-model="sortBy" class="filter-select">
-          <el-option v-for="item in props.sortByOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-        <el-select v-model="sortDir" class="filter-dir" aria-label="排序方向">
-          <el-option value="DESC" label="降序" />
-          <el-option value="ASC" label="升序" />
-        </el-select>
-      </div>
     </div>
 
     <div class="filter-actions">
@@ -197,19 +180,8 @@ function handleReset() {
   width: 148px;
 }
 
-.filter-dir {
-  width: 88px;
-  margin-left: 6px;
-}
-
 .filter-range {
-  width: 360px;
-}
-
-.filter-quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  width: 260px;
 }
 
 .filter-actions {

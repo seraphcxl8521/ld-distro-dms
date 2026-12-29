@@ -2,7 +2,7 @@
 export const EXPORT_MAX_DAYS = 93
 
 /** 快捷时间区间标识 */
-export type QuickRangeKey = 'today' | '7d' | '30d' | '90d'
+export type QuickRangeKey = 'today' | 'yesterday' | '7d' | '30d' | 'thisMonth' | 'lastMonth'
 
 /** 字符串形式的时间区间，语义为左闭右开 [from, to) */
 export interface TimeRange {
@@ -35,22 +35,54 @@ function startOfDay(value: Date): Date {
 }
 
 /**
+ * 生成以本地日历天为边界的快捷日期区间（含首尾，返回当天 00:00 的 Date）。
+ */
+export function getQuickDateRange(key: QuickRangeKey, now: Date = new Date()): [Date, Date] {
+  const base = startOfDay(now)
+  if (key === 'today') return [base, base]
+  if (key === 'yesterday') {
+    const yesterday = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 1)
+    return [yesterday, yesterday]
+  }
+  if (key === 'thisMonth') {
+    return [new Date(base.getFullYear(), base.getMonth(), 1), base]
+  }
+  if (key === 'lastMonth') {
+    return [
+      new Date(base.getFullYear(), base.getMonth() - 1, 1),
+      new Date(base.getFullYear(), base.getMonth(), 0),
+    ]
+  }
+  const days: Record<'7d' | '30d', number> = {
+    '7d': 7,
+    '30d': 30,
+  }
+  const span = days[key]
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - (span - 1))
+  return [start, base]
+}
+
+/**
  * 生成以本地日历天为边界的快捷区间，包含今天（左闭右开 [from, to)）。
  */
 export function getQuickRange(key: QuickRangeKey, now: Date = new Date()): TimeRange {
-  const days: Record<QuickRangeKey, number> = {
-    today: 1,
-    '7d': 7,
-    '30d': 30,
-    '90d': 90,
-  }
-  const span = days[key]
-  const base = startOfDay(now)
-  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - (span - 1))
-  const end = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1)
+  const [start, end] = getQuickDateRange(key, now)
+  const endExclusive = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)
   return {
     from: formatLocalDateTime(start),
-    to: formatLocalDateTime(end),
+    to: formatLocalDateTime(endExclusive),
+  }
+}
+
+/**
+ * 将日期选择器的 [开始日期, 结束日期]（YYYY-MM-DD，含首尾）转换为后端查询区间 [from, to)。
+ */
+export function dateRangeToTimeRange(startDate: string, endDate: string): TimeRange {
+  const [year, month, day] = endDate.split('-').map(Number)
+  const endExclusive = new Date(year, month - 1, day + 1)
+  return {
+    from: `${startDate}T00:00:00`,
+    to: formatLocalDateTime(endExclusive),
   }
 }
 
@@ -64,10 +96,6 @@ export function last7DaysRange(now: Date = new Date()): TimeRange {
 
 export function last30DaysRange(now: Date = new Date()): TimeRange {
   return getQuickRange('30d', now)
-}
-
-export function last90DaysRange(now: Date = new Date()): TimeRange {
-  return getQuickRange('90d', now)
 }
 
 /**
