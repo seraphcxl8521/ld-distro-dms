@@ -1,6 +1,6 @@
 # 运维基线、Favicon 404 治理与全仓文档一致性实现计划（Issue #15）
 
-- **状态**：Active（Wave 1/2 全部完成，T3.1/T3.2a 已完成，T3.2b 按本地原生架构重跑中，子智能体统一使用 devin）
+- **状态**：Active（Wave 1/2 与 T3.1/T3.2a/T3.2b 均已完成，准备启动 T3.3 收口归档，子智能体统一使用 devin）
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#15 feat(ops): 落地单机运维与发布基线（192.168.0.200:10020 + frp）、修复 favicon 404 与全仓文档一致性](https://github.com/seraphcxl8521/ld-distro-dms/issues/15)
 - **关联 Draft PR**：[#16 feat(ops): 落地单机运维与发布基线、修复 favicon 404 与全仓文档一致性 (#15)](https://github.com/seraphcxl8521/ld-distro-dms/pull/16)
@@ -122,7 +122,7 @@
 | T2.5 | ctx_2d71894f9049 / structworker_9facccb9-dcaf-4e47-8692-d1c2caefa65d | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-5` / `ops/t2-5-doc-consistency` | devin（2） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `9ace0e1`；Ant Design Vue 扫描 0 误残留；2 条依赖链接待合流复核；worker 已 release |
 | T3.1 | ctx_508c34d63e64 / structworker_0ff7ad02-590c-4459-ba19-6a3f8278a76a | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（2） | 2026-12-29 22:04:30 +0800 | Completed | 合流 10 分支至 `aa08c3a`；清理 10 个 worktree/分支；静态校验与 463 链接 0 死链；worker 已 release |
 | T3.2a | ctx_8e07d41c3f9b / structworker_c33445fa-0351-4a24-980f-599d727b329e | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（2） | 2026-12-29 22:06:04 +0800 | Completed | `make verify` 一次通过：后端 1220/1220、前端 55/55、双端构建 PASS；提交 `88c8ff8`；worker 已 release |
-| T3.2b | 首轮 ctx_6dceb63b2522 / structworker_23644906-fb99-4d1d-b76e-5b001f9bb647；重跑 ctx_06ad2caee481 / task_e19f21ef340d（同 worker 续跑） | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（3） | 2026-12-29 22:06:04 +0800 | Running | 首轮因 arm64 宿主 qemu 模拟 `linux/amd64` 构建超时阻塞（`da88a1b` 留痕并清理）；按用户确认改为本地冒烟原生架构 `PLATFORM=linux/arm64` 重跑，生产默认 `linux/amd64` 不变 |
+| T3.2b | 首轮 ctx_6dceb63b2522 / structworker_23644906-fb99-4d1d-b76e-5b001f9bb647；重跑 ctx_06ad2caee481 / task_e19f21ef340d（同 worker 续跑） | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（3） | 2026-12-29 22:06:04 +0800 | Completed | 重跑 `ctx_06ad2caee481` 完成；提交 `5433936`；原生 arm64 镜像/容器安全路径/favicon/readiness/JSON 日志、5s 切换与回滚、备份恢复、告警与清理均 PASS；worker 已 release |
 
 ### 执行期调整记录
 
@@ -148,6 +148,7 @@
 | 2026-12-29 22:04:30 +0800 | T3.1 worker_done | Wave 1/2 全部完成；T3.1 完成 | 核验 `aa08c3a` 合流 10 分支并保留 `fa15da9`；`git worktree list` 仅剩 2 个主工作树，`ops/*` 本地/远端分支均为空；Compose config、`bash -n`、残留扫描与 168 文件 463 链接 0 死链均 PASS | 登记台账并 release T3.1；提交台账后派发 T3.2a `make verify` |
 | 2026-12-29 22:06:04 +0800 | T3.2a worker_done | Wave 3 T3.1/T3.2a 完成，T3.2b 待派发 | 核验 `88c8ff8` 仅更新 T3.2a Spec；`make verify` exit 0，Schema 26 表无漂移、后端 1220/1220、admin Vitest 55/55、双端构建与 favicon 产物 PASS | 登记台账并 release T3.2a；提交台账后派发 T3.2b 容器冒烟 |
 | 2026-12-29 22:34:00 +0800 | 用户确认调整 T3.2b 本地架构 | T3.2b 首轮阻塞后重跑中 | 用户要求本地冒烟改用原生架构；已登记执行期调整记录，并向原 devin worker 发送 `PLATFORM=linux/arm64` 重跑指令（新 dispatch `ctx_06ad2caee481`） | 保留生产默认 `linux/amd64`；等待 T3.2b 最终实测结果 |
+| 2026-12-29 22:48:39 +0800 | T3.2b 重跑 worker_done | T3.1/T3.2a/T3.2b 完成，准备启动 T3.3 | 核验 `5433936` 仅更新 T3.2b Spec；工作树干净、临时 Dockerfile 改动与 `.maven-settings.tmp.xml` 已撤销；`/`、`/favicon.ico`、`/favicon.svg` 200，敏感路径 404，readiness UP，JSON traceId 生效，切换/回滚各 5s 且 MySQL/Redis 未重启，备份恢复 27 表一致，告警正常/异常符合预期，环境已清理 | 登记台账并 release T3.2b；提交台账后派发 T3.3 质量登记与归档 |
 ---
 
 ## 结果（完成时填写）
