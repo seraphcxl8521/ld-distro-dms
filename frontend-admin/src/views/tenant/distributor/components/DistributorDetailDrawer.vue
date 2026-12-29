@@ -81,7 +81,13 @@ async function loadDetail(id: EntityId) {
     const data = await fetchDistributorDetail(id)
     if (seq !== detailSeq) return
     detail.value = data
-    trail.value = [{ id: data.id, label: nodeLabel(data) }]
+    const label = nodeLabel(data)
+    const trailIndex = trail.value.findIndex((item) => item.id === data.id)
+    if (trailIndex >= 0) {
+      trail.value[trailIndex] = { id: data.id, label }
+    } else {
+      trail.value = [{ id: data.id, label }]
+    }
   } catch (err) {
     if (seq !== detailSeq) return
     detail.value = null
@@ -165,9 +171,10 @@ function handleSubtreeSelect(node: SubtreeNode) {
 function handleTrailClick(index: number) {
   const target = trail.value[index]
   if (!target || index === trail.value.length - 1) return
+  const nextTrail = trail.value.slice(0, index + 1)
   resetState()
   currentId.value = target.id
-  trail.value = trail.value.slice(0, index + 1)
+  trail.value = nextTrail
   void loadDetail(target.id)
   void loadLogs(target.id)
 }

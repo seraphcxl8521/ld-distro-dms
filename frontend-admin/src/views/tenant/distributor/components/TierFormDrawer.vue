@@ -146,7 +146,7 @@ async function handleSubmit() {
       <a-form-item label="最低已结算订单数" name="minSettledOrderCount" extra="留空或填 0 表示不限制">
         <a-input-number v-model:value="form.minSettledOrderCount" :min="0" :precision="0" style="width: 100%" />
       </a-form-item>
-      <a-form-item label="最低直属活跃分销商数" name="minDirectActiveCount" extra="留空或填 0 表示不限制">
+      <a-form-item label="最低直推有效分销商数" name="minDirectActiveCount" extra="留空或填 0 表示不限制">
         <a-input-number v-model:value="form.minDirectActiveCount" :min="0" :precision="0" style="width: 100%" />
       </a-form-item>
       <a-alert type="info" show-icon message="全部条件均未配置时不会触发自动晋升。" />
