@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import {
   COMMISSION_REVERSAL_SORT_BY_OPTIONS,
   COMMISSION_REVERSAL_TIME_FIELD_OPTIONS,
@@ -52,9 +52,9 @@ const loading = ref(false)
 const reversals = ref<CommissionReversalView[]>([])
 const errorMessage = ref('')
 const filters = reactive<{
-  orderId: number | undefined
-  reverseOrderId: number | undefined
-  beneficiaryDistributorId: number | undefined
+  orderId: number | null | undefined
+  reverseOrderId: number | null | undefined
+  beneficiaryDistributorId: number | null | undefined
   sourceStatus: ReversalSourceStatus | undefined
 }>({
   orderId: undefined,
@@ -67,26 +67,12 @@ const pagination = reactive({
   current: 1,
   pageSize: 20,
   total: 0,
-  showSizeChanger: true,
-  showTotal: (total: number) => `共 ${total} 条`,
 })
 
 const appliedQuery = ref<CommissionReversalQuery>({ ...DEFAULTS })
 // 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
 const draftFilter = ref<DocumentFilterQuery>({ ...DEFAULTS })
 let requestSeq = 0
-
-const columns = [
-  { title: '冲正流水 ID', dataIndex: 'id', key: 'id', width: 140 },
-  { title: '逆向订单 ID', dataIndex: 'reverseOrderId', key: 'reverseOrderId', width: 130 },
-  { title: '原订单 / 订单行', key: 'orderRef', width: 190 },
-  { title: '原分润明细 ID', dataIndex: 'commissionRecordId', key: 'commissionRecordId', width: 140 },
-  { title: '受益分销商 ID', dataIndex: 'beneficiaryDistributorId', key: 'beneficiaryDistributorId', width: 140 },
-  { title: '冲正金额', dataIndex: 'reversalAmount', key: 'reversalAmount', width: 140, align: 'right' },
-  { title: '冲正来源状态', dataIndex: 'sourceStatus', key: 'sourceStatus', width: 160 },
-  { title: '冲正时间', dataIndex: 'createdAt', key: 'createdAt', width: 180 },
-  { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 180 },
-]
 
 const hasActiveFilters = computed(() => {
   const query = appliedQuery.value
@@ -135,7 +121,7 @@ async function fetchReversals() {
     reversals.value = []
     pagination.total = 0
     errorMessage.value = error instanceof ApiError ? error.message : '加载分润冲正流水失败'
-    message.error(errorMessage.value)
+    ElMessage.error(errorMessage.value)
   } finally {
     if (seq === requestSeq) {
       loading.value = false
@@ -173,9 +159,14 @@ function handleReset(query: FilterQuery) {
   void fetchReversals()
 }
 
-function handleTableChange(page: { current?: number; pageSize?: number }) {
-  pagination.current = page.current ?? 1
-  pagination.pageSize = page.pageSize ?? pagination.pageSize
+function handleCurrentChange(page: number) {
+  pagination.current = page
+  void fetchReversals()
+}
+
+function handleSizeChange(size: number) {
+  pagination.pageSize = size
+  pagination.current = 1
   void fetchReversals()
 }
 
@@ -204,8 +195,8 @@ void fetchReversals()
     >
       <div class="extra-filter">
         <span class="extra-filter-label">原订单 ID</span>
-        <a-input-number
-          v-model:value="filters.orderId"
+        <el-input-number
+          v-model="filters.orderId"
           class="extra-filter-input"
           :min="1"
           :precision="0"
@@ -215,8 +206,8 @@ void fetchReversals()
       </div>
       <div class="extra-filter">
         <span class="extra-filter-label">逆向订单 ID</span>
-        <a-input-number
-          v-model:value="filters.reverseOrderId"
+        <el-input-number
+          v-model="filters.reverseOrderId"
           class="extra-filter-input"
           :min="1"
           :precision="0"
@@ -226,8 +217,8 @@ void fetchReversals()
       </div>
       <div class="extra-filter">
         <span class="extra-filter-label">受益分销商 ID</span>
-        <a-input-number
-          v-model:value="filters.beneficiaryDistributorId"
+        <el-input-number
+          v-model="filters.beneficiaryDistributorId"
           class="extra-filter-input"
           :min="1"
           :precision="0"
@@ -237,59 +228,99 @@ void fetchReversals()
       </div>
       <div class="extra-filter">
         <span class="extra-filter-label">冲正来源状态</span>
-        <a-select
-          v-model:value="filters.sourceStatus"
+        <el-select
+          v-model="filters.sourceStatus"
           class="extra-filter-select"
-          allow-clear
+          clearable
           placeholder="全部状态"
-          :options="REVERSAL_SOURCE_STATUS_OPTIONS"
-        />
+        >
+          <el-option
+            v-for="option in REVERSAL_SOURCE_STATUS_OPTIONS"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
       </div>
     </DocumentFilterBar>
 
     <div class="apple-card">
-      <a-alert v-if="errorMessage" class="page-alert" type="error" show-icon :message="errorMessage" />
-      <a-table
-        class="apple-table"
-        size="middle"
-        :columns="columns"
-        :data-source="reversals"
-        :loading="loading"
-        :pagination="pagination"
-        :scroll="{ x: 1400 }"
-        row-key="id"
-        @change="handleTableChange"
-      >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'orderRef'">
+      <el-alert
+        v-if="errorMessage"
+        class="page-alert"
+        type="error"
+        show-icon
+        :closable="false"
+        :title="errorMessage"
+      />
+      <el-table v-loading="loading" class="apple-table" :data="reversals" row-key="id">
+        <el-table-column label="冲正流水 ID" width="140">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.id }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="逆向订单 ID" width="130">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.reverseOrderId }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="原订单 / 订单行" width="190">
+          <template #default="{ row }">
             <div class="id-stack tabular-nums">
-              <span>订单 {{ record.orderId }}</span>
-              <span class="secondary">订单行 {{ record.orderItemId }}</span>
+              <span>订单 {{ row.orderId }}</span>
+              <span class="secondary">订单行 {{ row.orderItemId }}</span>
             </div>
           </template>
-          <template v-else-if="column.key === 'reversalAmount'">
-            <MoneyText :cents="record.reversalAmount" />
+        </el-table-column>
+        <el-table-column label="原分润明细 ID" width="140">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.commissionRecordId }}</span>
           </template>
-          <template v-else-if="column.key === 'sourceStatus'">
+        </el-table-column>
+        <el-table-column label="受益分销商 ID" width="140">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.beneficiaryDistributorId }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="冲正金额" width="140" align="right">
+          <template #default="{ row }">
+            <MoneyText :cents="row.reversalAmount" />
+          </template>
+        </el-table-column>
+        <el-table-column label="冲正来源状态" width="160">
+          <template #default="{ row }">
             <StatusBadge
-              :tone="REVERSAL_TONE[record.sourceStatus as ReversalSourceStatus]"
-              :label="REVERSAL_SOURCE_STATUS_LABELS[record.sourceStatus as ReversalSourceStatus] ?? record.sourceStatus"
+              :tone="REVERSAL_TONE[row.sourceStatus as ReversalSourceStatus]"
+              :label="REVERSAL_SOURCE_STATUS_LABELS[row.sourceStatus as ReversalSourceStatus] ?? row.sourceStatus"
             />
           </template>
-          <template v-else-if="column.key === 'createdAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+        </el-table-column>
+        <el-table-column label="冲正时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
-          <template v-else-if="column.key === 'updatedAt'">
-            <span class="tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+        </el-table-column>
+        <el-table-column label="更新时间" width="180">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
-          <template v-else>
-            <span class="tabular-nums">{{ record[column.dataIndex as keyof CommissionReversalView] }}</span>
-          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty :description="emptyText" />
         </template>
-        <template #emptyText>
-          <a-empty :description="emptyText" />
-        </template>
-      </a-table>
+      </el-table>
+
+      <div class="table-pagination">
+        <el-pagination
+          layout="total, sizes, prev, pager, next"
+          :current-page="pagination.current"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="pagination.total"
+          @current-change="handleCurrentChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -330,5 +361,11 @@ void fetchReversals()
 .secondary {
   color: #86868b;
   font-size: 12px;
+}
+
+.table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

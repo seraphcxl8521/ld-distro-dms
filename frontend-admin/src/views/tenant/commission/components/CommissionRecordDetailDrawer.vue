@@ -52,14 +52,6 @@ const openModel = computed({
 
 const title = computed(() => (detail.value ? `分润明细详情 #${detail.value.record.id}` : '分润明细详情'))
 
-const reversalColumns = [
-  { title: '冲正流水 ID', dataIndex: 'id', key: 'id', width: 120 },
-  { title: '逆向订单 ID', dataIndex: 'reverseOrderId', key: 'reverseOrderId', width: 120 },
-  { title: '冲正金额', dataIndex: 'reversalAmount', key: 'reversalAmount', width: 130 },
-  { title: '冲正来源状态', dataIndex: 'sourceStatus', key: 'sourceStatus', width: 150 },
-  { title: '冲正时间', dataIndex: 'createdAt', key: 'createdAt', width: 180 },
-]
-
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return '-'
   return formatLocalDateTime(new Date(value)).replace('T', ' ') || value
@@ -110,66 +102,66 @@ watch(
 </script>
 
 <template>
-  <a-drawer
-    v-model:open="openModel"
+  <el-drawer
+    v-model="openModel"
     :title="title"
-    width="840"
-    :body-style="{ padding: '20px 24px' }"
+    size="840px"
+    body-class="commission-record-drawer-body"
     destroy-on-close
   >
-    <a-spin :spinning="loading">
+    <div v-loading="loading" class="drawer-content">
       <div v-if="errorMessage" class="drawer-error">
-        <a-alert type="error" show-icon :message="errorMessage" />
-        <a-button class="retry-button" @click="handleRetry">重试</a-button>
+        <el-alert type="error" show-icon :closable="false" :title="errorMessage" />
+        <el-button class="retry-button" @click="handleRetry">重试</el-button>
       </div>
 
       <template v-else-if="detail">
         <section class="detail-section">
           <h3 class="section-title">关联单据与受益方</h3>
-          <a-descriptions bordered size="small" :column="2">
-            <a-descriptions-item label="关联分销订单 ID">
+          <el-descriptions border size="small" :column="2">
+            <el-descriptions-item label="关联分销订单 ID">
               <span class="tabular-nums">{{ detail.record.orderId }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="订单行 ID">
+            </el-descriptions-item>
+            <el-descriptions-item label="订单行 ID">
               <span class="tabular-nums">{{ detail.record.orderItemId }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="受益分销商 ID">
+            </el-descriptions-item>
+            <el-descriptions-item label="受益分销商 ID">
               <span class="tabular-nums">{{ detail.record.beneficiaryDistributorId }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="分润明细 ID">
+            </el-descriptions-item>
+            <el-descriptions-item label="分润明细 ID">
               <span class="tabular-nums">{{ detail.record.id }}</span>
-            </a-descriptions-item>
-          </a-descriptions>
+            </el-descriptions-item>
+          </el-descriptions>
         </section>
 
         <section class="detail-section">
           <h3 class="section-title">命中规则 / 覆盖快照</h3>
-          <a-descriptions bordered size="small" :column="2">
-            <a-descriptions-item label="分润类型">
+          <el-descriptions border size="small" :column="2">
+            <el-descriptions-item label="分润类型">
               {{ COMMISSION_TYPE_LABELS[detail.record.commissionType] ?? detail.record.commissionType }}
-            </a-descriptions-item>
-            <a-descriptions-item label="层级深度">
+            </el-descriptions-item>
+            <el-descriptions-item label="层级深度">
               <span class="tabular-nums">{{ detail.record.depthLevel }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="分润基数">
+            </el-descriptions-item>
+            <el-descriptions-item label="分润基数">
               <MoneyText :cents="detail.record.commissionableAmount" />
-            </a-descriptions-item>
-            <a-descriptions-item label="分润比例">
+            </el-descriptions-item>
+            <el-descriptions-item label="分润比例">
               <PercentText :bps="detail.record.rateBps" />
-            </a-descriptions-item>
-            <a-descriptions-item label="分润金额">
+            </el-descriptions-item>
+            <el-descriptions-item label="分润金额">
               <MoneyText :cents="detail.record.commissionAmount" />
-            </a-descriptions-item>
-            <a-descriptions-item label="累计已冲正金额">
+            </el-descriptions-item>
+            <el-descriptions-item label="累计已冲正金额">
               <MoneyText :cents="detail.record.reversedAmount" />
-            </a-descriptions-item>
-            <a-descriptions-item label="分润状态">
+            </el-descriptions-item>
+            <el-descriptions-item label="分润状态">
               <StatusBadge
                 :tone="STATUS_TONE[detail.record.status]"
                 :label="COMMISSION_STATUS_LABELS[detail.record.status] ?? detail.record.status"
               />
-            </a-descriptions-item>
-          </a-descriptions>
+            </el-descriptions-item>
+          </el-descriptions>
           <p class="section-hint">
             明细固化计算时命中的分润类型、层级深度与分润比例快照；规则与覆盖明细不随历史订单变动。
           </p>
@@ -177,63 +169,70 @@ watch(
 
         <section class="detail-section">
           <h3 class="section-title">结算与冲正时间节点</h3>
-          <a-descriptions bordered size="small" :column="2">
-            <a-descriptions-item label="生成时间">
+          <el-descriptions border size="small" :column="2">
+            <el-descriptions-item label="生成时间">
               <span class="tabular-nums">{{ formatDateTime(detail.record.createdAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="结算完成时间">
+            </el-descriptions-item>
+            <el-descriptions-item label="结算完成时间">
               <span class="tabular-nums">{{ formatDateTime(detail.record.settledAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="全额冲正时间">
+            </el-descriptions-item>
+            <el-descriptions-item label="全额冲正时间">
               <span class="tabular-nums">{{ formatDateTime(detail.record.reversedAt) }}</span>
-            </a-descriptions-item>
-            <a-descriptions-item label="更新时间">
+            </el-descriptions-item>
+            <el-descriptions-item label="更新时间">
               <span class="tabular-nums">{{ formatDateTime(detail.record.updatedAt) }}</span>
-            </a-descriptions-item>
-          </a-descriptions>
+            </el-descriptions-item>
+          </el-descriptions>
         </section>
 
         <section class="detail-section">
           <h3 class="section-title">关联分润冲正流水</h3>
-          <a-table
-            class="apple-table"
-            size="small"
-            :columns="reversalColumns"
-            :data-source="detail.reversals"
-            :pagination="false"
-            :scroll="{ x: 660 }"
-            row-key="id"
-          >
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'reversalAmount'">
-                <MoneyText :cents="record.reversalAmount" />
+          <el-table class="apple-table" size="small" :data="detail.reversals" row-key="id">
+            <el-table-column label="冲正流水 ID" width="120">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ row.id }}</span>
               </template>
-              <template v-else-if="column.key === 'sourceStatus'">
+            </el-table-column>
+            <el-table-column label="逆向订单 ID" width="120">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ row.reverseOrderId }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="冲正金额" width="130">
+              <template #default="{ row }">
+                <MoneyText :cents="row.reversalAmount" />
+              </template>
+            </el-table-column>
+            <el-table-column label="冲正来源状态" width="150">
+              <template #default="{ row }">
                 <StatusBadge
-                  :tone="REVERSAL_TONE[record.sourceStatus as ReversalSourceStatus]"
-                  :label="sourceLabel(record as CommissionReversalView)"
+                  :tone="REVERSAL_TONE[row.sourceStatus as ReversalSourceStatus]"
+                  :label="sourceLabel(row as CommissionReversalView)"
                 />
               </template>
-              <template v-else-if="column.key === 'createdAt'">
-                <span class="tabular-nums">{{ formatDateTime(record.createdAt) }}</span>
+            </el-table-column>
+            <el-table-column label="冲正时间" width="180">
+              <template #default="{ row }">
+                <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
               </template>
-              <template v-else>
-                <span class="tabular-nums">{{ record[column.dataIndex as keyof CommissionReversalView] }}</span>
-              </template>
+            </el-table-column>
+            <template #empty>
+              <el-empty description="该分润明细暂无冲正流水" />
             </template>
-            <template #emptyText>
-              <a-empty description="该分润明细暂无冲正流水" />
-            </template>
-          </a-table>
+          </el-table>
         </section>
       </template>
 
-      <a-empty v-else description="暂无分润明细详情" />
-    </a-spin>
-  </a-drawer>
+      <el-empty v-else description="暂无分润明细详情" />
+    </div>
+  </el-drawer>
 </template>
 
 <style scoped>
+.drawer-content {
+  min-height: 120px;
+}
+
 .detail-section {
   margin-bottom: 20px;
 }
@@ -262,5 +261,11 @@ watch(
 
 .retry-button {
   align-self: flex-start;
+}
+</style>
+
+<style>
+.commission-record-drawer-body {
+  padding: 20px 24px;
 }
 </style>
