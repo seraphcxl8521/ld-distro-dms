@@ -16,7 +16,7 @@
 | 端 / 层级 | 技术选型 |
 | --- | --- |
 | **后端（模块化单体）** | Java 21 (LTS)、Spring Boot 3.4、Maven 多模块、MySQL 8.0、MyBatis-Plus 3.5、Flyway、Sa-Token、Redis (Redisson)、ShedLock、SpringDoc OpenAPI 3 |
-| **PC 管理端（`frontend-admin`）** | Vue 3、Vite、TypeScript、Ant Design Vue、Pinia、Vue Router、Axios |
+| **PC 管理端（`frontend-admin`）** | Vue 3、Vite、TypeScript、Element Plus、Pinia、Vue Router、Axios |
 | **移动端 / 小程序（`frontend-mobile`）** | uni-app（Vue 3 + Vite + TypeScript CLI）、Wot Design Uni、Pinia（支持 H5 与微信小程序编译） |
 
 ## 仓库结构
@@ -35,7 +35,8 @@ ld-distro-dms/
 ├── frontend-mobile/         # uni-app H5 / 微信小程序（分销商工作台）
 ├── scripts/                 # Schema 快照自动生成脚本（generate-db-schema.mjs）
 ├── docs/                    # 设计决策 ADR、产品规格、安全/可靠性/质量文档与自动生成 Schema 快照
-├── Makefile                 # 统一验证、Schema 生成与本地演示入口
+├── deploy/                  # Dockerfile、Nginx 反代、本地仿真与单机生产 Compose、frp 模板与发布手册（见 deploy/README.md）
+├── Makefile                 # 统一验证、Schema 生成、本地演示/仿真与镜像构建入口
 ├── docker-compose.demo.yml  # 本地 MySQL 8.0 + Redis 仿真/演示编排
 └── .env.example             # 环境变量占位模板（严禁提交真实 .env）
 ```
@@ -68,7 +69,12 @@ make verify
 
 # 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（含租户/分销商/订单/分润/结算/提现/打款/回调演示数据，需先启动 Docker）
 make demo-up
+
+# 7. 本地容器仿真（与生产一致的 MySQL 8.0 + Redis + Nginx 反代，访问 http://127.0.0.1:10020/；停止用 make local-down）
+make local-up
 ```
+
+单机生产部署（`192.168.0.200:10020` + frp/ECS `:10020`）、镜像构建/推送/离线交付与 30 秒发布/回滚流程见 [deploy/README.md](deploy/README.md)。
 
 ### 关键配置项
 
@@ -97,13 +103,14 @@ make demo-up
 - **领域核心术语表**：[GLOSSARY.md](GLOSSARY.md)
 - **系统架构与模块边界**：[ARCHITECTURE.md](ARCHITECTURE.md)
 - **核心业务流程规格（含流程图）**：[docs/product-specs/core-business-flows.md](docs/product-specs/core-business-flows.md)
-- **架构决策记录（ADR 001~013）**：[docs/design-docs/index.md](docs/design-docs/index.md)
+- **架构决策记录（ADR 001~014）**：[docs/design-docs/index.md](docs/design-docs/index.md)
+- **单机部署与发布手册**：[deploy/README.md](deploy/README.md)
 - **数据库物理结构快照（自动生成）**：[docs/generated/db-schema.md](docs/generated/db-schema.md)
 - **前端工程约定**：[docs/FRONTEND.md](docs/FRONTEND.md)
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
 - **部署、备份与可靠性基线**：[docs/RELIABILITY.md](docs/RELIABILITY.md)
 - **质量基线与实测验证记录**：[docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)
-- **执行计划与独立验收归档**：[docs/exec-plans/completed/](docs/exec-plans/completed/)（含 Issue #11 `frontend-admin` 实现、首轮验收、缺陷修复与二次复测计划及子任务 Spec）
+- **执行计划与独立验收归档**：[docs/exec-plans/completed/](docs/exec-plans/completed/)（含 Issue #11 `frontend-admin` 实现、首轮验收、缺陷修复与二次复测，Issue #13 `frontend-admin` 由 Ant Design Vue 4 全量迁移至 Element Plus 及其验收、Bug 修复与闭环复测计划及子任务 Spec，以及 Issue #15 运维基线、Favicon 404 治理与全仓文档一致性计划及其子任务 Spec）；当前无进行中的执行计划，`docs/exec-plans/active/` 保留占位
 
 ## 许可证
 

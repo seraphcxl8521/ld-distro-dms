@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-产品基线尚未确认（见 [PRODUCT_SENSE.md](../PRODUCT_SENSE.md)）；当前仅有一份待确认的新用户引导占位规格。
+核心业务流程规格已 `Approved`（见 [core-business-flows.md](core-business-flows.md)）；商业定位等其余产品基线仍待确认（见 [PRODUCT_SENSE.md](../PRODUCT_SENSE.md)），`new-user-onboarding.md` 为未批准的 Draft 占位。
 
 ## 文档列表
 

@@ -23,6 +23,8 @@ spring:
       password: ${REDIS_PASSWORD:}
   jackson:
     default-property-inclusion: non_null
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
 
 server:
   port: ${SERVER_PORT:8080}

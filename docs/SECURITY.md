@@ -1,7 +1,7 @@
 # Security
 
 > 职责：记录安全、隐私、权限、接口风控与数据保护约束；安全基线优先于实现便利。
-> 当前状态：系统级安全设计基线已确认（基线日期：2026-12-26）；IAM、分销商、订单、结算与集成模块的安全红线和回归测试已随代码落地（实测证据见 [QUALITY_SCORE.md](QUALITY_SCORE.md)）。
+> 当前状态：系统级安全设计基线已确认（基线日期：2026-12-26）；IAM、分销商、订单、分润（`dms-commission`）、结算与集成模块的安全红线和回归测试已随代码落地；Issue #9 / [ADR 013](design-docs/013-document-query-time-fields-and-controlled-export.md) 的双通道受控导出（白名单查询、93 天时间窗、限流、防公式注入、PII 脱敏与 `SECURITY_AUDIT` 审计）与 Issue #11 的 `frontend-admin` 双通道 RBAC、会话隔离、受控导出与 PII 明文保护已落地；日志已对齐实际实现：生产 profile 启用 Spring Boot 3.4 原生 JSON 结构化日志（`logging.structured.format.console: logstash`），`SECURITY_AUDIT` 由 `SecurityAuditLogger` 输出单行 JSON。实测证据见 [QUALITY_SCORE.md](QUALITY_SCORE.md)。
 
 ## 1. 仓库级安全红线
 
@@ -21,12 +21,13 @@
 
 - **多租户防串读/串写**：MyBatis-Plus `TenantLineInnerInterceptor` 强制注入 `tenant_id`；所有 Outbox 异步事件消费者与定时任务必须显式恢复并清理 `TenantContext`。
 - **CORS 白名单**：全局 CORS 通过 `dms.cors.allowed-origin-patterns` 显式配置，默认仅放行本地开发来源 `http://localhost:*` / `http://127.0.0.1:*`；生产 profile 默认空白名单（拒绝全部跨域），仅允许通过环境变量配置可信域名，禁止 `*` 通配与携带凭证（`allowCredentials`）。预检 `OPTIONS` 不进入三通道鉴权与 `/api/open/**` 验签。
+- **前端双通道会话与 RBAC（Issue #11 落地）**：`frontend-admin` 平台端与租户端会话分别存储于独立 `localStorage` 键 `dms_platform_token` / `dms_tenant_token`，互不覆盖、互不踢线；请求拦截器显式删除 `X-Tenant-Id` 请求头，租户上下文只允许来自服务端 Token-Session。路由守卫按 `meta.permission` 校验租户权限，未授权直访统一跳转 `/403`；菜单/按钮隐藏仅改善体验，服务端仍是权限裁决权威（无权限接口返回 `403`/`40300`）。角色权限分组勾选复用 `rolePermission` 纯函数，避免跨权限组覆盖；分销商清退等写操作经高危确认弹窗二次确认（原因、确认词与勾选校验），取消不发送请求；PII 明文查看使用 30 秒倒计时并随按钮/抽屉关闭销毁明文 DOM，重开恢复脱敏；8 类单据受控导出在前端预检时间范围（必填 `from`/`to`、≤ 93 天）并与后端限流/权限校验形成双层防护。
 
 ## 3. 数据分类、PII 加密与日志脱敏
 
 - **敏感字段落库加密**：分销商手机号（`mobile_encrypted`）、提现收款信息（`payee_info_encrypted`）、外部渠道密钥（`secret_encrypted`）统一采用 **AEAD（AES-GCM）** 认证加密存储。
 - **盲索引与默认脱敏**：需精确查重的手机号配套带盐 HMAC 盲索引 `mobile_hash` 建唯一索引；列表与常规详情默认返回脱敏字段（如 `138****1234`），明文查看需独立鉴权并记录审计日志。
-- **全链路追踪与日志红线**：入口过滤器读取或生成 `X-Trace-Id` 回传响应头并写入 MDC（请求结束务必清理防线程池串染）；统一输出 JSON 结构化日志；严禁在日志或异常堆栈中打印密码、Token、`Authorization` 头、完整手机号、银行卡号或渠道密钥。
+- **全链路追踪与日志红线**：入口过滤器读取或生成 `X-Trace-Id` 回传响应头并写入 MDC（请求结束务必清理防线程池串染）；生产 profile 通过 Spring Boot 3.4 原生 `logging.structured.format.console: logstash` 输出 JSON 结构化日志（MDC 中 `traceId` 自动作为 JSON 字段），安全审计日志由 `dms-common` 的 `SecurityAuditLogger` 输出单行 JSON；严禁在日志或异常堆栈中打印密码、Token、`Authorization` 头、完整手机号、银行卡号或渠道密钥。
 
 ## 4. 持久层、外部依赖与并发安全
 

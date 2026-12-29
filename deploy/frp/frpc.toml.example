@@ -1,0 +1,31 @@
+# frpc TOML reference for the 192.168.0.200 single-node deployment.
+# Copy to a host-local path such as /etc/frp/frpc.toml, replace every CHANGE_ME,
+# and keep the real file outside this repository.
+#
+# Topology:
+#   browser/client -> Aliyun ECS frps :10020 -> frpc on 192.168.0.200 -> local dms-web :10020
+#
+# Do not commit real ECS public IPs, domains, tokens, or other secrets.
+
+serverAddr = "CHANGE_ME_ECS_FRPS_HOST"
+serverPort = 7000
+
+auth.method = "token"
+auth.token = "CHANGE_ME_FRPS_AUTH_TOKEN"
+
+# Preferred production alternative: keep the token in a root-only local file instead of this TOML.
+# auth.method = "token"
+# auth.tokenSource.type = "file"
+# auth.tokenSource.file.path = "/etc/frp/token"
+
+[[proxies]]
+name = "dms-web-tcp-10020"
+type = "tcp"
+localIP = "192.168.0.200"
+localPort = 10020
+remotePort = 10020
+
+# Optional: preserve the original client IP with PROXY protocol v2.
+# Enable only after the local dms-web Nginx listener is explicitly configured with
+# "listen ... proxy_protocol"; otherwise every forwarded request will fail.
+# transport.proxyProtocolVersion = "v2"

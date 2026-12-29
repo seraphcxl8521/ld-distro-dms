@@ -44,6 +44,37 @@ class DevLoggingConfigGuardTest {
         }
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void prodEnablesStructuredConsoleLoggingAndGracefulShutdownTimeout() {
+        Map<String, Object> prod = loadYaml("application-prod.yml");
+        Map<String, Object> logging = (Map<String, Object>) prod.get("logging");
+        Map<String, Object> structured = logging == null ? null : (Map<String, Object>) logging.get("structured");
+        Map<String, Object> format = structured == null ? null : (Map<String, Object>) structured.get("format");
+        assertThat(format)
+                .as("application-prod.yml logging.structured.format")
+                .isNotNull();
+        assertThat(format.get("console")).isEqualTo("logstash");
+
+        Map<String, Object> prodSpring = (Map<String, Object>) prod.get("spring");
+        Map<String, Object> prodLifecycle = prodSpring == null ? null : (Map<String, Object>) prodSpring.get("lifecycle");
+        assertThat(prodLifecycle)
+                .as("application-prod.yml spring.lifecycle")
+                .isNotNull();
+        assertThat(prodLifecycle.get("timeout-per-shutdown-phase")).isEqualTo("15s");
+
+        Map<String, Object> base = loadYaml("application.yml");
+        Map<String, Object> baseSpring = (Map<String, Object>) base.get("spring");
+        Map<String, Object> baseLifecycle = baseSpring == null ? null : (Map<String, Object>) baseSpring.get("lifecycle");
+        assertThat(baseLifecycle)
+                .as("application.yml spring.lifecycle")
+                .isNotNull();
+        assertThat(baseLifecycle.get("timeout-per-shutdown-phase")).isEqualTo("15s");
+        Map<String, Object> server = (Map<String, Object>) base.get("server");
+        assertThat(server).as("application.yml server").isNotNull();
+        assertThat(server.get("shutdown")).isEqualTo("graceful");
+    }
+
     private static void assertNotDebugOrTrace(String file, Map<String, String> levels, String logger) {
         String level = levels.get(logger);
         if (level != null) {
@@ -55,16 +86,21 @@ class DevLoggingConfigGuardTest {
 
     @SuppressWarnings("unchecked")
     private static Map<String, String> loggingLevels(String resource) {
+        Map<String, Object> root = loadYaml(resource);
+        Map<String, Object> logging = root == null ? null : (Map<String, Object>) root.get("logging");
+        Map<String, Object> level = logging == null ? null : (Map<String, Object>) logging.get("level");
+        if (level == null) {
+            return Map.of();
+        }
+        return level.entrySet().stream()
+                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> String.valueOf(e.getValue())));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> loadYaml(String resource) {
         try (InputStream in = DevLoggingConfigGuardTest.class.getResourceAsStream("/" + resource)) {
             assertThat(in).as("classpath resource %s", resource).isNotNull();
-            Map<String, Object> root = new Yaml().load(in);
-            Map<String, Object> logging = root == null ? null : (Map<String, Object>) root.get("logging");
-            Map<String, Object> level = logging == null ? null : (Map<String, Object>) logging.get("level");
-            if (level == null) {
-                return Map.of();
-            }
-            return level.entrySet().stream()
-                    .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> String.valueOf(e.getValue())));
+            return new Yaml().load(in);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to read " + resource, e);
         }
