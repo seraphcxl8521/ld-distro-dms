@@ -16,7 +16,7 @@ export const orderRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/order-items',
     name: 'tenant-order-items',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/order/OrderItemListView.vue'),
     meta: {
       channel: 'tenant',
       title: '订单行明细',
@@ -27,7 +27,7 @@ export const orderRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/reverse-orders',
     name: 'tenant-reverse-orders',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/order/ReverseOrderListView.vue'),
     meta: {
       channel: 'tenant',
       title: '逆向订单',
