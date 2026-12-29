@@ -139,17 +139,13 @@ watch(
 </script>
 
 <template>
-  <a-drawer v-model:open="open" title="回调日志详情" :width="760">
+  <el-drawer v-model="open" title="回调日志详情" size="760px">
     <div class="callback-detail">
-      <div v-if="loading" class="drawer-state">
-        <a-spin />
-      </div>
+      <div v-if="loading" class="drawer-state" v-loading="true" />
 
-      <a-alert v-else-if="loadError" type="error" :message="loadError" show-icon>
-        <template #action>
-          <a-button size="small" @click="handleRetry">重试</a-button>
-        </template>
-      </a-alert>
+      <el-alert v-else-if="loadError" type="error" :title="loadError" show-icon :closable="false">
+        <el-button size="small" @click="handleRetry">重试</el-button>
+      </el-alert>
 
       <template v-else-if="detail">
         <section class="apple-card summary-card">
@@ -210,7 +206,7 @@ watch(
           <h3 class="block-title">失败原因</h3>
           <div v-if="errorCode" class="error-code-line">
             <span class="error-code-label">错误码</span>
-            <a-tag color="error" class="tabular-nums">{{ errorCode }}</a-tag>
+            <el-tag type="danger" class="tabular-nums">{{ errorCode }}</el-tag>
           </div>
           <p class="error-reason">{{ errorReason }}</p>
         </section>
@@ -221,7 +217,7 @@ watch(
             <span class="block-hint">已脱敏 · 格式化展示</span>
           </div>
           <pre v-if="formattedPayload" class="json-block"><code>{{ formattedPayload }}</code></pre>
-          <a-empty v-else description="无请求载荷" />
+          <el-empty v-else description="无请求载荷" />
         </section>
 
         <section v-if="formattedResult" class="block">
@@ -233,9 +229,9 @@ watch(
         </section>
       </template>
 
-      <a-empty v-else description="暂无回调日志详情" />
+      <el-empty v-else description="暂无回调日志详情" />
     </div>
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped>
