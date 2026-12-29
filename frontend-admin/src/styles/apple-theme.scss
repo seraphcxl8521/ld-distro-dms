@@ -74,27 +74,7 @@
   border-bottom: 1px solid var(--apple-border);
 }
 
-/* 紧凑表格微调：提高单屏可视行数，保留表头细分隔线 */
-.apple-table .ant-table {
-  font-size: 13px;
-}
-
-.apple-table .ant-table-thead > tr > th {
-  background: var(--apple-bg-container);
-  color: var(--apple-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.apple-table .ant-table-tbody > tr > td {
-  padding: 8px 12px;
-}
-
-.apple-table .ant-pagination-total-text {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Element Plus 表格与分页：与 .apple-table 保持同等紧凑度与等宽数字 */
+/* Element Plus 表格与分页：与紧凑表格基线保持同等密度与等宽数字 */
 .apple-table.el-table,
 .apple-table .el-table {
   font-size: 13px;
