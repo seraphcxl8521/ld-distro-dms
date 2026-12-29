@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { TableColumnsType } from 'ant-design-vue'
+import { Loading } from '@element-plus/icons-vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PiiPlaintextButton from '@/components/PiiPlaintextButton.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -42,7 +42,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const DRAWER_WIDTH = 760
+const DRAWER_WIDTH = '760px'
 const LOG_PAGE_SIZE = 10
 const TIER_LABEL: Record<string, string> = { AUTO_UPGRADE: '自动晋升', MANUAL_ADJUST: '人工调级' }
 
@@ -218,46 +218,14 @@ const reparentPaged = computed(() => {
   return reparentLogs.value.slice(start, start + LOG_PAGE_SIZE)
 })
 
-const tierPagination = computed(() => ({
-  current: tierPage.value,
-  pageSize: LOG_PAGE_SIZE,
-  total: tierLogs.value.length,
-  showSizeChanger: false,
-  size: 'small' as const,
-  onChange: (page: number) => {
-    tierPage.value = page
-  },
-}))
+const logTypeOptions = computed(() => [
+  { label: `调级日志（${tierLogs.value.length}）`, value: 'tier' },
+  { label: `移线日志（${reparentLogs.value.length}）`, value: 'reparent' },
+])
 
-const reparentPagination = computed(() => ({
-  current: reparentPage.value,
-  pageSize: LOG_PAGE_SIZE,
-  total: reparentLogs.value.length,
-  showSizeChanger: false,
-  size: 'small' as const,
-  onChange: (page: number) => {
-    reparentPage.value = page
-  },
-}))
-
-const tierColumns: TableColumnsType<TierChangeLog> = [
-  { title: '变更时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '变更类型', dataIndex: 'changeType', key: 'changeType', width: 100 },
-  { title: '原等级', dataIndex: 'oldTierId', key: 'oldTierId', width: 90 },
-  { title: '新等级', dataIndex: 'newTierId', key: 'newTierId', width: 90 },
-  { title: '触发订单', dataIndex: 'triggerOrderId', key: 'triggerOrderId', width: 150 },
-  { title: '原因', dataIndex: 'reason', key: 'reason', ellipsis: true },
-  { title: '操作人', dataIndex: 'operatorId', key: 'operatorId', width: 100 },
-]
-
-const reparentColumns: TableColumnsType<ReparentLog> = [
-  { title: '移线时间', dataIndex: 'createdAt', key: 'createdAt', width: 170 },
-  { title: '原上级 ID', dataIndex: 'oldParentId', key: 'oldParentId', width: 110 },
-  { title: '新上级 ID', dataIndex: 'newParentId', key: 'newParentId', width: 110 },
-  { title: '影响子节点数', dataIndex: 'affectedSubtreeCount', key: 'affectedSubtreeCount', width: 110 },
-  { title: '原因', dataIndex: 'reason', key: 'reason', ellipsis: true },
-  { title: '操作人', dataIndex: 'operatorId', key: 'operatorId', width: 100 },
-]
+const trailItems = computed(() =>
+  trail.value.map((item, index) => ({ key: `${item.id}-${index}`, item, index })),
+)
 
 function formatTime(value?: string | null): string {
   return value ? value.replace('T', ' ').slice(0, 19) : '-'
@@ -283,118 +251,136 @@ function formatTierChangeType(value?: string | null): string {
 </script>
 
 <template>
-  <a-drawer
-    :open="props.open"
-    :width="DRAWER_WIDTH"
-    placement="right"
+  <el-drawer
+    :model-value="props.open"
+    :size="DRAWER_WIDTH"
+    direction="rtl"
     destroy-on-close
     :title="drawerTitle"
     @close="handleClose"
   >
-    <template #extra>
-      <StatusBadge v-if="statusMeta" :tone="statusMeta.tone" :label="statusMeta.label" />
+    <template #header="{ titleId, titleClass }">
+      <div class="drawer-head">
+        <span :id="titleId" :class="titleClass" role="heading">{{ drawerTitle }}</span>
+        <StatusBadge v-if="statusMeta" :tone="statusMeta.tone" :label="statusMeta.label" />
+      </div>
     </template>
 
     <div v-if="!props.open" class="drawer-body" />
     <div v-else-if="props.distributorId === null || props.distributorId === undefined" class="drawer-body">
-      <a-empty description="请选择需要查看的分销商" />
+      <el-empty description="请选择需要查看的分销商" />
     </div>
     <div v-else class="drawer-body">
       <div v-if="trail.length > 0" class="trail-bar">
-        <a-breadcrumb class="trail">
-          <a-breadcrumb-item v-for="(item, index) in trail" :key="item.id">
-            <a-button
+        <el-breadcrumb class="trail" separator="/">
+          <el-breadcrumb-item v-for="{ key, item, index } in trailItems" :key="key">
+            <el-button
               v-if="index < trail.length - 1"
-              type="link"
+              type="primary"
+              link
               size="small"
               class="trail-link"
               @click="handleTrailClick(index)"
             >
               {{ item.label }}
-            </a-button>
+            </el-button>
             <span v-else class="trail-current">{{ item.label }}</span>
-          </a-breadcrumb-item>
-        </a-breadcrumb>
-        <a-button
+          </el-breadcrumb-item>
+        </el-breadcrumb>
+        <el-button
           v-if="trail.length > 1"
-          type="link"
+          type="primary"
+          link
           size="small"
           class="trail-back"
           @click="handleTrailClick(trail.length - 2)"
         >
           ← 返回上一节点
-        </a-button>
+        </el-button>
       </div>
 
-      <a-tabs v-model:active-key="activeTab" class="detail-tabs">
-        <a-tab-pane key="basic" tab="基本信息">
+      <el-tabs v-model="activeTab" class="detail-tabs">
+        <el-tab-pane name="basic" label="基本信息">
           <div class="pane">
-            <a-alert v-if="detailError" type="error" show-icon :message="detailError" class="pane-alert">
-              <template #action>
-                <a-button size="small" @click="retryDetail">重试</a-button>
-              </template>
-            </a-alert>
-            <div v-if="detailLoading" class="pane-state"><a-spin /></div>
-            <a-empty v-else-if="!detail" description="暂无分销商信息" />
-            <a-descriptions v-else :column="2" bordered size="small" class="detail-descriptions">
-              <a-descriptions-item label="分销商 ID">
+            <el-alert
+              v-if="detailError"
+              type="error"
+              show-icon
+              :closable="false"
+              :title="detailError"
+              class="pane-alert"
+            >
+              <el-button size="small" @click="retryDetail">重试</el-button>
+            </el-alert>
+            <div v-if="detailLoading" class="pane-state">
+              <el-icon class="is-loading pane-spin"><Loading /></el-icon>
+            </div>
+            <el-empty v-else-if="!detail" description="暂无分销商信息" />
+            <el-descriptions
+              v-else
+              :column="2"
+              border
+              size="small"
+              class="detail-descriptions"
+            >
+              <el-descriptions-item label="分销商 ID">
                 <span class="tabular-nums">{{ detail.id }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="分销商编号">
+              </el-descriptions-item>
+              <el-descriptions-item label="分销商编号">
                 <span class="tabular-nums">{{ detail.distributorNo || '-' }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="昵称">{{ detail.nickname || '-' }}</a-descriptions-item>
-              <a-descriptions-item label="状态">
+              </el-descriptions-item>
+              <el-descriptions-item label="昵称">{{ detail.nickname || '-' }}</el-descriptions-item>
+              <el-descriptions-item label="状态">
                 <StatusBadge
                   :tone="distributorStatusMeta(detail.status).tone"
                   :label="distributorStatusMeta(detail.status).label"
                 />
-              </a-descriptions-item>
-              <a-descriptions-item label="手机号" :span="2">
+              </el-descriptions-item>
+              <el-descriptions-item label="手机号" :span="2">
                 <PiiPlaintextButton
                   :key="`${currentId}-${detail.mobileMasked}`"
                   :masked-value="detail.mobileMasked || '-'"
                   :fetcher="plainMobileFetcher"
                 />
-              </a-descriptions-item>
-              <a-descriptions-item label="邀请码">
+              </el-descriptions-item>
+              <el-descriptions-item label="邀请码">
                 <span class="tabular-nums">{{ detail.inviteCode || '-' }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="当前等级">
+              </el-descriptions-item>
+              <el-descriptions-item label="当前等级">
                 {{ formatTierLevel(detail.tierLevel) }}
                 <span v-if="detail.tierId !== null && detail.tierId !== undefined" class="muted">
                   （ID {{ detail.tierId }}）
                 </span>
-              </a-descriptions-item>
-              <a-descriptions-item label="上级分销商">
+              </el-descriptions-item>
+              <el-descriptions-item label="上级分销商">
                 {{ formatParent(detail.parentId) }}
-              </a-descriptions-item>
-              <a-descriptions-item label="层级深度">
+              </el-descriptions-item>
+              <el-descriptions-item label="层级深度">
                 <span class="tabular-nums">{{ formatId(detail.depth) }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="已结算销售额">
+              </el-descriptions-item>
+              <el-descriptions-item label="已结算销售额">
                 <MoneyText :cents="detail.settledSalesAmount" />
-              </a-descriptions-item>
-              <a-descriptions-item label="已结算订单数">
+              </el-descriptions-item>
+              <el-descriptions-item label="已结算订单数">
                 <span class="tabular-nums">{{ formatId(detail.settledOrderCount) }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="直推有效分销商数">
+              </el-descriptions-item>
+              <el-descriptions-item label="直推有效分销商数">
                 <span class="tabular-nums">{{ formatId(detail.directActiveCount) }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="上级链">
+              </el-descriptions-item>
+              <el-descriptions-item label="上级链">
                 <span class="path-text tabular-nums">{{ detail.ancestorPath || '-' }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="创建时间">
+              </el-descriptions-item>
+              <el-descriptions-item label="创建时间">
                 <span class="tabular-nums">{{ formatTime(detail.createdAt) }}</span>
-              </a-descriptions-item>
-              <a-descriptions-item label="更新时间">
+              </el-descriptions-item>
+              <el-descriptions-item label="更新时间">
                 <span class="tabular-nums">{{ formatTime(detail.updatedAt) }}</span>
-              </a-descriptions-item>
-            </a-descriptions>
+              </el-descriptions-item>
+            </el-descriptions>
           </div>
-        </a-tab-pane>
+        </el-tab-pane>
 
-        <a-tab-pane key="subtree" tab="下级子树">
+        <el-tab-pane name="subtree" label="下级子树" lazy>
           <div class="pane">
             <DistributorSubtreePanel
               v-if="currentId !== null"
@@ -402,101 +388,148 @@ function formatTierChangeType(value?: string | null): string {
               @select="handleSubtreeSelect"
             />
           </div>
-        </a-tab-pane>
+        </el-tab-pane>
 
-        <a-tab-pane key="logs" tab="变更日志">
+        <el-tab-pane name="logs" label="变更日志" lazy>
           <div class="pane">
             <div class="logs-toolbar">
-              <a-segmented
-                v-model:value="logType"
-                :options="[
-                  { label: `调级日志（${tierLogs.length}）`, value: 'tier' },
-                  { label: `移线日志（${reparentLogs.length}）`, value: 'reparent' },
-                ]"
-              />
-              <a-button size="small" :loading="logsLoading" @click="refreshLogs">刷新</a-button>
+              <el-segmented v-model="logType" :options="logTypeOptions" />
+              <el-button size="small" :loading="logsLoading" @click="refreshLogs">刷新</el-button>
             </div>
-            <a-alert v-if="logsError" type="error" show-icon :message="logsError" class="pane-alert">
-              <template #action>
-                <a-button size="small" @click="refreshLogs">重试</a-button>
-              </template>
-            </a-alert>
+            <el-alert
+              v-if="logsError"
+              type="error"
+              show-icon
+              :closable="false"
+              :title="logsError"
+              class="pane-alert"
+            >
+              <el-button size="small" @click="refreshLogs">重试</el-button>
+            </el-alert>
 
-            <a-table
+            <el-table
               v-if="logType === 'tier'"
+              v-loading="logsLoading"
               class="apple-table"
               size="small"
               row-key="id"
-              :columns="tierColumns"
-              :data-source="tierPaged"
-              :loading="logsLoading"
-              :pagination="tierPagination"
-              :locale="{ emptyText: '暂无调级日志' }"
+              :data="tierPaged"
             >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'createdAt'">
-                  <span class="tabular-nums">{{ formatTime(record.createdAt) }}</span>
+              <el-table-column label="变更时间" width="170">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatTime(row.createdAt) }}</span>
                 </template>
-                <template v-else-if="column.key === 'changeType'">
+              </el-table-column>
+              <el-table-column label="变更类型" width="100">
+                <template #default="{ row }">
                   <StatusBadge
-                    :tone="record.changeType === 'MANUAL_ADJUST' ? 'info' : 'success'"
-                    :label="formatTierChangeType(record.changeType)"
+                    :tone="row.changeType === 'MANUAL_ADJUST' ? 'info' : 'success'"
+                    :label="formatTierChangeType(row.changeType)"
                   />
                 </template>
-                <template v-else-if="column.key === 'oldTierId' || column.key === 'newTierId'">
-                  <span class="tabular-nums">{{ formatId(record[column.key]) }}</span>
+              </el-table-column>
+              <el-table-column label="原等级" width="90">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatId(row.oldTierId) }}</span>
                 </template>
-                <template v-else-if="column.key === 'triggerOrderId'">
-                  <span class="tabular-nums">{{ formatId(record.triggerOrderId) }}</span>
+              </el-table-column>
+              <el-table-column label="新等级" width="90">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatId(row.newTierId) }}</span>
                 </template>
-                <template v-else-if="column.key === 'operatorId'">
-                  <span class="tabular-nums">{{ formatId(record.operatorId) }}</span>
+              </el-table-column>
+              <el-table-column label="触发订单" width="150">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatId(row.triggerOrderId) }}</span>
                 </template>
-                <template v-else-if="column.key === 'reason'">
-                  {{ record.reason || '-' }}
+              </el-table-column>
+              <el-table-column label="原因" min-width="120" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.reason || '-' }}</template>
+              </el-table-column>
+              <el-table-column label="操作人" width="100">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatId(row.operatorId) }}</span>
                 </template>
-              </template>
-            </a-table>
+              </el-table-column>
+              <template #empty>暂无调级日志</template>
+            </el-table>
 
-            <a-table
+            <el-table
               v-else
+              v-loading="logsLoading"
               class="apple-table"
               size="small"
               row-key="id"
-              :columns="reparentColumns"
-              :data-source="reparentPaged"
-              :loading="logsLoading"
-              :pagination="reparentPagination"
-              :locale="{ emptyText: '暂无移线日志' }"
+              :data="reparentPaged"
             >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'createdAt'">
-                  <span class="tabular-nums">{{ formatTime(record.createdAt) }}</span>
+              <el-table-column label="移线时间" width="170">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatTime(row.createdAt) }}</span>
                 </template>
-                <template v-else-if="column.key === 'oldParentId' || column.key === 'newParentId'">
-                  <span class="tabular-nums">{{ formatParent(record[column.key]) }}</span>
+              </el-table-column>
+              <el-table-column label="原上级 ID" width="110">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatParent(row.oldParentId) }}</span>
                 </template>
-                <template v-else-if="column.key === 'affectedSubtreeCount'">
-                  <span class="tabular-nums">{{ formatId(record.affectedSubtreeCount) }}</span>
+              </el-table-column>
+              <el-table-column label="新上级 ID" width="110">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatParent(row.newParentId) }}</span>
                 </template>
-                <template v-else-if="column.key === 'operatorId'">
-                  <span class="tabular-nums">{{ formatId(record.operatorId) }}</span>
+              </el-table-column>
+              <el-table-column label="影响子节点数" width="110">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatId(row.affectedSubtreeCount) }}</span>
                 </template>
-                <template v-else-if="column.key === 'reason'">
-                  {{ record.reason || '-' }}
+              </el-table-column>
+              <el-table-column label="原因" min-width="120" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.reason || '-' }}</template>
+              </el-table-column>
+              <el-table-column label="操作人" width="100">
+                <template #default="{ row }">
+                  <span class="tabular-nums">{{ formatId(row.operatorId) }}</span>
                 </template>
-              </template>
-            </a-table>
+              </el-table-column>
+              <template #empty>暂无移线日志</template>
+            </el-table>
+
+            <el-pagination
+              v-if="logType === 'tier' && tierLogs.length > 0"
+              class="logs-pagination"
+              size="small"
+              :current-page="tierPage"
+              :page-size="LOG_PAGE_SIZE"
+              :total="tierLogs.length"
+              layout="total, prev, pager, next"
+              @update:current-page="tierPage = $event"
+            />
+            <el-pagination
+              v-if="logType === 'reparent' && reparentLogs.length > 0"
+              class="logs-pagination"
+              size="small"
+              :current-page="reparentPage"
+              :page-size="LOG_PAGE_SIZE"
+              :total="reparentLogs.length"
+              layout="total, prev, pager, next"
+              @update:current-page="reparentPage = $event"
+            />
           </div>
-        </a-tab-pane>
-      </a-tabs>
+        </el-tab-pane>
+      </el-tabs>
     </div>
-  </a-drawer>
+  </el-drawer>
 </template>
 
 <style scoped>
 .drawer-body {
   min-height: 200px;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .trail-bar {
@@ -542,7 +575,12 @@ function formatTierChangeType(value?: string | null): string {
   padding: 32px 0;
 }
 
-.detail-descriptions :deep(.ant-descriptions-item-label) {
+.pane-spin {
+  font-size: 24px;
+  color: var(--apple-text-tertiary);
+}
+
+.detail-descriptions :deep(.el-descriptions__label) {
   width: 140px;
   color: var(--apple-text-secondary);
 }
@@ -563,5 +601,11 @@ function formatTierChangeType(value?: string | null): string {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.logs-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
 }
 </style>

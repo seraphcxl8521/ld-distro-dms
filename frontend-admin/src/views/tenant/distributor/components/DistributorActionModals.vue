@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/http'
 import DangerConfirmModal, { type DangerConfirmPayload, type DangerSummaryItem } from '@/components/DangerConfirmModal.vue'
 import type { EntityId } from '@/api/types'
@@ -35,7 +35,7 @@ const emit = defineEmits<{
 
 const submitting = ref(false)
 const reason = ref('')
-const newParentId = ref<EntityId | null>(null)
+const newParentId = ref<number | null>(null)
 const reparentConfirmOpen = ref(false)
 const terminateConfirmOpen = ref(false)
 const targetTierId = ref<EntityId | null>(null)
@@ -112,8 +112,14 @@ function close() {
   action.value = null
 }
 
+function handleBeforeClose(done: () => void) {
+  if (submitting.value) return
+  action.value = null
+  done()
+}
+
 function showError(error: unknown, fallback: string) {
-  message.error(error instanceof ApiError ? error.message : fallback)
+  ElMessage.error(error instanceof ApiError ? error.message : fallback)
 }
 
 function trimmedReason(): string | undefined {
@@ -126,7 +132,7 @@ async function runAndClose(type: DistributorActionType, task: () => Promise<unkn
   submitting.value = true
   try {
     await task()
-    message.success(successText)
+    ElMessage.success(successText)
     action.value = null
     emit('success', type)
   } catch (error) {
@@ -141,7 +147,7 @@ async function handleReject() {
   if (!distributor) return
   const rejectReason = trimmedReason()
   if (!rejectReason) {
-    message.warning('请填写驳回原因')
+    ElMessage.warning('请填写驳回原因')
     return
   }
   await runAndClose(
@@ -171,7 +177,7 @@ async function handleAdjustTier() {
   const distributor = props.distributor
   if (!distributor) return
   if (targetTierId.value === null) {
-    message.warning('请选择目标等级')
+    ElMessage.warning('请选择目标等级')
     return
   }
   const tierId = targetTierId.value
@@ -187,15 +193,15 @@ async function handleResetPassword() {
   if (!distributor) return
   const password = newPassword.value
   if (password.length < 8 || password.length > 64) {
-    message.warning('新密码长度须为 8~64 位')
+    ElMessage.warning('新密码长度须为 8~64 位')
     return
   }
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    message.warning('新密码必须同时包含字母和数字')
+    ElMessage.warning('新密码必须同时包含字母和数字')
     return
   }
   if (password !== confirmPassword.value) {
-    message.warning('两次输入的新密码不一致')
+    ElMessage.warning('两次输入的新密码不一致')
     return
   }
   await runAndClose(
@@ -205,20 +211,28 @@ async function handleResetPassword() {
   )
 }
 
+function setNewParentId(value: number | null | undefined) {
+  newParentId.value = value ?? null
+}
+
+function setTargetTierId(value: EntityId | null | undefined) {
+  targetTierId.value = value ?? null
+}
+
 function handleReparentNext() {
   const distributor = props.distributor
   if (!distributor) return
   const target = newParentId.value
   if (target === null || !Number.isInteger(Number(target)) || Number(target) < 0) {
-    message.warning('请输入大于等于 0 的新上级分销商 ID（0 表示租户根节点）')
+    ElMessage.warning('请输入大于等于 0 的新上级分销商 ID（0 表示租户根节点）')
     return
   }
   if (Number(target) === Number(distributor.id)) {
-    message.warning('新上级不能为分销商自身')
+    ElMessage.warning('新上级不能为分销商自身')
     return
   }
   if (target === distributor.parentId) {
-    message.warning('新上级与当前上级相同，无需移线')
+    ElMessage.warning('新上级与当前上级相同，无需移线')
     return
   }
   reparentConfirmOpen.value = true
@@ -233,7 +247,7 @@ async function handleReparentConfirm(payload: DangerConfirmPayload) {
       newParentId: newParentId.value,
       reason: payload.reason,
     })
-    message.success(`移线成功，受影响子树节点 ${result.affectedSubtreeCount} 个`)
+    ElMessage.success(`移线成功，受影响子树节点 ${result.affectedSubtreeCount} 个`)
     action.value = null
     emit('success', 'reparent')
   } catch (error) {
@@ -253,7 +267,7 @@ async function handleTerminateConfirm(payload: DangerConfirmPayload) {
       reason: payload.reason,
       forceClearanceConfirmed: payload.acknowledged,
     })
-    message.success(
+    ElMessage.success(
       result.promotedChildCount > 0
         ? `清退成功，${result.promotedChildCount} 个直属下级已自动上移`
         : '清退成功',
@@ -270,139 +284,195 @@ async function handleTerminateConfirm(payload: DangerConfirmPayload) {
 
 <template>
   <!-- 驳回入驻申请 -->
-  <a-modal
-    :open="action === 'reject'"
+  <el-dialog
+    :model-value="action === 'reject'"
     title="驳回分销商入驻申请"
-    ok-text="确认驳回"
-    cancel-text="取消"
-    :confirm-loading="submitting"
-    :mask-closable="false"
-    :ok-button-props="{ danger: true }"
-    @ok="handleReject"
-    @cancel="close"
+    width="520px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
     <p class="modal-tip">驳回原因将留痕并作为该分销商登录时的拒绝原因返回。</p>
-    <a-form layout="vertical">
-      <a-form-item label="驳回原因" required>
-        <a-textarea v-model:value="reason" :rows="3" :maxlength="500" show-count placeholder="请输入驳回原因" />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+    <el-form label-position="top">
+      <el-form-item label="驳回原因" required>
+        <el-input
+          v-model="reason"
+          type="textarea"
+          :rows="3"
+          :maxlength="500"
+          show-word-limit
+          placeholder="请输入驳回原因"
+        />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="close">取消</el-button>
+      <el-button type="danger" :loading="submitting" @click="handleReject">确认驳回</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 冻结分销商 -->
-  <a-modal
-    :open="action === 'freeze'"
+  <el-dialog
+    :model-value="action === 'freeze'"
     title="冻结分销商"
-    ok-text="确认冻结"
-    cancel-text="取消"
-    :confirm-loading="submitting"
-    :mask-closable="false"
-    :ok-button-props="{ danger: true }"
-    @ok="handleFreeze"
-    @cancel="close"
+    width="520px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
     <p class="modal-tip">冻结后该分销商无法登录且立即下线全部会话，不可产生新归因与提现，历史在途订单仍正常结算。</p>
-    <a-form layout="vertical">
-      <a-form-item label="冻结原因">
-        <a-textarea v-model:value="reason" :rows="3" :maxlength="500" show-count placeholder="选填" />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+    <el-form label-position="top">
+      <el-form-item label="冻结原因">
+        <el-input
+          v-model="reason"
+          type="textarea"
+          :rows="3"
+          :maxlength="500"
+          show-word-limit
+          placeholder="选填"
+        />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="close">取消</el-button>
+      <el-button type="danger" :loading="submitting" @click="handleFreeze">确认冻结</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 解冻分销商 -->
-  <a-modal
-    :open="action === 'unfreeze'"
+  <el-dialog
+    :model-value="action === 'unfreeze'"
     title="解冻分销商"
-    ok-text="确认解冻"
-    cancel-text="取消"
-    :confirm-loading="submitting"
-    :mask-closable="false"
-    @ok="handleUnfreeze"
-    @cancel="close"
+    width="520px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
     <p class="modal-tip">解冻后分销商恢复为正常状态，可重新登录并恢复归因与提现能力。</p>
-    <a-form layout="vertical">
-      <a-form-item label="解冻原因">
-        <a-textarea v-model:value="reason" :rows="3" :maxlength="500" show-count placeholder="选填" />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+    <el-form label-position="top">
+      <el-form-item label="解冻原因">
+        <el-input
+          v-model="reason"
+          type="textarea"
+          :rows="3"
+          :maxlength="500"
+          show-word-limit
+          placeholder="选填"
+        />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="close">取消</el-button>
+      <el-button type="primary" :loading="submitting" @click="handleUnfreeze">确认解冻</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 人工调级 -->
-  <a-modal
-    :open="action === 'adjustTier'"
+  <el-dialog
+    :model-value="action === 'adjustTier'"
     title="人工调级"
-    ok-text="确认调级"
-    cancel-text="取消"
-    :confirm-loading="submitting"
-    :mask-closable="false"
-    @ok="handleAdjustTier"
-    @cancel="close"
+    width="520px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
-    <a-form layout="vertical">
-      <a-form-item label="目标等级" required extra="仅影响后续新订单的归因快照，历史订单沿用原快照">
-        <a-select v-model:value="targetTierId" placeholder="请选择目标等级" :options="tierOptions" />
-      </a-form-item>
-      <a-form-item label="调级原因">
-        <a-textarea v-model:value="reason" :rows="2" :maxlength="500" show-count placeholder="选填" />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+    <el-form label-position="top">
+      <el-form-item label="目标等级" required>
+        <el-select
+          :model-value="targetTierId"
+          placeholder="请选择目标等级"
+          class="full-width"
+          @update:model-value="setTargetTierId"
+        >
+          <el-option
+            v-for="item in tierOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
+        <div class="form-hint">仅影响后续新订单的归因快照，历史订单沿用原快照</div>
+      </el-form-item>
+      <el-form-item label="调级原因">
+        <el-input
+          v-model="reason"
+          type="textarea"
+          :rows="2"
+          :maxlength="500"
+          show-word-limit
+          placeholder="选填"
+        />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="close">取消</el-button>
+      <el-button type="primary" :loading="submitting" @click="handleAdjustTier">确认调级</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 重置密码 -->
-  <a-modal
-    :open="action === 'resetPassword'"
+  <el-dialog
+    :model-value="action === 'resetPassword'"
     title="重置分销商密码"
-    ok-text="确认重置"
-    cancel-text="取消"
-    :confirm-loading="submitting"
-    :mask-closable="false"
-    :ok-button-props="{ danger: true }"
-    @ok="handleResetPassword"
-    @cancel="close"
+    width="520px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
     <p class="modal-tip">重置成功后该分销商全部在线会话将被强制下线。</p>
-    <a-form layout="vertical">
-      <a-form-item label="新密码" required extra="长度 8~64 位，须同时包含字母和数字">
-        <a-input-password v-model:value="newPassword" placeholder="请输入新密码" autocomplete="new-password" />
-      </a-form-item>
-      <a-form-item label="确认新密码" required>
-        <a-input-password
-          v-model:value="confirmPassword"
+    <el-form label-position="top">
+      <el-form-item label="新密码" required>
+        <el-input
+          v-model="newPassword"
+          type="password"
+          show-password
+          placeholder="请输入新密码"
+          autocomplete="new-password"
+        />
+        <div class="form-hint">长度 8~64 位，须同时包含字母和数字</div>
+      </el-form-item>
+      <el-form-item label="确认新密码" required>
+        <el-input
+          v-model="confirmPassword"
+          type="password"
+          show-password
           placeholder="请再次输入新密码"
           autocomplete="new-password"
         />
-      </a-form-item>
-    </a-form>
-  </a-modal>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="close">取消</el-button>
+      <el-button type="danger" :loading="submitting" @click="handleResetPassword">确认重置</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 移线第一步：选择新上级分销商 -->
-  <a-modal
-    :open="reparentInputOpen"
+  <el-dialog
+    :model-value="reparentInputOpen"
     title="分销商移线"
-    ok-text="下一步"
-    cancel-text="取消"
-    :mask-closable="false"
-    @ok="handleReparentNext"
-    @cancel="close"
+    width="520px"
+    :close-on-click-modal="false"
+    :before-close="handleBeforeClose"
   >
     <p class="modal-tip">移线将同步移动其下级子树，仅影响后续新订单的归因快照；禁止移成环。</p>
-    <a-form layout="vertical">
-      <a-form-item label="新上级分销商 ID" required extra="填 0 表示挂靠至租户根节点">
-        <a-input-number
-          v-model:value="newParentId"
+    <el-form label-position="top">
+      <el-form-item label="新上级分销商 ID" required>
+        <el-input-number
+          :model-value="newParentId"
           :min="0"
           :precision="0"
           :controls="false"
           placeholder="请输入新上级分销商 ID"
           class="full-width"
+          @update:model-value="setNewParentId"
         />
-      </a-form-item>
+        <div class="form-hint">填 0 表示挂靠至租户根节点</div>
+      </el-form-item>
       <p v-if="props.distributor" class="modal-hint">
         当前分销商：{{ props.distributor.distributorNo }}（当前上级分销商 ID：{{ props.distributor.parentId }}）
       </p>
-    </a-form>
-  </a-modal>
+    </el-form>
+    <template #footer>
+      <el-button @click="close">取消</el-button>
+      <el-button type="primary" @click="handleReparentNext">下一步</el-button>
+    </template>
+  </el-dialog>
 
   <!-- 移线第二步：高危二次确认 -->
   <DangerConfirmModal
@@ -448,6 +518,14 @@ async function handleTerminateConfirm(payload: DangerConfirmPayload) {
 
 .modal-hint {
   margin: 0;
+  color: #6e6e73;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.form-hint {
+  width: 100%;
+  margin-top: 4px;
   color: #6e6e73;
   font-size: 12px;
   line-height: 18px;
