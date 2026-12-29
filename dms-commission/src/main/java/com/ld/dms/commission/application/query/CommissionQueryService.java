@@ -15,9 +15,11 @@ import com.ld.dms.commission.infrastructure.mapper.CommissionRecordMapper;
 import com.ld.dms.commission.infrastructure.mapper.CommissionReversalMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 双端分润只读查询服务：所有查询强制限定当前租户，分销商端强制限定本人 beneficiary_distributor_id。
@@ -457,8 +459,16 @@ public class CommissionQueryService {
 
     private enum RecordSort {
         CREATED_AT(DEFAULT_SORT_BY, "created_at"),
+        ORDER_ID("orderId", "order_id"),
+        ORDER_ITEM_ID("orderItemId", "order_item_id"),
+        BENEFICIARY_DISTRIBUTOR_ID("beneficiaryDistributorId", "beneficiary_distributor_id"),
+        COMMISSION_TYPE("commissionType", "commission_type"),
+        DEPTH_LEVEL("depthLevel", "depth_level"),
+        COMMISSIONABLE_AMOUNT("commissionableAmount", "commissionable_amount"),
+        RATE_BPS("rateBps", "rate_bps"),
         COMMISSION_AMOUNT("commissionAmount", "commission_amount"),
         REVERSED_AMOUNT("reversedAmount", "reversed_amount"),
+        STATUS("status", "status"),
         SETTLED_AT("settledAt", "settled_at"),
         REVERSED_AT("reversedAt", "reversed_at"),
         UPDATED_AT("updatedAt", "updated_at"),
@@ -482,14 +492,20 @@ public class CommissionQueryService {
                     return sort;
                 }
             }
-            throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "sortBy 仅支持 createdAt、commissionAmount、reversedAmount、settledAt、reversedAt、updatedAt、id");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "sortBy 仅支持 " + Arrays.stream(values())
+                    .map(sort -> sort.apiName).collect(Collectors.joining("、")));
         }
     }
 
     private enum ReversalSort {
         CREATED_AT(DEFAULT_SORT_BY, "created_at"),
+        REVERSE_ORDER_ID("reverseOrderId", "reverse_order_id"),
+        ORDER_ID("orderId", "order_id"),
+        ORDER_ITEM_ID("orderItemId", "order_item_id"),
+        COMMISSION_RECORD_ID("commissionRecordId", "commission_record_id"),
+        BENEFICIARY_DISTRIBUTOR_ID("beneficiaryDistributorId", "beneficiary_distributor_id"),
         REVERSAL_AMOUNT("reversalAmount", "reversal_amount"),
+        SOURCE_STATUS("sourceStatus", "source_status"),
         UPDATED_AT("updatedAt", "updated_at"),
         ID("id", "id");
 
@@ -511,8 +527,8 @@ public class CommissionQueryService {
                     return sort;
                 }
             }
-            throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "sortBy 仅支持 createdAt、reversalAmount、updatedAt、id");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "sortBy 仅支持 " + Arrays.stream(values())
+                    .map(sort -> sort.apiName).collect(Collectors.joining("、")));
         }
     }
 }

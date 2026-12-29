@@ -3,6 +3,9 @@ package com.ld.dms.order.application.query;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
 /**
  * 订单域查询时间维度与排序字段的服务端白名单：API 名称到物理列静态映射，非法值返回 400。
  */
@@ -61,8 +64,17 @@ final class OrderQueryFields {
         EXPECTED_SETTLE_AT("expectedSettleAt", "expected_settle_at"),
         SETTLED_AT("settledAt", "settled_at"),
         CLOSED_AT("closedAt", "closed_at"),
+        ORDER_NO("orderNo", "order_no"),
+        EXTERNAL_ORDER_NO("externalOrderNo", "external_order_no"),
+        CHANNEL_CODE("channelCode", "channel_code"),
+        DISTRIBUTOR_ID("distributorId", "distributor_id"),
+        IS_SELF_PURCHASE("isSelfPurchase", "is_self_purchase"),
         TOTAL_PAID_AMOUNT("totalPaidAmount", "total_paid_amount"),
-        COMMISSIONABLE_AMOUNT("commissionableAmount", "commissionable_amount");
+        FREIGHT_AMOUNT("freightAmount", "freight_amount"),
+        COMMISSIONABLE_AMOUNT("commissionableAmount", "commissionable_amount"),
+        REFUNDED_AMOUNT("refundedAmount", "refunded_amount"),
+        ORDER_STATUS("orderStatus", "order_status"),
+        SETTLEMENT_HOLD("settlementHold", "settlement_hold");
 
         private final String apiName;
         private final String column;
@@ -86,9 +98,8 @@ final class OrderQueryFields {
                     return field;
                 }
             }
-            throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "sortBy 仅支持 createdAt、paidAt、shippedAt、receivedAt、expectedSettleAt、settledAt、closedAt、"
-                            + "totalPaidAmount、commissionableAmount");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "sortBy 仅支持 " + Arrays.stream(values())
+                    .map(field -> field.apiName).collect(Collectors.joining("、")));
         }
     }
 
@@ -100,8 +111,21 @@ final class OrderQueryFields {
         EXPECTED_SETTLE_AT("expectedSettleAt"),
         SETTLED_AT("settledAt"),
         CLOSED_AT("closedAt"),
+        ITEM_ID("itemId"),
+        ORDER_NO("orderNo"),
+        EXTERNAL_ORDER_NO("externalOrderNo"),
+        CHANNEL_CODE("channelCode"),
+        DISTRIBUTOR_ID("distributorId"),
+        ORDER_STATUS("orderStatus"),
+        EXTERNAL_ITEM_ID("externalItemId"),
+        EXTERNAL_SKU_ID("externalSkuId"),
+        EXTERNAL_CATEGORY_ID("externalCategoryId"),
+        SKU_NAME("skuName"),
+        QUANTITY("quantity"),
         PAID_AMOUNT("paidAmount"),
-        COMMISSIONABLE_AMOUNT("commissionableAmount");
+        COMMISSIONABLE_AMOUNT("commissionableAmount"),
+        REFUNDED_QUANTITY("refundedQuantity"),
+        REFUNDED_AMOUNT("refundedAmount");
 
         private final String apiName;
 
@@ -123,9 +147,8 @@ final class OrderQueryFields {
                     return field;
                 }
             }
-            throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "sortBy 仅支持 createdAt、paidAt、shippedAt、receivedAt、expectedSettleAt、settledAt、closedAt、"
-                            + "paidAmount、commissionableAmount");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "sortBy 仅支持 " + Arrays.stream(values())
+                    .map(field -> field.apiName).collect(Collectors.joining("、")));
         }
     }
 
@@ -164,10 +187,17 @@ final class OrderQueryFields {
 
     enum ReverseSortField {
         CREATED_AT("createdAt", "created_at"),
+        REVERSE_ORDER_ID("reverseOrderId", "id"),
         APPLIED_AT("appliedAt", "applied_at"),
         REFUNDED_AT("refundedAt", "refunded_at"),
         CLOSED_AT("closedAt", "closed_at"),
-        REFUND_AMOUNT("refundAmount", "refund_amount");
+        REVERSE_NO("reverseNo", "reverse_no"),
+        EXTERNAL_REVERSE_NO("externalReverseNo", "external_reverse_no"),
+        ORDER_ID("orderId", "order_id"),
+        REVERSE_TYPE("reverseType", "reverse_type"),
+        STATUS("status", "status"),
+        REFUND_AMOUNT("refundAmount", "refund_amount"),
+        HAS_ITEM_DETAIL("hasItemDetail", "has_item_detail");
 
         private final String apiName;
         private final String column;
@@ -191,8 +221,8 @@ final class OrderQueryFields {
                     return field;
                 }
             }
-            throw new BusinessException(ErrorCode.BAD_REQUEST,
-                    "sortBy 仅支持 createdAt、appliedAt、refundedAt、closedAt、refundAmount");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "sortBy 仅支持 " + Arrays.stream(values())
+                    .map(field -> field.apiName).collect(Collectors.joining("、")));
         }
     }
 

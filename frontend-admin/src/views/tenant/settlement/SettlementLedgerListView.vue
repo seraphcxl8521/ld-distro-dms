@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import PageHeader from '@/components/PageHeader.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge, { type StatusBadgeTone } from '@/components/StatusBadge.vue'
@@ -10,6 +10,7 @@ import DocumentFilterBar, {
 } from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 import {
   listSettlementLedger,
   type LedgerBizType,
@@ -20,11 +21,6 @@ import {
 
 const TIME_FIELD_OPTIONS: FilterOption[] = [
   { label: '记账时间', value: 'createdAt' },
-]
-
-const SORT_BY_OPTIONS: FilterOption[] = [
-  { label: '记账时间', value: 'createdAt' },
-  { label: '变动金额', value: 'deltaAmount' },
 ]
 
 const BIZ_TYPE_LABELS: Record<LedgerBizType, string> = {
@@ -92,6 +88,19 @@ const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
 const searched = ref(false)
+const tableRef = ref<TableInstance>()
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    appliedQuery.value = { ...appliedQuery.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pageNo.value = 1
+    searched.value = true
+    void load()
+  },
+})
 
 function normalizedDistributorId(): number | undefined {
   const text = businessFilters.distributorId.trim()
@@ -164,7 +173,10 @@ function handleReset(query: DocumentFilterQuery) {
   businessFilters.bizType = undefined
   businessFilters.bucket = undefined
   businessFilters.bizNo = ''
-  handleSearch(query)
+  resetSort(tableRef.value)
+  const next = { ...query, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = next
+  handleSearch(next)
 }
 
 function handlePageChange(nextPage: number, nextSize: number) {
@@ -223,10 +235,9 @@ onMounted(() => {
 
     <DocumentFilterBar
       :time-field-options="TIME_FIELD_OPTIONS"
-      :sort-by-options="SORT_BY_OPTIONS"
       default-time-field="createdAt"
-      default-sort-by="createdAt"
-      default-sort-dir="DESC"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -268,37 +279,40 @@ onMounted(() => {
 
     <div class="apple-card apple-table">
       <el-table
+        ref="tableRef"
         v-loading="loading"
         row-key="id"
         :data="rows"
+        :default-sort="defaultSort"
         :style="{ width: '100%' }"
+        @sort-change="handleSortChange"
       >
-        <el-table-column label="流水 ID" width="150">
+        <el-table-column prop="id" label="流水 ID" width="150" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="账户 ID" width="140">
+        <el-table-column prop="accountId" label="账户 ID" width="140" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.accountId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="分销商 ID" width="120">
+        <el-table-column prop="distributorId" label="分销商 ID" width="120" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.distributorId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="业务类型" width="150">
+        <el-table-column prop="bizType" label="业务类型" width="150" sortable="custom">
           <template #default="{ row }">
             {{ BIZ_TYPE_LABELS[row.bizType as LedgerBizType] ?? row.bizType }}
           </template>
         </el-table-column>
-        <el-table-column label="业务单号" width="180">
+        <el-table-column prop="bizNo" label="业务单号" width="180" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.bizNo || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="资金桶" width="120">
+        <el-table-column prop="bucket" label="资金桶" width="120" sortable="custom">
           <template #default="{ row }">
             <StatusBadge
               :tone="BUCKET_TONES[row.bucket as SettlementBucket] ?? 'neutral'"
@@ -306,22 +320,22 @@ onMounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column label="变动金额" width="130" align="right">
+        <el-table-column prop="deltaAmount" label="变动金额" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.deltaAmount" />
           </template>
         </el-table-column>
-        <el-table-column label="变动前余额" width="130" align="right">
+        <el-table-column prop="balanceBefore" label="变动前余额" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.balanceBefore" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column label="变动后余额" width="130" align="right">
+        <el-table-column prop="balanceAfter" label="变动后余额" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.balanceAfter" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column label="记账时间" width="170">
+        <el-table-column prop="createdAt" label="记账时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>

@@ -82,28 +82,9 @@ export const COMMISSION_RECORD_TIME_FIELD_OPTIONS: CommissionFilterOption[] = [
   { label: '全额冲正时间', value: 'reversedAt' },
 ]
 
-/** 分润明细 sortBy 服务端白名单 */
-export const COMMISSION_RECORD_SORT_BY_OPTIONS: CommissionFilterOption[] = [
-  { label: '生成时间', value: 'createdAt' },
-  { label: '分润金额', value: 'commissionAmount' },
-  { label: '累计冲正金额', value: 'reversedAmount' },
-  { label: '结算完成时间', value: 'settledAt' },
-  { label: '全额冲正时间', value: 'reversedAt' },
-  { label: '更新时间', value: 'updatedAt' },
-  { label: '明细 ID', value: 'id' },
-]
-
 /** 分润冲正 timeField 服务端白名单 */
 export const COMMISSION_REVERSAL_TIME_FIELD_OPTIONS: CommissionFilterOption[] = [
   { label: '冲正时间', value: 'createdAt' },
-]
-
-/** 分润冲正 sortBy 服务端白名单 */
-export const COMMISSION_REVERSAL_SORT_BY_OPTIONS: CommissionFilterOption[] = [
-  { label: '冲正时间', value: 'createdAt' },
-  { label: '冲正金额', value: 'reversalAmount' },
-  { label: '更新时间', value: 'updatedAt' },
-  { label: '冲正流水 ID', value: 'id' },
 ]
 
 export const COMMISSION_TYPE_OPTIONS: { label: string; value: CommissionType }[] = [

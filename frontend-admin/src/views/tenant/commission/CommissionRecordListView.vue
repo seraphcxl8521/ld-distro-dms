@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import {
-  COMMISSION_RECORD_SORT_BY_OPTIONS,
   COMMISSION_RECORD_TIME_FIELD_OPTIONS,
   COMMISSION_STATUS_LABELS,
   COMMISSION_STATUS_OPTIONS,
@@ -28,6 +27,7 @@ import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 
 interface FilterQuery {
   timeField: string
@@ -88,6 +88,18 @@ let requestSeq = 0
 
 const detailOpen = ref(false)
 const detailRecordId = ref<number | null>(null)
+const tableRef = ref<TableInstance>()
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    appliedQuery.value = { ...appliedQuery.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pagination.current = 1
+    void fetchRecords()
+  },
+})
 
 const hasActiveFilters = computed(() => {
   const query = appliedQuery.value
@@ -176,7 +188,10 @@ function handleReset(query: FilterQuery) {
   filters.beneficiaryDistributorId = undefined
   filters.status = undefined
   filters.commissionType = undefined
-  appliedQuery.value = { ...query }
+  resetSort(tableRef.value)
+  const next = { ...query, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = next
+  appliedQuery.value = next
   pagination.current = 1
   void fetchRecords()
 }
@@ -214,7 +229,8 @@ void fetchRecords()
 
     <DocumentFilterBar
       :time-field-options="COMMISSION_RECORD_TIME_FIELD_OPTIONS"
-      :sort-by-options="COMMISSION_RECORD_SORT_BY_OPTIONS"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -285,13 +301,21 @@ void fetchRecords()
         :closable="false"
         :title="errorMessage"
       />
-      <el-table v-loading="loading" class="apple-table" :data="records" row-key="id">
-        <el-table-column label="明细 ID" width="130">
+      <el-table
+        ref="tableRef"
+        v-loading="loading"
+        class="apple-table"
+        :data="records"
+        row-key="id"
+        :default-sort="defaultSort"
+        @sort-change="handleSortChange"
+      >
+        <el-table-column prop="id" label="明细 ID" width="130" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="关联分销订单 / 订单行" width="190">
+        <el-table-column prop="orderId" label="关联分销订单 / 订单行" width="190" sortable="custom">
           <template #default="{ row }">
             <div class="id-stack tabular-nums">
               <span>订单 {{ row.orderId }}</span>
@@ -299,12 +323,12 @@ void fetchRecords()
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="受益分销商 ID" width="140">
+        <el-table-column prop="beneficiaryDistributorId" label="受益分销商 ID" width="140" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.beneficiaryDistributorId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="分润类型 / 层级" width="160">
+        <el-table-column prop="commissionType" label="分润类型 / 层级" width="160" sortable="custom">
           <template #default="{ row }">
             <div class="type-stack">
               <StatusBadge
@@ -315,27 +339,27 @@ void fetchRecords()
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="分润基数" width="130" align="right">
+        <el-table-column prop="commissionableAmount" label="分润基数" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.commissionableAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column label="分润比例" width="110" align="right">
+        <el-table-column prop="rateBps" label="分润比例" width="110" align="right" sortable="custom">
           <template #default="{ row }">
             <PercentText :bps="row.rateBps" />
           </template>
         </el-table-column>
-        <el-table-column label="分润金额" width="130" align="right">
+        <el-table-column prop="commissionAmount" label="分润金额" width="130" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.commissionAmount" />
           </template>
         </el-table-column>
-        <el-table-column label="累计冲正金额" width="140" align="right">
+        <el-table-column prop="reversedAmount" label="累计冲正金额" width="140" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.reversedAmount" />
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="130">
+        <el-table-column prop="status" label="状态" width="130" sortable="custom">
           <template #default="{ row }">
             <StatusBadge
               :tone="STATUS_TONE[row.status as CommissionStatus]"
@@ -343,17 +367,17 @@ void fetchRecords()
             />
           </template>
         </el-table-column>
-        <el-table-column label="结算完成时间" width="180">
+        <el-table-column prop="settledAt" label="结算完成时间" width="180" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.settledAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="全额冲正时间" width="180">
+        <el-table-column prop="reversedAt" label="全额冲正时间" width="180" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.reversedAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="生成时间" width="180">
+        <el-table-column prop="createdAt" label="生成时间" width="180" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>

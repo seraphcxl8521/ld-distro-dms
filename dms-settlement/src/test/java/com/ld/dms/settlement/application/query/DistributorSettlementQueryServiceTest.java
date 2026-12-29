@@ -123,7 +123,7 @@ class DistributorSettlementQueryServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listMyLedger(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorLedgerListQuery(null, null, null, null, null, "balanceAfter", null, 1, 20)))
+                new DistributorLedgerListQuery(null, null, null, null, null, "bogus", null, 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("sortBy")
                 .extracting(e -> ((BusinessException) e).getErrorCode())
@@ -234,7 +234,7 @@ class DistributorSettlementQueryServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.BAD_REQUEST);
         assertThatThrownBy(() -> service.listMyWithdrawals(TENANT_ID, MY_DISTRIBUTOR_ID,
-                new DistributorWithdrawalListQuery(null, null, null, null, "feeAmount", null, 1, 20)))
+                new DistributorWithdrawalListQuery(null, null, null, null, "bogus", null, 1, 20)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("sortBy")
                 .extracting(e -> ((BusinessException) e).getErrorCode())

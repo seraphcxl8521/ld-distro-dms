@@ -261,7 +261,7 @@ class TenantSettlementControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/ledger")
-                        .param("sortBy", "balanceAfter")
+                        .param("sortBy", "bogus")
                         .param("sortDir", "asc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
@@ -278,7 +278,7 @@ class TenantSettlementControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/payouts")
-                        .param("sortBy", "attemptNo"))
+                        .param("sortBy", "bogus"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         withTenantLogin(() -> realMvc.perform(get("/api/tenant/v1/settlement/payouts")

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import { ApiError } from '@/api/http'
 import {
   isCallbackSortBy,
@@ -61,10 +61,6 @@ const PROCESS_STATUS_META: Record<
 
 /** 时间字段固定为 createdAt；排序白名单仅允许 id / createdAt */
 const TIME_FIELD_OPTIONS = [{ label: '创建时间', value: 'createdAt' }]
-const SORT_BY_OPTIONS: { label: string; value: CallbackSortBy }[] = [
-  { label: '日志 ID', value: 'id' },
-  { label: '创建时间', value: 'createdAt' },
-]
 
 const filters = reactive<{
   channelCode: string
@@ -82,6 +78,8 @@ const from = ref<string | undefined>(undefined)
 const to = ref<string | undefined>(undefined)
 const sortBy = ref<CallbackSortBy>('id')
 const sortDir = ref<SortDir>('DESC')
+const defaultSort = { prop: 'id', order: 'descending' as const }
+const tableRef = ref<TableInstance>()
 
 const items = ref<CallbackLogItemView[]>([])
 const total = ref(0)
@@ -125,7 +123,25 @@ function handleReset(query: CallbackFilterQuery) {
   filters.eventType = undefined
   filters.processStatus = undefined
   filters.eventId = ''
-  handleSearch(query)
+  tableRef.value?.clearSort()
+  sortBy.value = 'id'
+  sortDir.value = 'DESC'
+  from.value = query.from
+  to.value = query.to
+  pageNo.value = 1
+  void loadCallbacks()
+}
+
+function handleSortChange({ prop, order }: { prop: string | null; order: 'ascending' | 'descending' | null }) {
+  if (!order || !prop) {
+    sortBy.value = 'id'
+    sortDir.value = 'DESC'
+  } else {
+    sortBy.value = isCallbackSortBy(prop) ? prop : 'id'
+    sortDir.value = order === 'ascending' ? 'ASC' : 'DESC'
+  }
+  pageNo.value = 1
+  void loadCallbacks()
 }
 
 function handleTableChange(next: { current?: number; pageSize?: number }) {
@@ -191,10 +207,9 @@ onMounted(() => {
 
     <DocumentFilterBar
       :time-field-options="TIME_FIELD_OPTIONS"
-      :sort-by-options="SORT_BY_OPTIONS"
       default-time-field="createdAt"
-      default-sort-by="id"
-      default-sort-dir="DESC"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -255,29 +270,32 @@ onMounted(() => {
 
     <div class="apple-card table-card">
       <el-table
+        ref="tableRef"
         v-loading="loading"
         class="apple-table"
         row-key="id"
         :data="items"
+        :default-sort="defaultSort"
         style="width: 100%"
+        @sort-change="handleSortChange"
       >
-        <el-table-column label="创建时间" width="170">
+        <el-table-column prop="createdAt" label="创建时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="channelCode" label="渠道" width="120" />
-        <el-table-column label="事件类型" width="130">
+        <el-table-column prop="channelCode" label="渠道" width="120" sortable="custom" />
+        <el-table-column prop="eventType" label="事件类型" width="130" sortable="custom">
           <template #default="{ row }">
             {{ EVENT_TYPE_LABELS[row.eventType as CallbackEventType] ?? row.eventType }}
           </template>
         </el-table-column>
-        <el-table-column label="幂等键 / 外部单号" width="240" show-overflow-tooltip>
+        <el-table-column prop="eventId" label="幂等键 / 外部单号" width="240" show-overflow-tooltip sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.eventId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="处理状态" width="120">
+        <el-table-column prop="processStatus" label="处理状态" width="120" sortable="custom">
           <template #default="{ row }">
             <StatusBadge
               :tone="PROCESS_STATUS_META[row.processStatus as CallbackProcessStatus]?.tone ?? 'neutral'"
@@ -285,7 +303,7 @@ onMounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column label="失败原因" width="240" show-overflow-tooltip>
+        <el-table-column prop="errorMessage" label="失败原因" width="240" show-overflow-tooltip sortable="custom">
           <template #default="{ row }">
             <span v-if="row.errorMessage" class="error-cell" :title="row.errorMessage">
               {{ row.errorMessage }}
@@ -293,7 +311,7 @@ onMounted(() => {
             <span v-else class="muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" width="170">
+        <el-table-column prop="updatedAt" label="更新时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>

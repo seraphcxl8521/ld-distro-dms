@@ -171,7 +171,7 @@ class DistributorSettlementControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
-                        get("/api/distributor/v1/settlement/ledger").param("sortBy", "balanceAfter"))
+                        get("/api/distributor/v1/settlement/ledger").param("sortBy", "bogus"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
@@ -185,7 +185,7 @@ class DistributorSettlementControllerTest {
                 .andExpect(jsonPath("$.code").value(40000)));
         withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(
                         get("/api/distributor/v1/settlement/withdrawals")
-                                .param("sortBy", "feeAmount"))
+                                .param("sortBy", "bogus"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000)));
         withLogin(TENANT_ID, DISTRIBUTOR_ID, () -> realMvc.perform(

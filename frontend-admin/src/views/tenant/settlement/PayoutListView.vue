@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import { ApiError, type ExportQueryParams } from '@/api/http'
 import {
   fetchTenantPayouts,
@@ -17,6 +17,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { SortDir } from '@/api/types'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 
 interface PayoutFilterState {
   payoutNo: string
@@ -30,11 +31,6 @@ const TIME_FIELD_OPTIONS: FilterOption[] = [
   { label: '发起时间', value: 'createdAt' },
   { label: '打款成功时间', value: 'paidAt' },
   { label: '打款失败时间', value: 'failedAt' },
-]
-
-const SORT_BY_OPTIONS: FilterOption[] = [
-  ...TIME_FIELD_OPTIONS,
-  { label: '打款金额', value: 'amount' },
 ]
 
 const PAYOUT_CHANNEL_OPTIONS: { label: string; value: PayoutChannel }[] = [
@@ -131,6 +127,24 @@ function buildQuery(
 }
 
 let requestSeq = 0
+const tableRef = ref<TableInstance>()
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    appliedQuery.value = {
+      ...appliedQuery.value,
+      sortBy: nextSortBy,
+      sortDir: nextSortDir,
+      pageNo: 1,
+      pageSize: pageSize.value,
+    }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pageNo.value = 1
+    void loadPayouts()
+  },
+})
 
 async function loadPayouts() {
   const seq = ++requestSeq
@@ -170,7 +184,16 @@ function handleReset(doc: { timeField: string; from?: string; to?: string; sortB
   filters.payoutChannel = undefined
   filters.status = undefined
   filters.channelTradeNo = ''
-  const query = buildQuery(doc, 1, pageSize.value)
+  resetSort(tableRef.value)
+  const next = { ...doc, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = {
+    timeField: next.timeField,
+    from: next.from,
+    to: next.to,
+    sortBy: next.sortBy,
+    sortDir: next.sortDir,
+  }
+  const query = buildQuery(next, 1, pageSize.value)
   if (!query) return
   appliedQuery.value = query
   pageNo.value = 1
@@ -240,7 +263,8 @@ onMounted(() => {
 
     <DocumentFilterBar
       :time-field-options="TIME_FIELD_OPTIONS"
-      :sort-by-options="SORT_BY_OPTIONS"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -304,49 +328,52 @@ onMounted(() => {
 
     <div class="apple-card table-card">
       <el-table
+        ref="tableRef"
         class="apple-table"
         row-key="id"
         :data="items"
         v-loading="loading"
+        :default-sort="defaultSort"
         style="width: 100%"
+        @sort-change="handleSortChange"
       >
-        <el-table-column prop="payoutNo" label="打款单号" width="180" fixed="left">
+        <el-table-column prop="payoutNo" label="打款单号" width="180" fixed="left" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.payoutNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="withdrawalId" label="关联提现申请ID" width="132">
+        <el-table-column prop="withdrawalId" label="关联提现申请ID" width="132" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">#{{ row.withdrawalId }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="attemptNo" label="尝试次数" width="92">
+        <el-table-column prop="attemptNo" label="尝试次数" width="92" sortable="custom">
           <template #default="{ row }">
             <span>第 {{ row.attemptNo }} 次</span>
           </template>
         </el-table-column>
-        <el-table-column prop="payoutChannel" label="打款渠道" width="96">
+        <el-table-column prop="payoutChannel" label="打款渠道" width="96" sortable="custom">
           <template #default="{ row }">
             <span>{{ channelLabel(row.payoutChannel) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="amount" label="打款金额" width="120" align="right">
+        <el-table-column prop="amount" label="打款金额" width="120" align="right" sortable="custom">
           <template #default="{ row }">
             <MoneyText :cents="row.amount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="status" label="状态" width="100" sortable="custom">
           <template #default="{ row }">
             <StatusBadge :tone="statusMeta(row.status).tone" :label="statusMeta(row.status).label" />
           </template>
         </el-table-column>
-        <el-table-column prop="channelTradeNo" label="渠道流水号" width="180">
+        <el-table-column prop="channelTradeNo" label="渠道流水号" width="180" sortable="custom">
           <template #default="{ row }">
             <span v-if="row.channelTradeNo" class="tabular-nums">{{ row.channelTradeNo }}</span>
             <span v-else class="empty-text">-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="failMessage" label="失败原因" width="220" show-overflow-tooltip>
+        <el-table-column prop="failMessage" label="失败原因" width="220" show-overflow-tooltip sortable="custom">
           <template #default="{ row }">
             <div v-if="row.failCode || row.failMessage" class="fail-reason">
               <span v-if="row.failCode" class="fail-code tabular-nums">{{ row.failCode }}</span>
@@ -357,22 +384,22 @@ onMounted(() => {
             <span v-else class="empty-text">-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="发起时间" width="170">
+        <el-table-column prop="createdAt" label="发起时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="paidAt" label="打款成功时间" width="170">
+        <el-table-column prop="paidAt" label="打款成功时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="failedAt" label="打款失败时间" width="170">
+        <el-table-column prop="failedAt" label="打款失败时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.failedAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="nextQueryAt" label="下次查单时间" width="170">
+        <el-table-column prop="nextQueryAt" label="下次查单时间" width="170" sortable="custom">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatDateTime(row.nextQueryAt) }}</span>
           </template>

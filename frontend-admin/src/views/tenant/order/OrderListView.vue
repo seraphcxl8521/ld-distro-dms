@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type TableInstance } from 'element-plus'
 import { ApiError, type ExportQueryParams } from '@/api/http'
 import {
   listTenantOrders,
-  ORDER_SORT_BY_OPTIONS,
   ORDER_STATUS_OPTIONS,
   ORDER_TIME_FIELD_OPTIONS,
   type OrderStatus,
@@ -18,6 +17,7 @@ import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { useTableSort } from '@/composables/useTableSort'
 import OrderDetailDrawer from './components/OrderDetailDrawer.vue'
 
 type StatusBadgeTone = 'success' | 'warning' | 'error' | 'info' | 'neutral'
@@ -94,6 +94,18 @@ let requestSeq = 0
 
 const detailOpen = ref(false)
 const detailOrderId = ref<number | null>(null)
+const tableRef = ref<TableInstance>()
+
+const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
+  defaultSortBy: 'createdAt',
+  defaultSortDir: 'DESC',
+  onChange: (nextSortBy, nextSortDir) => {
+    appliedQuery.value = { ...appliedQuery.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    draftFilter.value = { ...draftFilter.value, sortBy: nextSortBy, sortDir: nextSortDir }
+    pageNo.value = 1
+    void loadOrders()
+  },
+})
 
 const hasActiveFilters = computed(() => {
   const q = appliedQuery.value
@@ -180,13 +192,16 @@ function handleReset(doc: DocumentFilterQuery) {
   businessFilters.distributorId = undefined
   businessFilters.orderStatus = undefined
   businessFilters.settlementHold = undefined
+  resetSort(tableRef.value)
+  const next = { ...doc, sortBy: sortBy.value, sortDir: sortDir.value }
+  draftFilter.value = next
   appliedQuery.value = {
     ...createDefaultQuery(),
-    timeField: doc.timeField,
-    from: doc.from,
-    to: doc.to,
-    sortBy: doc.sortBy,
-    sortDir: doc.sortDir,
+    timeField: next.timeField,
+    from: next.from,
+    to: next.to,
+    sortBy: next.sortBy,
+    sortDir: next.sortDir,
   }
   pageNo.value = 1
   void loadOrders()
@@ -199,6 +214,8 @@ function handleResetAll() {
   businessFilters.distributorId = undefined
   businessFilters.orderStatus = undefined
   businessFilters.settlementHold = undefined
+  resetSort(tableRef.value)
+  draftFilter.value = { ...draftFilter.value, sortBy: sortBy.value, sortDir: sortDir.value }
   appliedQuery.value = createDefaultQuery()
   pageNo.value = 1
   void loadOrders()
@@ -236,10 +253,9 @@ onMounted(() => {
     <DocumentFilterBar
       :key="filterResetKey"
       :time-field-options="ORDER_TIME_FIELD_OPTIONS"
-      :sort-by-options="ORDER_SORT_BY_OPTIONS"
       default-time-field="createdAt"
-      default-sort-by="createdAt"
-      default-sort-dir="DESC"
+      :sort-by="sortBy"
+      :sort-dir="sortDir"
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
@@ -320,63 +336,66 @@ onMounted(() => {
 
       <template v-else>
         <el-table
+          ref="tableRef"
           v-loading="loading"
           class="apple-table"
           :data="items"
           row-key="orderId"
           size="small"
+          :default-sort="defaultSort"
           style="width: 100%"
+          @sort-change="handleSortChange"
         >
-          <el-table-column prop="orderNo" label="系统订单号" width="180" fixed="left">
+          <el-table-column prop="orderNo" label="系统订单号" width="180" fixed="left" sortable="custom">
             <template #default="{ row }">
               <el-button link type="primary" size="small" class="order-no-link" @click="openDetail(row.orderId)">
                 {{ row.orderNo }}
               </el-button>
             </template>
           </el-table-column>
-          <el-table-column prop="externalOrderNo" label="外部订单号" width="170">
+          <el-table-column prop="externalOrderNo" label="外部订单号" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ row.externalOrderNo || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="channelCode" label="渠道编码" width="110">
+          <el-table-column prop="channelCode" label="渠道编码" width="110" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ row.channelCode || '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="distributorId" label="分销商ID" width="110" align="right">
+          <el-table-column prop="distributorId" label="分销商ID" width="110" align="right" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ row.distributorId }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="isSelfPurchase" label="是否自购" width="90">
+          <el-table-column prop="isSelfPurchase" label="是否自购" width="90" sortable="custom">
             <template #default="{ row }">
               <StatusBadge :tone="row.isSelfPurchase ? 'info' : 'neutral'">
                 {{ row.isSelfPurchase ? '是' : '否' }}
               </StatusBadge>
             </template>
           </el-table-column>
-          <el-table-column prop="totalPaidAmount" label="实付总额" width="120" align="right">
+          <el-table-column prop="totalPaidAmount" label="实付总额" width="120" align="right" sortable="custom">
             <template #default="{ row }">
               <MoneyText :cents="row.totalPaidAmount" />
             </template>
           </el-table-column>
-          <el-table-column prop="freightAmount" label="运费" width="100" align="right">
+          <el-table-column prop="freightAmount" label="运费" width="100" align="right" sortable="custom">
             <template #default="{ row }">
               <MoneyText :cents="row.freightAmount" :colorize="false" />
             </template>
           </el-table-column>
-          <el-table-column prop="commissionableAmount" label="可分润金额" width="120" align="right">
+          <el-table-column prop="commissionableAmount" label="可分润金额" width="120" align="right" sortable="custom">
             <template #default="{ row }">
               <MoneyText :cents="row.commissionableAmount" :colorize="false" />
             </template>
           </el-table-column>
-          <el-table-column prop="refundedAmount" label="已退金额" width="110" align="right">
+          <el-table-column prop="refundedAmount" label="已退金额" width="110" align="right" sortable="custom">
             <template #default="{ row }">
               <MoneyText :cents="row.refundedAmount" />
             </template>
           </el-table-column>
-          <el-table-column prop="orderStatus" label="订单状态" width="100">
+          <el-table-column prop="orderStatus" label="订单状态" width="100" sortable="custom">
             <template #default="{ row }">
               <StatusBadge
                 :tone="orderStatusMeta(row.orderStatus).tone"
@@ -384,44 +403,44 @@ onMounted(() => {
               />
             </template>
           </el-table-column>
-          <el-table-column prop="settlementHold" label="结算挂起" width="100">
+          <el-table-column prop="settlementHold" label="结算挂起" width="100" sortable="custom">
             <template #default="{ row }">
               <StatusBadge :tone="row.settlementHold ? 'warning' : 'success'">
                 {{ row.settlementHold ? '挂起' : '正常' }}
               </StatusBadge>
             </template>
           </el-table-column>
-          <el-table-column prop="paidAt" label="支付时间" width="170">
+          <el-table-column prop="paidAt" label="支付时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="shippedAt" label="发货时间" width="170">
+          <el-table-column prop="shippedAt" label="发货时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.shippedAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="receivedAt" label="确认收货时间" width="170">
+          <el-table-column prop="receivedAt" label="确认收货时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.receivedAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="expectedSettleAt" label="预计结算时间" width="170">
+          <el-table-column prop="expectedSettleAt" label="预计结算时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.expectedSettleAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="settledAt" label="实际结算时间" width="170">
+          <el-table-column prop="settledAt" label="实际结算时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.settledAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="closedAt" label="关闭时间" width="170">
+          <el-table-column prop="closedAt" label="关闭时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.closedAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" width="170">
+          <el-table-column prop="createdAt" label="创建时间" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
             </template>
