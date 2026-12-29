@@ -37,8 +37,8 @@
 
 | 状态 | 编号 | 子任务名称 | 预估时长 | 难度分 | 临时工作树 / 分支 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | B1 | 修复分润覆盖抽屉与试算链路窄组合输入框 padding 压缩 | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b1` / `fix/ep-bug-b1-override-input` | `pi` | [B1](2026-12-29-frontend-element-plus-bugfix-specs/B1-commission-input-group-padding.md) |
-| [ ] | B2 | 结算账户详情抽屉元数据区统一改为 `el-descriptions` | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b2` / `fix/ep-bug-b2-account-desc` | `pi` | [B2](2026-12-29-frontend-element-plus-bugfix-specs/B2-settlement-account-descriptions.md) |
+| [~] | B1 | 修复分润覆盖抽屉与试算链路窄组合输入框 padding 压缩 | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b1` / `fix/ep-bug-b1-override-input` | `pi` | [B1](2026-12-29-frontend-element-plus-bugfix-specs/B1-commission-input-group-padding.md) |
+| [~] | B2 | 结算账户详情抽屉元数据区统一改为 `el-descriptions` | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b2` / `fix/ep-bug-b2-account-desc` | `pi` | [B2](2026-12-29-frontend-element-plus-bugfix-specs/B2-settlement-account-descriptions.md) |
 
 ### Wave 2：合流、基础范围验证与文档收尾（主任务串行，不开新工作树）
 
@@ -67,15 +67,15 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | 委派智能体（难度） | startedAt | 状态 | 备注 / 产物 |
 | --- | --- | --- | --- | --- | --- | --- |
-| B1 | - | `../ld-distro-dms-ep-bug-b1` / `fix/ep-bug-b1-override-input` | `pi`（1） | - | Pending | 待派发 |
-| B2 | - | `../ld-distro-dms-ep-bug-b2` / `fix/ep-bug-b2-account-desc` | `pi`（1） | - | Pending | 待派发 |
+| B1 | `ctx_a7b601046797` / `task_0762aaa41104` | `../ld-distro-dms/ep-bug-b1` / `seraphcxl8521/ep-bug-b1` | `pi`（1） | 2026-12-29 20:45 CST | Running | 已派发，待 worker_done |
+| B2 | `ctx_630a4c5fa63e` / `task_8f342eb60f06` | `../ld-distro-dms/ep-bug-b2` / `seraphcxl8521/ep-bug-b2` | `pi`（1） | 2026-12-29 20:45 CST | Running | 已派发，待 worker_done |
 | B3 | -（主任务） | 主工作树 / `feat/frontend-element-plus` | 主任务（1） | - | Pending | 待 Wave 1 完成后执行 |
 
 ### 巡检日志
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
-| - | 待启动执行后按 5 分钟节拍记录 | - | - | - |
+| 2026-12-29 20:45 CST | 派发登记 | B1 0m / B2 0m | 两个 `pi` worker 已就绪（`ctx_a7b601046797`、`ctx_630a4c5fa63e`） | 已登记台账，启动 5 分钟巡检 cron |
 
 ## 结果（完成时填写）
 
