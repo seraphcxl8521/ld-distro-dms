@@ -18,12 +18,6 @@ const form = reactive({
 })
 const submitting = ref(false)
 
-function switchChannel(value: string | number | boolean) {
-  if (value === 'tenant') {
-    void router.push({ path: '/tenant/login', query: route.query })
-  }
-}
-
 async function handleSubmit() {
   if (!form.username.trim() || !form.password) {
     ElMessage.warning('请输入账号和密码')
@@ -45,15 +39,6 @@ async function handleSubmit() {
 <template>
   <div class="login-page">
     <div class="login-card">
-      <el-segmented
-        block
-        :model-value="'platform'"
-        :options="[
-          { label: '平台端', value: 'platform' },
-          { label: '租户端', value: 'tenant' },
-        ]"
-        @change="switchChannel"
-      />
       <div class="login-heading">
         <h1>平台管理端</h1>
         <p>使用平台管理员账号登录</p>
@@ -81,6 +66,7 @@ async function handleSubmit() {
         </el-button>
       </el-form>
       <p v-if="demoMode" class="demo-hint">Demo 平台账号：platform_admin / {{ form.password }}</p>
+      <router-link class="channel-link" to="/tenant/login">返回租户登录</router-link>
     </div>
   </div>
 </template>
@@ -104,7 +90,7 @@ async function handleSubmit() {
 }
 
 .login-heading {
-  margin: 24px 0 20px;
+  margin: 8px 0 20px;
   text-align: center;
 }
 
@@ -130,5 +116,19 @@ async function handleSubmit() {
   font-size: 12px;
   color: var(--apple-text-tertiary);
   text-align: center;
+}
+
+.channel-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--el-color-primary);
+  text-decoration: none;
+}
+
+.channel-link:hover,
+.channel-link:focus-visible {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
 }
 </style>
