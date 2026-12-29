@@ -37,7 +37,7 @@
 
 | 状态 | 编号 | 验收子任务名称 | 预估时长 | 难度 | 工作树 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [~] | R1.1 | 分润域 Low-1 闭环 + 分润核心回归（真实浏览器 DOM/样式实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.1](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.1-commission-low1-retest.md) |
+| [x] | R1.1 | 分润域 Low-1 闭环 + 分润核心回归（真实浏览器 DOM/样式实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.1](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.1-commission-low1-retest.md) |
 | [~] | R1.2 | 结算域 Low-2 闭环 + 结算/系统集成回归（真实浏览器 DOM 实测） | 5–6 分钟 | 3 | 主工作树（只读） | `codex` | [R1.2](2026-12-29-frontend-element-plus-bugfix-retest-acceptance-specs/R1.2-settlement-low2-retest.md) |
 
 ### Wave R2：静态门禁复测（主任务串行）
@@ -64,7 +64,7 @@
 | 任务编号 | dispatchId / taskId | 验收范围 | startedAt | 状态 | 断言统计 / 备注 |
 | --- | --- | --- | --- | --- | --- |
 | R0 | -（主任务独占） | 隔离环境搭建与基线探针 | 2026-12-29 20:55 CST | Done | 隔离 MySQL/Redis 容器、后端 18703、前端 18704 就绪，health 200，双端登录 code=0；临时凭据 `/private/tmp/dms-epacc/creds.env` |
-| R1.1 | `ctx_208ae57a8f38` / `task_372ca057f7ab` | 分润域 Low-1 闭环 + 核心回归 | 2026-12-29 20:56 CST | Running | `codex`，已派发 |
+| R1.1 | `ctx_208ae57a8f38` / `task_372ca057f7ab` | 分润域 Low-1 闭环 + 核心回归 | 2026-12-29 20:56 CST | Done | 30/30 PASS，0 FAIL，0 缺陷；entry-row 内宽 42px、padding 10px |
 | R1.2 | `ctx_641f1065a840` / `task_d95ecdbd9cbe` | 结算域 Low-2 闭环 + 回归 | 2026-12-29 20:56 CST | Running | `codex`，已派发 |
 | R2 | -（主任务） | 静态零残留与前端门禁 | - | Pending | 待 R1 完成后执行 |
 | R3 | -（主任务） | 汇总、清理、文档与 PR 评论 | - | Pending | 待 R2 完成后执行 |
@@ -80,3 +80,4 @@
 
 - 待执行完成后补充最终判定、断言统计、缺陷清单、环境清理核验、文档与 PR 更新记录。
 | 2026-12-29 20:58 CST | 定时巡检（cron，主任务对话） | R1.1 2.5m / R1.2 2.5m | 两者均 in_progress；R1.1 已产出 6 张截图（规则列表/编辑/覆盖抽屉/试算面板/试算结果/明细详情）与 `retest.mjs`，正在整理断言；R1.2 已写好 `run.mjs` 正在执行；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200；两份 Spec 尚未写入完成记录 | 继续；无 25m 预警（21:21） |
+| 2026-12-29 20:59 CST | worker_done | R1.1 3m / R1.2 3m | R1.1 完成（30/30 PASS：`.entry-row`/`.chain-row` padding 10px，entry-row 内宽 42px、chain-row 82.06/55.8px，试算 500+200=700 分 ¥7.00，pageerror=0）；R1.2 运行中；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 登记 R1.1 Done，等待 R1.2 |
