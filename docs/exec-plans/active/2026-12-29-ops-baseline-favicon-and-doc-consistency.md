@@ -1,6 +1,6 @@
 # 运维基线、Favicon 404 治理与全仓文档一致性实现计划（Issue #15）
 
-- **状态**：Active（计划已确认并落盘，暂未启动执行）
+- **状态**：Active（Wave 1/2 全部完成，进入 Wave 3 主工作树串行收口，子智能体统一使用 devin）
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#15 feat(ops): 落地单机运维与发布基线（192.168.0.200:10020 + frp）、修复 favicon 404 与全仓文档一致性](https://github.com/seraphcxl8521/ld-distro-dms/issues/15)
 - **关联 Draft PR**：[#16 feat(ops): 落地单机运维与发布基线、修复 favicon 404 与全仓文档一致性 (#15)](https://github.com/seraphcxl8521/ld-distro-dms/pull/16)
@@ -110,14 +110,32 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | 委派智能体（难度） | startedAt | 状态 | 备注 / 产物 |
 | --- | --- | --- | --- | --- | --- | --- |
-| （尚未派发） | - | - | - | - | Pending | 等待启动执行指令 |
+| T1.1 | ctx_d8afcbc11d3e / structworker_5c5ac833-cb3e-49fb-860a-ec347f3f31e9 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t1-1` / `ops/t1-1-docker-nginx` | devin（2） | 2026-12-29 21:42:09 +0800 | Completed | 提交 `1453819`；Dockerfile check、nginx -t、web 镜像与路由冒烟 PASS；worker 已 release |
+| T1.2 | ctx_e22bec7ba67d / structworker_a0a9f975-679b-42bb-b02f-c34b19253dd5 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t1-2` / `ops/t1-2-compose-frp` | devin（3） | 2026-12-29 21:42:09 +0800 | Completed | 提交 `381b513`；Compose 双配置/frp TOML 静态验证 PASS；worker 已 release |
+| T1.3 | ctx_57012700a763 / structworker_7d586119-4d30-4070-a8b1-187567dadf43 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t1-3` / `ops/t1-3-release-makefile` | devin（3） | 2026-12-29 21:42:09 +0800 | Completed | 提交 `dd67504`；`bash -n`、`latest` 拒绝、`make -n` 均 PASS；worker 已 release |
+| T1.4 | ctx_99a662bc577f / structworker_59b52de6-58ae-4be3-bf1a-aa663b05a8e4 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t1-4` / `ops/t1-4-backup-restore` | devin（2） | 2026-12-29 21:42:09 +0800 | Completed | 提交 `5b77252`；备份与 PITR 恢复脚本已完成；worker 已 release |
+| T1.5 | ctx_1da894ca14e1 / structworker_ea2edd98-a09b-4c1f-bd45-860245e3f888 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t1-5` / `ops/t1-5-ops-alert` | devin（2） | 2026-12-29 21:42:09 +0800 | Completed | 提交 `d503acf`/`22d7407`；`bash -n`、stub 正常/异常场景 PASS；worker 已 release |
+| T2.1 | ctx_a4a9a451c3e4 / structworker_c29b6374-cbce-4054-be9f-3f3bd288fc58 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-1` / `ops/t2-1-json-log-readiness` | devin（3） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `6ad26da`；日志/停机配置与 readiness 单测 8/8 PASS；worker 已 release |
+| T2.2 | ctx_a5697d7c37bd / structworker_ca66f2ab-6f00-43f3-9623-997c9ae4920b | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-2` / `ops/t2-2-env-validator` | devin（2） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `77fb26f`；定向单测 7/7 PASS；worker 已 release |
+| T2.3 | ctx_8fb6374382f4 / structworker_347f7665-7f35-417a-bc6f-514f766e82f2 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-3` / `ops/t2-3-favicon` | devin（1） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `0bebdf6`；双端构建与 favicon 产物验证 PASS；worker 已 release |
+| T2.4 | ctx_24e0a5c593af / structworker_b7d011d9-6306-431a-91c8-bdc2bd3a5711 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-4` / `ops/t2-4-adr014-ops-docs` | devin（2） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `7ff46bb`；ADR 014 与 RELIABILITY/SECURITY 更新完成；worker 已 release |
+| T2.5 | ctx_2d71894f9049 / structworker_9facccb9-dcaf-4e47-8692-d1c2caefa65d | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-5` / `ops/t2-5-doc-consistency` | devin（2） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `9ace0e1`；Ant Design Vue 扫描 0 误残留；2 条依赖链接待合流复核；worker 已 release |
 
 ### 巡检日志
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
-| （尚未启动） | - | - | - | - |
+| 2026-12-29 21:43:23 +0800 | worker 权限唤醒后人工核对 | T1.1–T1.5 均在途（约 1 分钟） | `worker-list` 显示 5/5 `in_progress`、liveness 均为 `live`；T1.5 曾因只读环境探测等待权限，读取输出确认已继续执行 | 继续等待 worker_done，不介入改动 |
+| 2026-12-29 21:51:33 +0800 | T1.2 worker_done | T1.1/T1.3–T1.5 在途（约 9 分钟），T1.2 已完成 | 核验 `381b513` 共 8 文件 483 行新增；T1.2 Spec 已记录 Compose config、端口收敛与 frp TOML 解析 PASS；其余 4/4 `in_progress/live` | 登记台账并 release T1.2 worker；继续等待剩余 worker_done |
+| 2026-12-29 21:55:09 +0800 | T1.5 worker_done | T1.1/T1.3/T1.4 在途（约 13 分钟），T1.2/T1.5 已完成 | 核验 `ops/t1-5-ops-alert` 2 个提交、2 文件 331 行新增；Spec 记录 `bash -n` 与 stubbed 正常/异常场景均符合预期；其余 3/3 `in_progress/live` | 登记台账并 release T1.5 worker；继续等待剩余 worker_done |
+| 2026-12-29 21:58:17 +0800 | T1.3 worker_done | T1.1/T1.4 在途（约 14 分钟），T1.2/T1.3/T1.5 已完成 | 核验 `dd67504` 共 4 文件 506 行新增；`bash -n`、`latest` 拒绝与 `make -n` 全项 PASS；剩余 T1.1/T1.4 `in_progress/live` | 登记台账并 release T1.3 worker；继续等待 T1.1/T1.4 |
 
+| 2026-12-29 21:59:28 +0800 | Wave 1 收口 & Wave 2 派发 | Wave 1 全部完成，T2.1–T2.5 启动 | T1.1(`1453819`) 与 T1.4(`5b77252`) 均已核验并 release；Wave 2 五个 devin worker 已并行启动就绪 | 进入 Wave 2 等待 worker_done |
+| 2026-12-29 22:01:02 +0800 | T2.2 worker_done | Wave 2 其余 4 项在途 | 核验 `77fb26f` 共 4 文件 79 行新增；Spec 记录 `ProductionSecurityValidatorTest` 7/7 PASS；T2.1/T2.3/T2.4/T2.5 仍 `in_progress/live` | 登记台账并 release T2.2 worker；继续等待其余 4 项 |
+| 2026-12-29 22:01:38 +0800 | T2.5 worker_done | Wave 2 剩余 T2.1/T2.3/T2.4 在途 | 核验 `9ace0e1` 共 9 文件 74 行新增；文档扫描仅保留 1 处历史迁移说明；ADR 014 与 deploy/README.md 链接按预期待合流 | 登记台账并 release T2.5 worker；继续等待剩余 3 项 |
+| 2026-12-29 22:01:53 +0800 | T2.3 worker_done | Wave 2 剩余 T2.1/T2.4 在途 | 核验 `0bebdf6` 共 8 文件 22 行新增；admin/mobile H5/mp-weixin 构建与 favicon 产物均 PASS；T2.1/T2.4 仍 `in_progress/live` | 登记台账并 release T2.3 worker；继续等待剩余 2 项 |
+| 2026-12-29 22:02:10 +0800 | T2.4 worker_done | Wave 2 仅剩 T2.1 在途 | 核验 `7ff46bb` 共 5 文件 207 行新增；ADR 014 与运维/安全文档已完成，链接仅待 T1.3 `deploy/README.md` 合流闭合；T2.1 仍 `in_progress/live` | 登记台账并 release T2.4 worker；等待 T2.1 后进入 Wave 3 |
+| 2026-12-29 22:03:06 +0800 | T2.1 worker_done / Wave 2 收口 | Wave 2 5/5 完成，准备进入 Wave 3 | 核验 `6ad26da` 共 6 文件 253 行新增；`HealthProbeControllerTest` 5/5 与 `DevLoggingConfigGuardTest` 3/3 合计 8/8 PASS；10/10 worker 均 `succeeded` | 登记台账并 release T2.1；提交台账后派发 T3.1 |
 ---
 
 ## 结果（完成时填写）
