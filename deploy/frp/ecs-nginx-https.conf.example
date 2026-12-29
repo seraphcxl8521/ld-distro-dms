@@ -1,0 +1,68 @@
+# Optional Aliyun ECS front-end Nginx HTTPS reverse proxy reference.
+# Use this only when TLS is terminated on the ECS before traffic enters the frp tunnel.
+# Replace dms.example.com and certificate paths with real host-local values outside Git.
+# Never commit real domains, public IPs, private keys, certificates, or tokens.
+
+upstream dms_frp_upstream {
+    # frps remotePort 10020 on this ECS forwards to 192.168.0.200:10020 through frpc.
+    # When this HTTPS front-end is used, restrict direct public access to TCP 10020
+    # (for example by security-group rules or frps proxy bind configuration).
+    server 127.0.0.1:10020;
+    keepalive 32;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dms.example.com;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name dms.example.com;
+
+    ssl_certificate /etc/nginx/certs/dms.example.com/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/dms.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:DMS_SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    server_tokens off;
+    client_max_body_size 10m;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location / {
+        proxy_pass http://dms_frp_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+        # Preserve streaming behavior for controlled CSV export responses.
+        proxy_buffering off;
+        proxy_cache off;
+    }
+}
