@@ -38,7 +38,7 @@ export const systemRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/system/users',
     name: 'tenant-system-users',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/system/TenantUserListView.vue'),
     meta: {
       channel: 'tenant',
       title: '运营账号',
@@ -49,7 +49,7 @@ export const systemRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/system/roles',
     name: 'tenant-system-roles',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/system/TenantRoleListView.vue'),
     meta: {
       channel: 'tenant',
       title: '角色与权限',
