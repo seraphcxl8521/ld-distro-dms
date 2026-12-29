@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { getSettlementAccount, type SettlementAccountView } from '@/api/settlementAccount'
@@ -30,7 +30,7 @@ async function load() {
   try {
     account.value = await getSettlementAccount(props.distributorId)
   } catch (error) {
-    message.error(error instanceof Error && error.message ? error.message : '加载结算账户详情失败')
+    ElMessage.error(error instanceof Error && error.message ? error.message : '加载结算账户详情失败')
   } finally {
     loading.value = false
   }
@@ -49,8 +49,8 @@ watch(
 </script>
 
 <template>
-  <a-drawer v-model:open="open" title="结算账户详情" placement="right" :width="640">
-    <a-spin :spinning="loading">
+  <el-drawer v-model="open" title="结算账户详情" direction="rtl" :size="640">
+    <div v-loading="loading" class="drawer-body">
       <div v-if="account" class="account-detail">
         <section class="detail-meta apple-card">
           <div class="meta-item">
@@ -102,9 +102,9 @@ watch(
           冻结余额为待售后期结算的分润；提现中金额为在途打款冻结金额，不可人工核销；待抵扣欠款由逆向冲正产生，后续分润结算时优先抵扣。
         </p>
       </div>
-      <a-empty v-else-if="!loading" description="暂无账户信息" />
-    </a-spin>
-  </a-drawer>
+      <el-empty v-else-if="!loading" description="暂无账户信息" />
+    </div>
+  </el-drawer>
 </template>
 
 <style scoped>
@@ -178,5 +178,9 @@ watch(
   color: var(--apple-text-secondary);
   font-size: 12px;
   line-height: 20px;
+}
+
+.drawer-body {
+  min-height: 160px;
 }
 </style>
