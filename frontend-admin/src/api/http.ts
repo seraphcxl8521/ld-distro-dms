@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios'
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import {
   ExportRequestError,
   parseContentDispositionFilename,
@@ -127,9 +127,9 @@ function notify(key: string, content: string, type: 'error' | 'warning' = 'error
   if (now - last < MESSAGE_DEBOUNCE_MS) return
   lastMessageAt.set(key, now)
   if (type === 'warning') {
-    message.warning(content)
+    ElMessage.warning(content)
   } else {
-    message.error(content)
+    ElMessage.error(content)
   }
 }
 

@@ -35,6 +35,17 @@
 
 ## 已完成记录（用于超时熔断续接）
 
-- 已新建/修改文件：待执行
-- 已通过检查：待执行
-- 尚未完成项与接续点：待执行
+- 已新建/修改文件：
+  - `frontend-admin/package.json`、`frontend-admin/pnpm-lock.yaml`：新增 `element-plus@^2.14.10`、`@element-plus/icons-vue@^2.3.2`（`pnpm add`），保留 `ant-design-vue` 与 `@ant-design/icons-vue` 不卸载。
+  - `frontend-admin/src/main.ts`：引入 `ElementPlus`、`element-plus/dist/index.css`、`zhCn`（`element-plus/es/locale/lang/zh-cn`），注册 `app.use(ElementPlus, { locale: zhCn })`；过渡期保留 `Antd` 注册与 `reset.css`。
+  - `frontend-admin/src/App.vue`：外层新增 `<el-config-provider :locale="elementZhCn">`，保留内层 `<a-config-provider>`。
+  - `frontend-admin/src/api/http.ts`：`message` 替换为 `ElMessage`（`warning` / `error` 调用点不变），`notify` 防抖与 `handleAuthFailure` 的 401 / 40302 / 40305 / 普通 403 逻辑未改动。
+  - `frontend-admin/src/styles/apple-theme.scss`：`:root` 补充 Element Plus CSS 变量（primary/success/warning/danger/error、border、text、bg、radius、font-family），新增 `.el-table` 与 `.el-pagination__total` 紧凑样式及 `tabular-nums`；原 `.ant-*` 规则过渡期保留。
+  - `frontend-admin/src/styles.css`：未改动（已通过 `@import './styles/apple-theme.scss'` 引入变量）。
+- 已通过检查：
+  - `cd frontend-admin && pnpm install` → `Already up to date`（Done in 153ms）。
+  - `pnpm type-check`（`vue-tsc --noEmit`）→ 通过，无输出。
+  - `pnpm test`（`vitest run`）→ 9 个测试文件 55/55 通过（Duration 696ms）。
+  - `pnpm build`（`vue-tsc --noEmit && vite build`）→ `✓ built in 3.95s`，仅有 >500 kB chunk 体积提示（Element Plus 全量引入所致，非阻断）。
+- 尚未完成项与接续点：
+  - 无 T0 遗留；`ant-design-vue` / `@ant-design/icons-vue`、`.ant-*` 样式及 `a-config-provider` 留待 `T3.1` 清理。

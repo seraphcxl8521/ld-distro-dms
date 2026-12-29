@@ -22,6 +22,34 @@
   --apple-bar-translucent: rgba(255, 255, 255, 0.78);
   --apple-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  /* Element Plus Design Token 映射（浅色 Apple HIG 基线） */
+  --el-color-primary: #0071e3;
+  --el-color-primary-light-3: #0077ed;
+  --el-color-primary-dark-2: #0062c4;
+  --el-color-success: #34c759;
+  --el-color-success-light-3: #5dd47a;
+  --el-color-success-light-9: #ebfaef;
+  --el-color-warning: #ff9500;
+  --el-color-warning-light-3: #ffaa33;
+  --el-color-warning-light-9: #fff4e6;
+  --el-color-danger: #ff3b30;
+  --el-color-danger-light-3: #ff6259;
+  --el-color-danger-light-9: #ffebea;
+  --el-color-error: #ff3b30;
+  --el-border-color: #e5e5ea;
+  --el-border-color-light: #e5e5ea;
+  --el-border-color-lighter: #e5e5ea;
+  --el-border-color-extra-light: #f0f0f2;
+  --el-text-color-primary: #1d1d1f;
+  --el-text-color-regular: #1d1d1f;
+  --el-text-color-secondary: #6e6e73;
+  --el-text-color-placeholder: #86868b;
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f5f5f7;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-font-family: var(--apple-font-family);
 }
 
 /* 等宽数字排版：金额、比例、单号、时间戳、分页总数 */
@@ -63,5 +91,23 @@
 }
 
 .apple-table .ant-pagination-total-text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Element Plus 表格与分页：与 .apple-table 保持同等紧凑度与等宽数字 */
+.apple-table.el-table,
+.apple-table .el-table {
+  font-size: 13px;
+}
+
+.apple-table th.el-table__cell {
+  background: var(--apple-bg-container);
+  color: var(--apple-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.apple-table .el-pagination__total,
+.el-pagination__total {
   font-variant-numeric: tabular-nums;
 }
