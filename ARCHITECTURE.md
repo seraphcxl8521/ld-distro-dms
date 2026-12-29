@@ -1,7 +1,7 @@
 # Architecture
 
 > 职责：记录已确认的系统结构、模块边界、依赖关系、数据归属与运行拓扑。
-> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-28）；已初始化 8 模块后端骨架、Flyway `V1__init_schema.sql`（26 张核心表）、自动化门禁与双端 Vue 3 前端骨架；`dms-tenant-iam`、`dms-commission`、`dms-distributor`、`dms-order`、`dms-settlement` 与 `dms-integration` 模块均已实现并通过各自独立验收（历史记录见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)）。当前分支 `feat/document-query-csv-export`（相对 `main` 基线 `09b6438`）已按 Issue #9 / [013-document-query-time-fields-and-controlled-export.md](docs/design-docs/013-document-query-time-fields-and-controlled-export.md) 完成 8 类核心业务单据业务时间字段补齐与配套索引、开放回调可选业务时间扩展、全仓统一 `timeField`/`from`/`to`/`sortBy`/`sortDir` 查询白名单、订单行与打款执行单独立分页查询，以及租户与分销商双通道同步流式 UTF-8 BOM CSV 受控导出（租户域读权限 AND `export:execute`、分销商 `ACTIVE` 仅本人数据、93 天时间窗、超限预检 `422`/`42219` 无残缺 CSV、Redis 限流 `429` + `Retry-After`、RFC-4180 与防公式注入、PII 脱敏、结构化导出审计）；最新实测 `make verify-backend` **1205/1205** 通过、`make verify-integration` 真实 MySQL + Redis **38/38** 通过（含新增 `DocumentTimeQueryMysqlRedisIntegrationTest` 2 与 `DocumentExportSecurityMysqlRedisIntegrationTest` 2），Schema 快照无漂移（迁移脚本 SHA-256 `c196515b39b3075dac7d5704cafe11336f58495457e1f12678e91a52aa5a0592`）；独立集成验收 A1–A5 累计 **197/197 PASS**（0 阻断/高危/中危缺陷，验收计划归档于 `docs/exec-plans/completed/2026-12-28-document-query-and-export-acceptance.md`）；双端前端构建本轮未复跑（历史通过），生产备份恢复演练、真实浏览器 E2E 与受控导出独立浏览器 E2E 仍为 `Not measured`。
+> 当前状态：已确认核心架构、技术栈与模块边界基线（确认日期：2026-12-26，基线日期：2026-12-29）；`main`（`58395cd`）已合入 8 模块后端（`dms-common`/`dms-tenant-iam`/`dms-distributor`/`dms-order`/`dms-commission`/`dms-settlement`/`dms-integration`/`dms-app`）、Flyway `V1__init_schema.sql`（26 张核心表）与双端 Vue 3 前端（`frontend-admin` 已全量对接并完成 Element Plus 迁移，`frontend-mobile` 骨架就绪）。Issue #9 业务时间补齐、统一查询白名单与双端受控 CSV 导出（[013-document-query-time-fields-and-controlled-export.md](docs/design-docs/013-document-query-time-fields-and-controlled-export.md)）、Issue #11 `frontend-admin` 全量对接与二次独立复测 Passing、Issue #13 Element Plus 全量迁移及缺陷修复复测（75/75 PASS）均已合入并归档。最新全量门禁：`make verify-backend` **1209/1209**、`make verify-integration` 真实 MySQL + Redis **39/39**、`make verify-frontend` 退出码 0（`frontend-admin` Vitest 9 文件 55/55 + 双端构建），Schema 快照无漂移（迁移脚本 SHA-256 `c196515b39b3075dac7d5704cafe11336f58495457e1f12678e91a52aa5a0592`）。Issue #15 运维基线已收敛为 `192.168.0.200:10020` 单机 Docker Compose + frp/阿里云 ECS `:10020` 外网透传（见 [014-ops-baseline-and-single-node-deployment.md](docs/design-docs/014-ops-baseline-and-single-node-deployment.md) 与 [docs/RELIABILITY.md](docs/RELIABILITY.md)）；生产备份恢复演练与真实浏览器全量 E2E 仍为 `Not measured`，详见 [docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)。
 
 ## 已知仓库事实与已确认基线
 
@@ -10,9 +10,9 @@
 | 仓库名 | `ld-distro-dms`（多租户 B2B2C 多级分销商管理系统） |
 | 许可证 | Apache License 2.0 |
 | 后端技术栈 | Java 21 (LTS) + Spring Boot 3.4.x + Maven 多模块 + MySQL 8.0 + MyBatis-Plus 3.5.x + Flyway + Sa-Token + Redis (Redisson) + ShedLock（详见 [004-tech-stack-and-infrastructure.md](docs/design-docs/004-tech-stack-and-infrastructure.md)） |
-| 前端技术栈 | Vue 3 + Vite + TypeScript + Pinia + pnpm（PC：`Ant Design Vue`；移动端：`uni-app CLI + Wot Design Uni`），详见 [docs/FRONTEND.md](docs/FRONTEND.md) |
+| 前端技术栈 | Vue 3 + Vite + TypeScript + Pinia + pnpm（PC：`Element Plus`；移动端：`uni-app CLI + Wot Design Uni`），详见 [docs/FRONTEND.md](docs/FRONTEND.md) |
 | 领域术语表 | [GLOSSARY.md](GLOSSARY.md) |
-| 源码 / 构建 | 已初始化：后端 Maven 8 模块骨架（`dms-common` 等 8 模块）、`dms-app` 启动配置与迁移脚本；`frontend-admin`、`frontend-mobile` 基础骨架；统一验证入口 `make verify` |
+| 源码 / 构建 | 后端 Maven 8 模块（`dms-common` 等 8 模块）与 `dms-app` 启动配置、迁移脚本均已实现；`frontend-admin` 已全量对接（Element Plus），`frontend-mobile` 骨架就绪；统一验证入口 `make verify` |
 
 ## 系统上下文与定位
 
@@ -56,11 +56,11 @@
 
 ## 部署与运行拓扑
 
-待确认：本地开发、测试、生产环境拓扑与中间件清单。运行与运维约定见 [docs/RELIABILITY.md](docs/RELIABILITY.md)。
+已确认基线（2026-12-29，详见 [014-ops-baseline-and-single-node-deployment.md](docs/design-docs/014-ops-baseline-and-single-node-deployment.md)）：生产采用 `192.168.0.200:10020` 单机 Docker Compose（Nginx 仅映射 `0.0.0.0:10020:80`，`dms-app` 仅 `127.0.0.1:18080:8080`，MySQL/Redis 零宿主机暴露），外网经 frp / 阿里云 ECS `:10020` 透传；发布采用单槽 30 秒切换与失败自动回滚。本地开发与仿真通过 `make demo-up` / `make local-up` 使用同一套镜像定义，三环境同源。运行、备份恢复与发布运维约定见 [docs/RELIABILITY.md](docs/RELIABILITY.md) 与 `deploy/README.md`。
 
 ## 架构决策记录
 
-架构级取舍统一登记在 [docs/design-docs/index.md](docs/design-docs/index.md)，长期设计信念见 [docs/design-docs/core-beliefs.md](docs/design-docs/core-beliefs.md)。业务单据时间字段、统一查询契约与双通道受控 CSV 导出见 [013-document-query-time-fields-and-controlled-export.md](docs/design-docs/013-document-query-time-fields-and-controlled-export.md)。
+架构级取舍统一登记在 [docs/design-docs/index.md](docs/design-docs/index.md)，长期设计信念见 [docs/design-docs/core-beliefs.md](docs/design-docs/core-beliefs.md)。业务单据时间字段、统一查询契约与双通道受控 CSV 导出见 [013-document-query-time-fields-and-controlled-export.md](docs/design-docs/013-document-query-time-fields-and-controlled-export.md)，运维与单机部署基线见 [014-ops-baseline-and-single-node-deployment.md](docs/design-docs/014-ops-baseline-and-single-node-deployment.md)。
 
 ## 维护规则
 

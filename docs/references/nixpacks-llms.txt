@@ -1,31 +1,23 @@
 nixpacks-llms.txt
 =================
 
-STATUS
-Placeholder. Nixpacks has not been confirmed as part of this project's build or deployment stack.
+STATUS: Not Adopted
+Nixpacks is not used by this project. The repository builds with standard multi-stage Dockerfiles (Maven for the Java 21 backend, pnpm for the Vue 3 frontends) orchestrated by Docker Compose; see deploy/ and deploy/README.md.
 
 PROJECT USAGE
-Unconfirmed. The repository contains no Nixpacks configuration or deployment files.
+Not applicable. The repository contains no Nixpacks configuration (no nixpacks.toml and no Nixpacks build in CI or release scripts).
 
 PURPOSE
-If the project adopts Nixpacks, keep an LLM-friendly reference for its supported behavior and project-specific configuration here.
+Reference placeholder kept only to make the non-adoption explicit. Do not add Nixpacks configuration without a new architecture decision.
 
-SOURCE METADATA TO FILL
-- Title:
-- URL:
-- Nixpacks version:
-- Retrieved at:
-- Scope:
-
-CONTENT TO ADD
-- Supported Nixpacks version and pinned runtime versions.
-- Relevant build and start commands.
-- Environment-variable contract (names and meaning only; never secret values).
-- Ports, health checks, volumes, and persistent-storage constraints.
-- Deployment caveats and unsupported cases.
+SOURCE METADATA
+- Title: Nixpacks
+- URL: https://nixpacks.com/
+- Version / commit: not pinned (not adopted)
+- Retrieved at: 2026-12-29
+- Scope: Build and deployment tooling
 
 UPDATE RULES
-- Replace this placeholder only after Nixpacks is actually adopted.
-- Keep source metadata and retrieval date.
-- Put operational decisions and runbooks in docs/RELIABILITY.md.
+- Keep STATUS: Not Adopted until an accepted ADR adopts Nixpacks.
+- Put operational decisions and runbooks in docs/RELIABILITY.md and deploy/README.md.
 - Never include tokens, credentials, or real environment values.
