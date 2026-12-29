@@ -135,7 +135,7 @@ onMounted(loadTiers)
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'upgradeRule'">
             <span v-if="!hasRuleThreshold(record.upgradeRule)" class="rule-empty">不限制</span>
-            <div v-else class="rule-summary">
+            <div v-else class="rule-summary tabular-nums">
               <span class="rule-mode">{{ isAnyMode(record.upgradeRule) ? '任一满足' : '全部满足' }}：</span>
               <span v-if="record.upgradeRule.minSettledSalesAmount && record.upgradeRule.minSettledSalesAmount > 0">
                 已结算销售金额 ≥ <MoneyText :cents="record.upgradeRule.minSettledSalesAmount" :colorize="false" />
@@ -144,7 +144,7 @@ onMounted(loadTiers)
                 已结算订单数 ≥ {{ record.upgradeRule.minSettledOrderCount }}
               </span>
               <span v-if="record.upgradeRule.minDirectActiveCount && record.upgradeRule.minDirectActiveCount > 0">
-                直属活跃分销商数 ≥ {{ record.upgradeRule.minDirectActiveCount }}
+                直推有效分销商数 ≥ {{ record.upgradeRule.minDirectActiveCount }}
               </span>
             </div>
           </template>
