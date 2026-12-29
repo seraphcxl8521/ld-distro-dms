@@ -20,6 +20,23 @@
 
 ```text
 Date: 2026-12-29
+Commit: c8412af + 文档提交（feat/frontend-element-plus，Issue #13 / PR #14 验收 Bug 修复 B1–B3）
+Checks:
+- 独立工作树 `pi` worker 修复（B1 `c1ff6c2`、B2 `cced9d5`），主任务合流 `314a1af`、`c8412af` 后基础范围验证：
+  -> B1：`RuleOverrideSection.vue` `.entry-row` 与 `RuleSimulatePanel.vue` `.chain-row` 补充 `:deep(.el-input-group__prepend), :deep(.el-input-group__append) { padding: 0 10px; }`（各 +5 行，无业务逻辑改动）；worker 自检 `pnpm type-check && pnpm test` 退出码 0（Vitest 9 文件 55/55）
+  -> B2：`SettlementAccountDetailDrawer.vue` `.detail-meta` 网格替换为 `<el-descriptions :column="2" border size="small">`，保留分销商 ID、账户 ID、账户状态 `StatusBadge`、更新时间 `tabular-nums` 4 字段，删除 `.detail-meta`/`.meta-item`/`.meta-label`/`.meta-value` 死样式，`.bucket-grid`/`.detail-hint` 未改；worker 自检 `pnpm type-check && pnpm test -- --run` 退出码 0（Vitest 9 文件 55/55）
+  -> 合流后 `make verify-frontend` 退出码 0：frontend-admin `vue-tsc --noEmit` + Vitest 9 文件 55/55 + `vite build`（built in 2.40s）；frontend-mobile `vue-tsc --noEmit` + `build:h5` + `build:mp-weixin`（DONE Build complete，仅 wot-design-uni Dart Sass 弃用警告）
+  -> `rg -n 'ant-design-vue|@ant-design|<a-|\.ant-' frontend-admin/src` 0 命中（exit 1）
+  -> 临时工作树 `ep-bug-b1`/`ep-bug-b2` 与分支已删除；修复计划与 2 份 Spec 已归档至 docs/exec-plans/completed/2026-12-29-frontend-element-plus-bugfix.md 与 2026-12-29-frontend-element-plus-bugfix-specs/
+Result: 全部通过；验收遗留 2 项 Low 均已修复（Low-1 迁移引入 padding 压缩、Low-2 详情抽屉未用 el-descriptions）
+Scope:
+- Issue #13 验收 Bug 修复 B1–B3；仅改 3 个 `.vue` 文件与文档，未重跑全量后端单测或 317 项隔离环境集成回归
+Unverified / failing:
+- 无；修复后未再做隔离环境浏览器复验（以 `make verify-frontend` 与静态检查为准）
+```
+
+```text
+Date: 2026-12-29
 Commit: 080b5b9 + 验收记录提交（feat/frontend-element-plus，Issue #13 / PR #14 独立集成验收 A0–A3）
 Checks:
 - 独立集成验收（隔离环境 MySQL 127.0.0.1:18701 / Redis 127.0.0.1:18702 / 后端 dms-app 127.0.0.1:18703 / 前端 frontend-admin 127.0.0.1:18704；7 个 `codex` 子任务只验不改源码，独立无痕浏览器上下文；验收后环境已销毁；验收计划已归档至 docs/exec-plans/completed/2026-12-29-frontend-element-plus-acceptance.md，子任务 Spec 目录 2026-12-29-frontend-element-plus-acceptance-specs/ 共 7 份）：

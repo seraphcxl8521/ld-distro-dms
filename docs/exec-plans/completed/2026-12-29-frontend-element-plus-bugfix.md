@@ -1,6 +1,6 @@
 # frontend-admin Element Plus 迁移验收 Bug 修复实现计划（Issue #13 / PR #14）
 
-- **状态**：Active（计划已确认并落盘，待启动执行）
+- **状态**：Completed
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#13 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus](https://github.com/seraphcxl8521/ld-distro-dms/issues/13)
 - **关联 Draft PR**：[#14 refactor(frontend-admin): 将 PC 管理端组件库从 Ant Design Vue 4 迁移至 Element Plus (#13)](https://github.com/seraphcxl8521/ld-distro-dms/pull/14)
@@ -37,14 +37,14 @@
 
 | 状态 | 编号 | 子任务名称 | 预估时长 | 难度分 | 临时工作树 / 分支 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [~] | B1 | 修复分润覆盖抽屉与试算链路窄组合输入框 padding 压缩 | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b1` / `fix/ep-bug-b1-override-input` | `pi` | [B1](2026-12-29-frontend-element-plus-bugfix-specs/B1-commission-input-group-padding.md) |
+| [x] | B1 | 修复分润覆盖抽屉与试算链路窄组合输入框 padding 压缩 | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b1` / `fix/ep-bug-b1-override-input` | `pi` | [B1](2026-12-29-frontend-element-plus-bugfix-specs/B1-commission-input-group-padding.md) |
 | [x] | B2 | 结算账户详情抽屉元数据区统一改为 `el-descriptions` | 4 分钟 | 1 | `../ld-distro-dms-ep-bug-b2` / `fix/ep-bug-b2-account-desc` | `pi` | [B2](2026-12-29-frontend-element-plus-bugfix-specs/B2-settlement-account-descriptions.md) |
 
 ### Wave 2：合流、基础范围验证与文档收尾（主任务串行，不开新工作树）
 
 | 状态 | 编号 | 子任务名称 | 预估时长 | 难度分 | 工作树 | 执行体 |
 | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | B3 | 合并 `B1`/`B2` 分支、清理临时工作树、运行基础范围前端验证 `make verify-frontend` 与静态零残留检查、更新 `docs/QUALITY_SCORE.md` 并归档计划至 `completed/` | 5 分钟 | 1 | 主工作树 | 主任务 |
+| [x] | B3 | 合并 `B1`/`B2` 分支、清理临时工作树、运行基础范围前端验证 `make verify-frontend` 与静态零残留检查、更新 `docs/QUALITY_SCORE.md` 并归档计划至 `completed/` | 5 分钟 | 1 | 主工作树 | 主任务 |
 
 ## 基础范围测试策略（不要求全覆盖）
 
@@ -67,9 +67,9 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | 委派智能体（难度） | startedAt | 状态 | 备注 / 产物 |
 | --- | --- | --- | --- | --- | --- | --- |
-| B1 | `ctx_a7b601046797` / `task_0762aaa41104` | `../ld-distro-dms/ep-bug-b1` / `seraphcxl8521/ep-bug-b1` | `pi`（1） | 2026-12-29 20:45 CST | Running | 已派发，待 worker_done |
+| B1 | `ctx_a7b601046797` / `task_0762aaa41104` | `../ld-distro-dms/ep-bug-b1` / `seraphcxl8521/ep-bug-b1` | `pi`（1） | 2026-12-29 20:45 CST | Done | 提交 `c1ff6c2`；type-check 0，Vitest 55/55 |
 | B2 | `ctx_630a4c5fa63e` / `task_8f342eb60f06` | `../ld-distro-dms/ep-bug-b2` / `seraphcxl8521/ep-bug-b2` | `pi`（1） | 2026-12-29 20:45 CST | Done | 提交 `cced9d5`；type-check 0，Vitest 55/55 |
-| B3 | -（主任务） | 主工作树 / `feat/frontend-element-plus` | 主任务（1） | - | Pending | 待 Wave 1 完成后执行 |
+| B3 | -（主任务） | 主工作树 / `feat/frontend-element-plus` | 主任务（1） | 2026-12-29 20:46 CST | Done | 合流 `314a1af`、`c8412af`；临时工作树与分支已清理；`make verify-frontend` exit 0；零残留 0 命中 |
 
 ### 巡检日志
 
@@ -77,7 +77,11 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-29 20:45 CST | 派发登记 | B1 0m / B2 0m | 两个 `pi` worker 已就绪（`ctx_a7b601046797`、`ctx_630a4c5fa63e`） | 已登记台账，启动 5 分钟巡检 cron |
 | 2026-12-29 20:46 CST | worker_done | B1 1m / B2 1m | B2 已提交 `cced9d5`（仅 `SettlementAccountDetailDrawer.vue` 与 B2 Spec），type-check 0、Vitest 55/55；B1 工作树已有 2 文件改动（各 +5 行 padding 覆写），仍在运行验证 | 登记 B2 Done，等待 B1 回报 |
+| 2026-12-29 20:47 CST | worker_done / 进入 B3 | B1 2m / B2 2m | B1 已提交 `c1ff6c2`（`RuleOverrideSection.vue`、`RuleSimulatePanel.vue` 各 +5 行，B1 Spec），type-check 0、Vitest 55/55；B1/B2 均仅改 Spec 允许文件 | 合流 B1/B2 到 `feat/frontend-element-plus`，删除临时工作树与分支，执行 B3 验证与文档收尾，删除巡检 cron |
 
 ## 结果（完成时填写）
 
-- 待执行完成后补充合流提交、基础范围验证命令与输出、`docs/QUALITY_SCORE.md` 更新记录与归档路径。
+- **合流提交**：`314a1af`（Merge `ep-bug-b1`，含 `c1ff6c2`）、`c8412af`（Merge `ep-bug-b2`，含 `cced9d5`）；临时工作树 `../ld-distro-dms/ep-bug-b1`、`../ld-distro-dms/ep-bug-b2` 与分支 `seraphcxl8521/ep-bug-b1`、`seraphcxl8521/ep-bug-b2` 已删除。
+- **基础范围验证**：`make verify-frontend` 退出码 0（frontend-admin `vue-tsc --noEmit` + Vitest 9 文件 55/55 + `vite build` built in 2.40s；frontend-mobile `vue-tsc --noEmit` + `build:h5` + `build:mp-weixin` DONE Build complete）；`rg -n 'ant-design-vue|@ant-design|<a-|\.ant-' frontend-admin/src` 0 命中。
+- **改动清单**：`RuleOverrideSection.vue` `.entry-row` +5 行 padding 覆写；`RuleSimulatePanel.vue` `.chain-row` +5 行同款覆写；`SettlementAccountDetailDrawer.vue` `.detail-meta` 网格替换为 `<el-descriptions :column="2" border size="small">` 并删除 4 个死样式（-49/+17 行）。
+- **文档**：`docs/QUALITY_SCORE.md` 追加 Issue #13 验收 Bug 修复验证记录；本计划与 2 份 Spec 归档至 `docs/exec-plans/completed/2026-12-29-frontend-element-plus-bugfix*`。
