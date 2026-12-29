@@ -40,7 +40,7 @@ export const commissionRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/commission/records',
     name: 'tenant-commission-records',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/commission/CommissionRecordListView.vue'),
     meta: {
       channel: 'tenant',
       title: '分润明细',
@@ -51,7 +51,7 @@ export const commissionRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/commission/reversals',
     name: 'tenant-commission-reversals',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/commission/CommissionReversalListView.vue'),
     meta: {
       channel: 'tenant',
       title: '分润冲正',
