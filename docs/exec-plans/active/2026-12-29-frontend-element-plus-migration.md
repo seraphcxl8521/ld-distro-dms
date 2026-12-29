@@ -60,7 +60,7 @@
 | T2.7 | Wave 2 | 订单行明细与逆向订单列表 | 是（`feat/ep-t2-7-order-sub`） | 4–5 分钟 | 1 | `pi` | [T2.7](2026-12-29-frontend-element-plus-migration-specs/T2.7-order-sub.md) | Done | 2026-12-29 18:33 | 26f12c3；type-check/test 55/55；零残留 |
 | T2.8 | Wave 2 | 分润规则/明细/冲正列表与详情 | 是（`feat/ep-t2-8-commission-lists`） | 5–6 分钟 | 2 | `pi` | [T2.8](2026-12-29-frontend-element-plus-migration-specs/T2.8-commission-lists.md) | Done | 2026-12-29 18:33 | 0fe8d17；type-check/test 55/55/build；零残留 |
 | T3.1 | Wave 3 | 分支合流、卸载 Ant Design 与零残留清理 | 否（主工作树 / `feat/frontend-element-plus`） | 5–6 分钟 | 3 | `claude` | [T3.1](2026-12-29-frontend-element-plus-migration-specs/T3.1-merge-cleanup.md) | Done | 2026-12-29 18:54 | 2921568；16 分支合流；零残留；type-check/test 55/55/build；子工作树与分支已清理 |
-| T3.2 | Wave 3 | 基础范围验证与浏览器冒烟测试 | 否（主工作树 / `feat/frontend-element-plus`） | 5–6 分钟 | 2 | `pi` | [T3.2](2026-12-29-frontend-element-plus-migration-specs/T3.2-basic-verification.md) | Pending | - | - |
+| T3.2 | Wave 3 | 基础范围验证与浏览器冒烟测试 | 否（主工作树 / `feat/frontend-element-plus`） | 5–6 分钟 | 2 | `pi` | [T3.2](2026-12-29-frontend-element-plus-migration-specs/T3.2-basic-verification.md) | Running | 2026-12-29 18:57 | dispatch ctx_495224f62a25 |
 | T3.3 | Wave 3 | 权威文档同步与结果登记 | 否（主工作树 / `feat/frontend-element-plus`） | 4–5 分钟 | 1 | `pi` | [T3.3](2026-12-29-frontend-element-plus-migration-specs/T3.3-docs-sync.md) | Pending | - | - |
 
 ## 主任务巡检与超时熔断协议
