@@ -14,7 +14,7 @@ fi
 
 PUBLIC_PORT="${PUBLIC_PORT:-10020}"
 DATA_ROOT="${DATA_ROOT:-/data/dms}"
-BACKUP_STATE_DIR="${BACKUP_STATE_DIR:-/var/lib/dms-backup}"
+BACKUP_STATE_DIR="${BACKUP_STATE_DIR:-${DATA_ROOT}/backup-state}"
 DISK_THRESHOLD_PCT="${DISK_THRESHOLD_PCT:-80}"
 MYSQL_CONN_THRESHOLD_PCT="${MYSQL_CONN_THRESHOLD_PCT:-80}"
 REDIS_MEMORY_THRESHOLD_PCT="${REDIS_MEMORY_THRESHOLD_PCT:-80}"
@@ -124,8 +124,8 @@ if [[ "${compose_ready}" == true ]] && is_running mysql; then
 fi
 
 if [[ "${mysql_ping_ok}" == true ]]; then
-  threads_connected="$(mysql_query "SHOW STATUS LIKE 'Threads_connected'" | awk 'NR == 1 { print $2 }')"
-  max_connections="$(mysql_query "SHOW VARIABLES LIKE 'max_connections'" | awk 'NR == 1 { print $2 }')"
+  threads_connected="$(mysql_query "SHOW GLOBAL STATUS LIKE 'Threads_connected'" | awk 'NR == 1 { print $2 }')"
+  max_connections="$(mysql_query "SHOW GLOBAL VARIABLES LIKE 'max_connections'" | awk 'NR == 1 { print $2 }')"
   if [[ ! "${threads_connected}" =~ ^[0-9]+$ || ! "${max_connections}" =~ ^[0-9]+$ || "${max_connections}" == "0" ]]; then
     add_alert "MySQL 连接数查询失败"
   else
