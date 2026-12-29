@@ -5,7 +5,7 @@ export const settlementRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/settlement/accounts',
     name: 'tenant-settlement-accounts',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/settlement/SettlementAccountListView.vue'),
     meta: {
       channel: 'tenant',
       title: '结算账户',
@@ -16,7 +16,7 @@ export const settlementRoutes: RouteRecordRaw[] = [
   {
     path: '/tenant/settlement/ledger',
     name: 'tenant-settlement-ledger',
-    component: () => import('@/views/PlaceholderView.vue'),
+    component: () => import('@/views/tenant/settlement/SettlementLedgerListView.vue'),
     meta: {
       channel: 'tenant',
       title: '资金流水',
