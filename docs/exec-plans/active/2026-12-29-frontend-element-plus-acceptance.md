@@ -1,6 +1,6 @@
 # frontend-admin Element Plus 迁移独立集成验收计划（Issue #13 / PR #14）
 
-- **状态**：Active（计划已确认，待启动执行）
+- **状态**：Completed（A0–A3 全部完成，最终判定 Passing，已归档至 `docs/exec-plans/completed/`）
 - **主协调者**：主任务协调者（负责测试环境搭建维护、台账登记、主任务对话内 5 分钟巡检、25/30 分钟熔断与最终汇总清理）
 - **独立验收执行体**：`codex` 智能体（只验不改代码，严禁碰测试环境）
 - **创建日期**：2026-12-29
@@ -59,7 +59,7 @@
 
 ### Wave A3：验收汇总判定与隔离环境销毁（主任务独占，串行）
 
-- [ ] **A3**：汇总 `A1.1–A2.2` 全部断言与缺陷定级，输出 Passing / Failing 判定并登记至 `docs/QUALITY_SCORE.md`，彻底停止并销毁隔离前端、后端、MySQL、Redis 容器及临时凭据文件，确认端口 `18701–18704` 清空，更新 Draft PR #14 验收结论评论。
+- [x] **A3**：汇总 `A1.1–A2.2` 全部断言与缺陷定级，输出 Passing / Failing 判定并登记至 `docs/QUALITY_SCORE.md`，彻底停止并销毁隔离前端、后端、MySQL、Redis 容器及临时凭据文件，确认端口 `18701–18704` 清空，更新 Draft PR #14 验收结论评论。
 
 ## 主任务对话内 5 分钟巡检与 25/30 分钟熔断治理协议
 
@@ -93,10 +93,13 @@
 
 ## 结果（完成时填写）
 
-- 最终判定：待执行
-- 断言统计：待执行
-- 缺陷清单与定级：待执行
-- 隔离环境清理核验：待执行
+- 最终判定：**Passing**（0 Blocker / 0 High / 0 Medium，2 项 Low 非阻断；A1.1–A2.2 全部完成，A3 汇总清理完成）
+- 断言统计：A1.1 28/28 PASS + A1.2 38/38 PASS + A1.3 30/30 PASS + A1.4 30/30 PASS + A1.5 87/88 PASS（1 FAIL Low）+ A2.1 47/47 PASS + A2.2 56/56 PASS = **317 项断言：316 PASS / 1 FAIL**；全部子任务 `pageerror=0`（仅既有 `/favicon.ico` 404 噪声）。
+- 缺陷清单与定级：
+  - **Low-1（迁移引入，非阻断）**：`frontend-admin/src/views/tenant/commission/components/RuleOverrideSection.vue` 覆盖抽屉「定制比例（%）/按件固定金额」模式下，层级序号 `el-input`（`addon-before="第"` / `addon-after="级"`，外层 `width: 132px`）缺少 `.el-input-group__prepend/append` padding 覆写，内部输入区仅 2px，序号值视觉上几乎不可见；主编辑页 `CommissionRuleEditView.vue` 的 `.rate-row` 已有同款覆写（`:deep(.el-input-group__prepend), :deep(.el-input-group__append){ padding: 0 10px }`）。建议在 `RuleOverrideSection.vue` 的 `.entry-row` 补充同类覆写。证据：`/private/tmp/dms-epacc/A1.4/03-override-drawer.png`（临时目录已随环境清理）。
+  - **Low-2（基线既有，非本次迁移回归）**：`frontend-admin/src/views/tenant/settlement/components/SettlementAccountDetailDrawer.vue` 使用自定义 `.detail-meta` 网格而非 `el-descriptions`；`main` 基线原文件同样无 `a-descriptions`（迁移前即如此），功能与视觉正常，记为观察。
+  - 非阻断观察：`/favicon.ico` 404（既有）、导出成功后按钮不主动预置冷却（429 后进入倒计时，与 Issue #11 复测 O2 一致）、演示子树仅两层、调级/移线日志与回调 `resultSummaryJson` 演示数据为空。
+- 隔离环境清理核验：已停止隔离后端进程（:18703）与隔离前端进程（:18704），`docker rm -f ld-distro-dms-epacc-mysql ld-distro-dms-epacc-redis`，删除 `/private/tmp/dms-epacc`（含临时凭据）；复核端口 18701–18704 无监听、无 epacc 容器残留；隔离库内 `acc_ep_tmp_` 活跃记录为 0，演示基线 3 角色 / 2 账号 / 3 分销商 / 4 订单未受损（A2.2 已复核，append-only `cmn_outbox_event` 中 3 条临时事件随隔离库销毁一并清除）。
 | 19:34:44 | 定时巡检（cron，主任务对话） | A1.3 11.0m / A1.4 11.0m / A1.5 11.0m | A1.3 已跑完脚本（截图 10 张，pageerror=0），正在复核结果 JSON；A1.4 已 30/30 断言通过（试算合计 700 分=¥7.00、明细 ¥5.00+¥2.00），正在目检截图；A1.5 已执行大部分断言，favicon 404 定性为既有非缺陷，正在补 422/42200 前端 ElMessage 提示探针；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 继续；无 25m 预警 |
 | 19:39:43 | 定时巡检（cron，主任务对话） | A1.4 16.0m / A1.5 16.0m | A1.3 完成（30 PASS）；A1.4 正在目检截图（已 30/30 断言通过），尚未写 Spec；A1.5 已写完 Spec 已完成记录（结算账户/流水/系统域只读断言 PASS），待回报；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 继续；无 25m 预警 |
 | 19:44:44 | 定时巡检（cron，主任务对话） | A1.4 21.0m | A1.1/A1.2/A1.3/A1.5 完成；A1.4 30/30 断言已通过、已补拍试算合计行 ¥7.00 与明细抽屉证据截图（summary MoneyText tabular-nums），尚未写 Spec；已 send 提醒立即写记录并回报；隔离端口 18701–18704 全部 LISTEN，后端 health 200、前端 200 | 继续；19:48 起若未交付发交接预警 |
