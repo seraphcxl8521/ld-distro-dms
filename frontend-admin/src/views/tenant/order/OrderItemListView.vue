@@ -134,7 +134,22 @@ const total = ref(0)
 const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
-const hasLoaded = ref(false)
+const filterResetKey = ref(0)
+
+const hasActiveFilters = computed(() => {
+  const q = appliedQuery.value
+  return Boolean(
+    q.orderNo ||
+      q.externalOrderNo ||
+      q.distributorId !== undefined ||
+      q.orderStatus ||
+      (q.settlementHold !== undefined && q.settlementHold !== null) ||
+      q.externalSkuId ||
+      q.externalCategoryId ||
+      q.from ||
+      q.to,
+  )
+})
 
 const pagination = computed<TablePaginationConfig>(() => ({
   current: pageNo.value,
@@ -183,7 +198,6 @@ async function load() {
     const result = await fetchOrderItems(appliedQuery.value)
     rows.value = result.items ?? []
     total.value = result.total ?? 0
-    hasLoaded.value = true
   } catch (error) {
     message.error(error instanceof Error && error.message ? error.message : '订单行明细加载失败')
   } finally {
@@ -201,6 +215,14 @@ function handleReset(doc: DocumentFilterQuery) {
   resetFilters()
   pageNo.value = 1
   appliedQuery.value = buildQuery(doc, 1, pageSize.value)
+  void load()
+}
+
+function handleResetAll() {
+  filterResetKey.value += 1
+  resetFilters()
+  pageNo.value = 1
+  appliedQuery.value = buildQuery(defaultQuery, 1, pageSize.value)
   void load()
 }
 
@@ -257,6 +279,7 @@ onMounted(() => {
     <PageHeader title="订单行明细" subtitle="按订单行维度查询与受控导出，时间范围语义为左闭右开 [from, to)" />
 
     <DocumentFilterBar
+      :key="filterResetKey"
       :time-field-options="timeFieldOptions"
       :sort-by-options="sortByOptions"
       :loading="loading"
@@ -311,7 +334,22 @@ onMounted(() => {
         <ExportCsvButton :url="ORDER_ITEM_ENDPOINTS.export" :params="exportParams" />
       </div>
 
+      <div v-if="!loading && rows.length === 0" class="empty-state">
+        <a-empty :description="hasActiveFilters ? '当前筛选条件下无匹配记录' : '暂无数据'">
+          <template #description>
+            <div class="empty-description">
+              <span class="empty-title">{{ hasActiveFilters ? '当前筛选条件下无匹配记录' : '暂无数据' }}</span>
+              <span class="empty-hint">
+                {{ hasActiveFilters ? '可调整筛选条件或重置后重试' : '尚未产生订单行明细' }}
+              </span>
+            </div>
+          </template>
+          <a-button v-if="hasActiveFilters" @click="handleResetAll">重置筛选</a-button>
+        </a-empty>
+      </div>
+
       <a-table
+        v-else
         class="apple-table"
         :columns="columns"
         :data-source="rows"
@@ -320,7 +358,6 @@ onMounted(() => {
         :scroll="{ x: 2600 }"
         row-key="itemId"
         size="small"
-        :locale="{ emptyText: hasLoaded ? '当前筛选条件下无匹配记录' : '暂无数据' }"
         @change="handleTableChange"
       >
         <template #bodyCell="{ column, record }">
@@ -386,5 +423,29 @@ onMounted(() => {
 .table-summary {
   color: #6e6e73;
   font-size: 13px;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 16px;
+}
+
+.empty-description {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.empty-title {
+  color: #1d1d1f;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.empty-hint {
+  color: #86868b;
+  font-size: 12px;
 }
 </style>
