@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons-vue'
+import { ElMessage, vLoading } from 'element-plus'
+import { Delete, Edit, Plus } from '@element-plus/icons-vue'
 import {
   createRuleOverride,
   deleteRuleOverride,
@@ -75,21 +75,6 @@ const sortedOverrides = computed(() => {
     }
     return Number(a.id) - Number(b.id)
   })
-})
-
-const columns = computed(() => {
-  const base = [
-    { title: '覆盖维度', key: 'scopeType', width: 100 },
-    { title: '目标编码', dataIndex: 'externalTargetId', key: 'externalTargetId', width: 180 },
-    { title: '覆盖类型', key: 'mode', width: 140 },
-    { title: '生效策略', key: 'strategy', width: 160 },
-    { title: '规则配置摘要', key: 'summary' },
-    { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 170 },
-  ]
-  if (props.canWrite) {
-    base.push({ title: '操作', key: 'actions', width: 130 })
-  }
-  return base
 })
 
 const drawerOpen = ref(false)
@@ -413,17 +398,17 @@ async function handleSubmit() {
   try {
     if (editingOverrideId.value === null) {
       await createRuleOverride(props.ruleId, payload)
-      message.success('覆盖规则已新增')
+      ElMessage.success('覆盖规则已新增')
     } else {
       await updateRuleOverride(props.ruleId, editingOverrideId.value, payload)
-      message.success('覆盖规则已更新')
+      ElMessage.success('覆盖规则已更新')
     }
     drawerOpen.value = false
     emit('changed')
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '保存覆盖规则失败，请稍后重试'
     formError.value = text
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     submitting.value = false
   }
@@ -433,11 +418,11 @@ async function handleDelete(record: CommissionRuleOverrideView) {
   deletingId.value = record.id
   try {
     await deleteRuleOverride(props.ruleId, record.id)
-    message.success('覆盖规则已删除')
+    ElMessage.success('覆盖规则已删除')
     emit('changed')
   } catch (error) {
     const text = error instanceof ApiError ? error.message : '删除覆盖规则失败，请稍后重试'
-    message.error(text)
+    ElMessage.error(text)
   } finally {
     deletingId.value = null
   }
@@ -516,10 +501,9 @@ function previewRowScaled(val: string): string {
           针对特定商品 SKU 或类目覆盖默认分润策略，支持「不参与分润」「定制比例」与「按件固定金额」。
         </p>
       </div>
-      <a-button v-if="props.canWrite" type="primary" @click="openCreateDrawer">
-        <template #icon><PlusOutlined /></template>
+      <el-button v-if="props.canWrite" type="primary" :icon="Plus" @click="openCreateDrawer">
         新增覆盖规则
-      </a-button>
+      </el-button>
     </div>
 
     <div class="priority-banner">
@@ -532,121 +516,137 @@ function previewRowScaled(val: string): string {
       </span>
     </div>
 
-    <a-table
+    <el-table
+      v-loading="props.loading"
       class="apple-table"
-      :columns="columns"
-      :data-source="sortedOverrides"
-      :loading="props.loading"
-      :pagination="false"
+      :data="sortedOverrides"
       row-key="id"
       size="small"
     >
-      <template #emptyText>
+      <template #empty>
         <div class="empty-tip">暂无 SKU 或类目覆盖规则，所有订单行均按上方主规则计算。</div>
       </template>
 
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.key === 'scopeType'">
+      <el-table-column label="覆盖维度" width="100">
+        <template #default="{ row }">
           <StatusBadge
-            :tone="record.scopeType === 'SKU' ? 'info' : 'warning'"
-            :label="record.scopeType === 'SKU' ? 'SKU 覆盖' : '类目覆盖'"
+            :tone="row.scopeType === 'SKU' ? 'info' : 'warning'"
+            :label="row.scopeType === 'SKU' ? 'SKU 覆盖' : '类目覆盖'"
           />
         </template>
+      </el-table-column>
 
-        <template v-else-if="column.key === 'externalTargetId'">
-          <span class="target-code tabular-nums">{{ record.externalTargetId }}</span>
+      <el-table-column prop="externalTargetId" label="目标编码" width="180">
+        <template #default="{ row }">
+          <span class="target-code tabular-nums">{{ row.externalTargetId }}</span>
         </template>
+      </el-table-column>
 
-        <template v-else-if="column.key === 'mode'">
-          <StatusBadge :tone="getModeMeta(record).tone" :label="getModeMeta(record).label" />
+      <el-table-column label="覆盖类型" width="140">
+        <template #default="{ row }">
+          <StatusBadge :tone="getModeMeta(row).tone" :label="getModeMeta(row).label" />
         </template>
+      </el-table-column>
 
-        <template v-else-if="column.key === 'strategy'">
-          <span class="strategy-text">{{ getStrategyText(record) }}</span>
+      <el-table-column label="生效策略" width="160">
+        <template #default="{ row }">
+          <span class="strategy-text">{{ getStrategyText(row) }}</span>
         </template>
+      </el-table-column>
 
-        <template v-else-if="column.key === 'summary'">
+      <el-table-column label="规则配置摘要">
+        <template #default="{ row }">
           <div class="summary-lines tabular-nums">
-            <div v-for="(line, idx) in formatSummaryParts(record)" :key="idx">{{ line }}</div>
+            <div v-for="(line, idx) in formatSummaryParts(row)" :key="idx">{{ line }}</div>
           </div>
         </template>
+      </el-table-column>
 
-        <template v-else-if="column.key === 'updatedAt'">
-          <span class="time-text tabular-nums">{{ formatDateTime(record.updatedAt) }}</span>
+      <el-table-column prop="updatedAt" label="更新时间" width="170">
+        <template #default="{ row }">
+          <span class="time-text tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
         </template>
+      </el-table-column>
 
-        <template v-else-if="column.key === 'actions'">
-          <a-space :size="4">
-            <a-button type="link" size="small" @click="openEditDrawer(record)">
-              <template #icon><EditOutlined /></template>
+      <el-table-column v-if="props.canWrite" label="操作" width="130">
+        <template #default="{ row }">
+          <el-space :size="4">
+            <el-button link type="primary" size="small" :icon="Edit" @click="openEditDrawer(row)">
               编辑
-            </a-button>
-            <a-popconfirm
+            </el-button>
+            <el-popconfirm
               title="确定删除该覆盖规则吗？删除后该目标将恢复走上级覆盖或主规则。"
-              ok-text="确认删除"
-              cancel-text="取消"
-              :ok-button-props="{ danger: true }"
-              @confirm="handleDelete(record)"
+              confirm-button-text="确认删除"
+              cancel-button-text="取消"
+              confirm-button-type="danger"
+              @confirm="handleDelete(row)"
             >
-              <a-button type="link" size="small" danger :loading="deletingId === record.id">
-                <template #icon><DeleteOutlined /></template>
-                删除
-              </a-button>
-            </a-popconfirm>
-          </a-space>
+              <template #reference>
+                <el-button
+                  link
+                  type="danger"
+                  size="small"
+                  :icon="Delete"
+                  :loading="deletingId === row.id"
+                >
+                  删除
+                </el-button>
+              </template>
+            </el-popconfirm>
+          </el-space>
         </template>
-      </template>
-    </a-table>
+      </el-table-column>
+    </el-table>
 
-    <a-drawer
-      v-model:open="drawerOpen"
+    <el-drawer
+      v-model="drawerOpen"
       :title="drawerTitle"
-      :width="560"
-      :mask-closable="false"
+      :size="560"
+      :close-on-click-modal="false"
       destroy-on-close
     >
-      <a-alert
+      <el-alert
         v-if="formError"
         type="error"
         show-icon
-        :message="formError"
+        :closable="false"
+        :title="formError"
         style="margin-bottom: 16px"
       />
 
-      <a-form layout="vertical">
-        <a-row :gutter="12">
-          <a-col :span="10">
-            <a-form-item label="覆盖维度" required>
-              <a-radio-group v-model:value="formState.scopeType" button-style="solid" style="width: 100%">
-                <a-radio-button value="SKU" style="width: 50%; text-align: center">SKU</a-radio-button>
-                <a-radio-button value="CATEGORY" style="width: 50%; text-align: center">类目</a-radio-button>
-              </a-radio-group>
-            </a-form-item>
-          </a-col>
-          <a-col :span="14">
-            <a-form-item
+      <el-form label-position="top">
+        <el-row :gutter="12">
+          <el-col :span="10">
+            <el-form-item label="覆盖维度" required>
+              <el-radio-group v-model="formState.scopeType" style="width: 100%">
+                <el-radio-button value="SKU" style="width: 50%; text-align: center">SKU</el-radio-button>
+                <el-radio-button value="CATEGORY" style="width: 50%; text-align: center">类目</el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="14">
+            <el-form-item
               :label="formState.scopeType === 'SKU' ? '外部 SKU 编码' : '外部类目编码'"
               required
             >
-              <a-input
-                v-model:value="formState.externalTargetId"
+              <el-input
+                v-model="formState.externalTargetId"
                 :placeholder="formState.scopeType === 'SKU' ? '例如 SKU-1001' : '例如 CAT-BEAUTY'"
                 :maxlength="128"
               />
-            </a-form-item>
-          </a-col>
-        </a-row>
+            </el-form-item>
+          </el-col>
+        </el-row>
 
-        <a-form-item label="覆盖类型" required>
-          <a-radio-group
-            v-model:value="formState.mode"
-            button-style="solid"
+        <el-form-item label="覆盖类型" required>
+          <el-radio-group
+            v-model="formState.mode"
             @change="handleModeChange(formState.mode)"
           >
-            <a-radio-button value="EXCLUDE">不参与分润</a-radio-button>
-            <a-radio-button value="RATE_BPS">定制比例（%）</a-radio-button>
-            <a-radio-button value="FIXED_AMOUNT">按件固定金额（元/件）</a-radio-button>
-          </a-radio-group>
+            <el-radio-button value="EXCLUDE">不参与分润</el-radio-button>
+            <el-radio-button value="RATE_BPS">定制比例（%）</el-radio-button>
+            <el-radio-button value="FIXED_AMOUNT">按件固定金额（元/件）</el-radio-button>
+          </el-radio-group>
           <div class="field-hint">
             <template v-if="formState.mode === 'EXCLUDE'">
               命中该目标的订单行直接跳过算佣，不产生任何多级分润或等级极差。
@@ -658,19 +658,19 @@ function previewRowScaled(val: string): string {
               按单件固定金额（元/件）乘以数量算佣；若总佣金超过订单行实付分润基数，将按直推 → 间推 → 极差顺序截断。
             </template>
           </div>
-        </a-form-item>
+        </el-form-item>
 
         <template v-if="formState.mode !== 'EXCLUDE'">
-          <a-form-item label="覆盖分润策略">
-            <a-select v-model:value="formState.strategyChoice" @change="handleStrategyChange">
-              <a-select-option value="INHERIT">
+          <el-form-item label="覆盖分润策略">
+            <el-select v-model="formState.strategyChoice" @change="handleStrategyChange">
+              <el-option value="INHERIT">
                 继承主规则（当前：{{ STRATEGY_LABEL[props.mainStrategyType] }}）
-              </a-select-option>
-              <a-select-option value="MULTI_LEVEL_RATE">多级固定比例</a-select-option>
-              <a-select-option value="TIER_DIFF">等级极差</a-select-option>
-              <a-select-option value="HYBRID">混合（多级 + 极差）</a-select-option>
-            </a-select>
-          </a-form-item>
+              </el-option>
+              <el-option value="MULTI_LEVEL_RATE">多级固定比例</el-option>
+              <el-option value="TIER_DIFF">等级极差</el-option>
+              <el-option value="HYBRID">混合（多级 + 极差）</el-option>
+            </el-select>
+          </el-form-item>
 
           <div v-if="showLevelSection" class="config-block">
             <div class="config-block-head">
@@ -680,36 +680,30 @@ function previewRowScaled(val: string): string {
                   深度上限 1..{{ props.maxCommissionDepth }} 级
                 </span>
               </div>
-              <a-button size="small" @click="addLevelRow">
-                <template #icon><PlusOutlined /></template>
-                新增层级
-              </a-button>
+              <el-button size="small" :icon="Plus" @click="addLevelRow">新增层级</el-button>
             </div>
             <div class="entry-list">
               <div v-for="row in formState.levelRows" :key="row.uid" class="entry-row">
-                <a-input
-                  v-model:value="row.key"
-                  addon-before="第"
-                  addon-after="级"
-                  style="width: 132px"
-                  placeholder="1"
-                />
-                <a-input
-                  v-model:value="row.value"
-                  :addon-after="unitSuffix"
+                <el-input v-model="row.key" style="width: 132px" placeholder="1">
+                  <template #prepend>第</template>
+                  <template #append>级</template>
+                </el-input>
+                <el-input
+                  v-model="row.value"
                   style="flex: 1"
                   :placeholder="formState.mode === 'FIXED_AMOUNT' ? '例如 5.00' : '例如 8.00'"
-                />
+                >
+                  <template #append>{{ unitSuffix }}</template>
+                </el-input>
                 <span class="scaled-preview tabular-nums">{{ previewRowScaled(row.value) }}</span>
-                <a-button
-                  type="text"
-                  danger
+                <el-button
+                  text
+                  type="danger"
                   size="small"
+                  :icon="Delete"
                   :disabled="formState.levelRows.length <= 1"
                   @click="removeLevelRow(row.uid)"
-                >
-                  <template #icon><DeleteOutlined /></template>
-                </a-button>
+                />
               </div>
             </div>
           </div>
@@ -720,35 +714,29 @@ function previewRowScaled(val: string): string {
                 <span class="config-block-title">等级极差配置</span>
                 <span class="config-block-sub">按分销商等级序号（tierLevel）逐级取差值</span>
               </div>
-              <a-button size="small" @click="addTierRow">
-                <template #icon><PlusOutlined /></template>
-                新增等级
-              </a-button>
+              <el-button size="small" :icon="Plus" @click="addTierRow">新增等级</el-button>
             </div>
             <div class="entry-list">
               <div v-for="row in formState.tierRows" :key="row.uid" class="entry-row">
-                <a-input
-                  v-model:value="row.key"
-                  addon-before="等级 L"
-                  style="width: 132px"
-                  placeholder="1"
-                />
-                <a-input
-                  v-model:value="row.value"
-                  :addon-after="unitSuffix"
+                <el-input v-model="row.key" style="width: 132px" placeholder="1">
+                  <template #prepend>等级 L</template>
+                </el-input>
+                <el-input
+                  v-model="row.value"
                   style="flex: 1"
                   :placeholder="formState.mode === 'FIXED_AMOUNT' ? '例如 3.00' : '例如 5.00'"
-                />
+                >
+                  <template #append>{{ unitSuffix }}</template>
+                </el-input>
                 <span class="scaled-preview tabular-nums">{{ previewRowScaled(row.value) }}</span>
-                <a-button
-                  type="text"
-                  danger
+                <el-button
+                  text
+                  type="danger"
                   size="small"
+                  :icon="Delete"
                   :disabled="formState.tierRows.length <= 1"
                   @click="removeTierRow(row.uid)"
-                >
-                  <template #icon><DeleteOutlined /></template>
-                </a-button>
+                />
               </div>
             </div>
           </div>
@@ -764,15 +752,15 @@ function previewRowScaled(val: string): string {
             </strong>
           </div>
         </template>
-      </a-form>
+      </el-form>
 
       <template #footer>
         <div class="drawer-footer">
-          <a-button @click="drawerOpen = false">取消</a-button>
-          <a-button type="primary" :loading="submitting" @click="handleSubmit">保存覆盖规则</a-button>
+          <el-button @click="drawerOpen = false">取消</el-button>
+          <el-button type="primary" :loading="submitting" @click="handleSubmit">保存覆盖规则</el-button>
         </div>
       </template>
-    </a-drawer>
+    </el-drawer>
   </section>
 </template>
 
