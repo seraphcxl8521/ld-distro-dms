@@ -50,7 +50,7 @@ cd frontend-admin && pnpm type-check && pnpm test:unit -- --run
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending（待执行）
-- 已完成改动：-
-- 验证命令与结果：-
-- 剩余未完成项：-
+- 状态：Completed
+- 已完成改动：`frontend-admin/src/views/tenant/settlement/components/SettlementAccountDetailDrawer.vue` 将 `.detail-meta apple-card` 自定义网格替换为 `<el-descriptions :column="2" border size="small">`，保留分销商 ID、账户 ID、账户状态 `StatusBadge`、更新时间 `tabular-nums` 4 个字段；`.bucket-grid` 与 `.detail-hint` 未改；删除 `.detail-meta`、`.meta-item`、`.meta-label`、`.meta-value` 死样式；接口调用、Props/Emits、watch、`MoneyText`/`StatusBadge` 未改。
+- 验证命令与结果：`cd frontend-admin && pnpm type-check` 通过（exit 0）；`package.json` 无 `test:unit` 脚本，改跑 `pnpm test -- --run`（等价 `vitest run`）通过，9 个测试文件 55/55（exit 0）。
+- 剩余未完成项：无。
