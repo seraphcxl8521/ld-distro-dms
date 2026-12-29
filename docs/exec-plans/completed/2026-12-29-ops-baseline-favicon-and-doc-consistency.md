@@ -1,12 +1,12 @@
 # 运维基线、Favicon 404 治理与全仓文档一致性实现计划（Issue #15）
 
-- **状态**：Active（Wave 1/2 与 T3.1/T3.2a/T3.2b 均已完成，准备启动 T3.3 收口归档，子智能体统一使用 devin）
+- **状态**：Completed（Wave 1/2 与 T3.1/T3.2a/T3.2b/T3.3 全部完成，计划已归档至 `docs/exec-plans/completed/`）
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#15 feat(ops): 落地单机运维与发布基线（192.168.0.200:10020 + frp）、修复 favicon 404 与全仓文档一致性](https://github.com/seraphcxl8521/ld-distro-dms/issues/15)
 - **关联 Draft PR**：[#16 feat(ops): 落地单机运维与发布基线、修复 favicon 404 与全仓文档一致性 (#15)](https://github.com/seraphcxl8521/ld-distro-dms/pull/16)
 - **主工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline`
 - **主分支**：`feat/ops-baseline-and-cleanup`（基于 `main` `58395cd`）
-- **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/`
+- **子任务 Spec 目录**：`docs/exec-plans/completed/2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/`
 - **参考发布流程**：`ld-car-dealership-erp`（ADR-014 单槽 Docker 30 秒发布与自动回滚流程、`scripts/release-local.sh`、`deploy/` 目录结构）
 - **关联文档**：[RELIABILITY.md](../../RELIABILITY.md)、[SECURITY.md](../../SECURITY.md)、[ARCHITECTURE.md](../../../ARCHITECTURE.md)、[QUALITY_SCORE.md](../../QUALITY_SCORE.md)、[tech-debt-tracker.md](../tech-debt-tracker.md)
 
@@ -57,30 +57,30 @@
 
 | 状态 | 编号 | 子任务名称 | 预估时长 | 难度分 | 独立工作树 / 临时分支 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | T1.1 | 容器镜像底座与 Nginx 反代配置 | 5 分钟 | 2 | `../ld-distro-dms-ops-t1-1` / `ops/t1-1-docker-nginx` | `pi` | [T1.1](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.1-docker-images-and-nginx.md) |
-| [ ] | T1.2 | 本地仿真与单机生产 Compose 编排 + frp 模板 | 6 分钟 | 3 | `../ld-distro-dms-ops-t1-2` / `ops/t1-2-compose-frp` | `claude` | [T1.2](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.2-compose-and-frp-config.md) |
-| [ ] | T1.3 | 单槽 30s 发布回滚脚本、`Makefile` 扩展与 `deploy/README.md` | 6 分钟 | 3 | `../ld-distro-dms-ops-t1-3` / `ops/t1-3-release-makefile` | `claude` | [T1.3](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.3-release-script-and-makefile.md) |
-| [ ] | T1.4 | MySQL 全量/增量备份与 PITR 恢复脚本 | 5 分钟 | 2 | `../ld-distro-dms-ops-t1-4` / `ops/t1-4-backup-restore` | `pi` | [T1.4](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.4-mysql-backup-and-restore.md) |
-| [ ] | T1.5 | 四类轻量告警巡检脚本（通用 Webhook） | 5 分钟 | 2 | `../ld-distro-dms-ops-t1-5` / `ops/t1-5-ops-alert` | `pi` | [T1.5](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.5-ops-alert-script.md) |
+| [x] | T1.1 | 容器镜像底座与 Nginx 反代配置 | 5 分钟 | 2 | `../ld-distro-dms-ops-t1-1` / `ops/t1-1-docker-nginx` | `pi` | [T1.1](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.1-docker-images-and-nginx.md) |
+| [x] | T1.2 | 本地仿真与单机生产 Compose 编排 + frp 模板 | 6 分钟 | 3 | `../ld-distro-dms-ops-t1-2` / `ops/t1-2-compose-frp` | `claude` | [T1.2](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.2-compose-and-frp-config.md) |
+| [x] | T1.3 | 单槽 30s 发布回滚脚本、`Makefile` 扩展与 `deploy/README.md` | 6 分钟 | 3 | `../ld-distro-dms-ops-t1-3` / `ops/t1-3-release-makefile` | `claude` | [T1.3](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.3-release-script-and-makefile.md) |
+| [x] | T1.4 | MySQL 全量/增量备份与 PITR 恢复脚本 | 5 分钟 | 2 | `../ld-distro-dms-ops-t1-4` / `ops/t1-4-backup-restore` | `pi` | [T1.4](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.4-mysql-backup-and-restore.md) |
+| [x] | T1.5 | 四类轻量告警巡检脚本（通用 Webhook） | 5 分钟 | 2 | `../ld-distro-dms-ops-t1-5` / `ops/t1-5-ops-alert` | `pi` | [T1.5](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T1.5-ops-alert-script.md) |
 
 ### Wave 2：后端可观测、Favicon 治理与文档同步（5 并发，独立工作树）
 
 | 状态 | 编号 | 子任务名称 | 预估时长 | 难度分 | 独立工作树 / 临时分支 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | T2.1 | 后端 JSON 结构化日志、优雅停机与真实 `readiness` 探针 | 6 分钟 | 3 | `../ld-distro-dms-ops-t2-1` / `ops/t2-1-json-log-readiness` | `claude` | [T2.1](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.1-backend-json-log-and-readiness.md) |
-| [ ] | T2.2 | 根目录 `.env.example` 清理与 `ProductionSecurityValidator` 对齐 | 5 分钟 | 2 | `../ld-distro-dms-ops-t2-2` / `ops/t2-2-env-validator` | `pi` | [T2.2](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.2-env-example-and-prod-validator.md) |
-| [ ] | T2.3 | 双端 `/favicon.ico` 404 治理（`TD-002`） | 4 分钟 | 1 | `../ld-distro-dms-ops-t2-3` / `ops/t2-3-favicon` | `pi` | [T2.3](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.3-favicon-fix.md) |
-| [ ] | T2.4 | 新增 ADR `014` 并同步运维/安全文档与 ADR 索引 | 5 分钟 | 2 | `../ld-distro-dms-ops-t2-4` / `ops/t2-4-adr014-ops-docs` | `pi` | [T2.4](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.4-adr014-and-ops-security-docs.md) |
-| [ ] | T2.5 | 全仓其余权威文档一致性清理 | 5 分钟 | 2 | `../ld-distro-dms-ops-t2-5` / `ops/t2-5-doc-consistency` | `pi` | [T2.5](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.5-doc-consistency-cleanup.md) |
+| [x] | T2.1 | 后端 JSON 结构化日志、优雅停机与真实 `readiness` 探针 | 6 分钟 | 3 | `../ld-distro-dms-ops-t2-1` / `ops/t2-1-json-log-readiness` | `claude` | [T2.1](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.1-backend-json-log-and-readiness.md) |
+| [x] | T2.2 | 根目录 `.env.example` 清理与 `ProductionSecurityValidator` 对齐 | 5 分钟 | 2 | `../ld-distro-dms-ops-t2-2` / `ops/t2-2-env-validator` | `pi` | [T2.2](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.2-env-example-and-prod-validator.md) |
+| [x] | T2.3 | 双端 `/favicon.ico` 404 治理（`TD-002`） | 4 分钟 | 1 | `../ld-distro-dms-ops-t2-3` / `ops/t2-3-favicon` | `pi` | [T2.3](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.3-favicon-fix.md) |
+| [x] | T2.4 | 新增 ADR `014` 并同步运维/安全文档与 ADR 索引 | 5 分钟 | 2 | `../ld-distro-dms-ops-t2-4` / `ops/t2-4-adr014-ops-docs` | `pi` | [T2.4](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.4-adr014-and-ops-security-docs.md) |
+| [x] | T2.5 | 全仓其余权威文档一致性清理 | 5 分钟 | 2 | `../ld-distro-dms-ops-t2-5` / `ops/t2-5-doc-consistency` | `pi` | [T2.5](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T2.5-doc-consistency-cleanup.md) |
 
 ### Wave 3：合流、基础范围验证与质量收口（串行，主工作树，不开新工作树）
 
 | 状态 | 编号 | 子任务名称 | 预估时长 | 难度分 | 工作树 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | T3.1 | 主工作树合流 Wave 1/2、清理临时工作树与静态/Compose/死链校验 | 5 分钟 | 2 | 主工作树 | `pi` | [T3.1](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.1-merge-and-static-checks.md) |
-| [ ] | T3.2a | 基础范围代码门禁（`make verify`） | 5 分钟 | 2 | 主工作树 | `pi` | [T3.2a](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.2a-verify-baseline.md) |
-| [ ] | T3.2b | 基础范围容器仿真、单槽发布/回滚、备份恢复演练与 Favicon 冒烟 | 7 分钟 | 3 | 主工作树 | `claude` | [T3.2b](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.2b-ops-and-favicon-smoke.md) |
-| [ ] | T3.3 | 更新 `docs/QUALITY_SCORE.md`、关闭 `TD-002` 并归档执行计划 | 4 分钟 | 1 | 主工作树 | `pi` | [T3.3](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.3-quality-score-and-archive.md) |
+| [x] | T3.1 | 主工作树合流 Wave 1/2、清理临时工作树与静态/Compose/死链校验 | 5 分钟 | 2 | 主工作树 | `pi` | [T3.1](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.1-merge-and-static-checks.md) |
+| [x] | T3.2a | 基础范围代码门禁（`make verify`） | 5 分钟 | 2 | 主工作树 | `pi` | [T3.2a](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.2a-verify-baseline.md) |
+| [x] | T3.2b | 基础范围容器仿真、单槽发布/回滚、备份恢复演练与 Favicon 冒烟 | 7 分钟 | 3 | 主工作树 | `claude` | [T3.2b](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.2b-ops-and-favicon-smoke.md) |
+| [x] | T3.3 | 更新 `docs/QUALITY_SCORE.md`、关闭 `TD-002` 并归档执行计划 | 4 分钟 | 1 | 主工作树 | `pi` | [T3.3](2026-12-29-ops-baseline-favicon-and-doc-consistency-specs/T3.3-quality-score-and-archive.md) |
 
 ---
 
@@ -151,9 +151,9 @@
 | 2026-12-29 22:48:39 +0800 | T3.2b 重跑 worker_done | T3.1/T3.2a/T3.2b 完成，准备启动 T3.3 | 核验 `5433936` 仅更新 T3.2b Spec；工作树干净、临时 Dockerfile 改动与 `.maven-settings.tmp.xml` 已撤销；`/`、`/favicon.ico`、`/favicon.svg` 200，敏感路径 404，readiness UP，JSON traceId 生效，切换/回滚各 5s 且 MySQL/Redis 未重启，备份恢复 27 表一致，告警正常/异常符合预期，环境已清理 | 登记台账并 release T3.2b；提交台账后派发 T3.3 质量登记与归档 |
 ---
 
-## 结果（完成时填写）
+## 结果
 
-- 实际结果：待执行
-- 验证证据：待执行
-- 与计划的偏差：待执行
-- 遗留技术债：待执行
+- 实际结果：Issue #15 三块收口工作全部完成——Wave 1（T1.1–T1.5）落地多阶段 Dockerfile、Nginx 反代与静态 favicon 路由、本地仿真与单机生产 Compose 编排 + frp 模板、单槽 30 秒发布/自动回滚脚本与 `Makefile`/`deploy/README.md`、MySQL 全量/增量 Binlog 备份与 PITR 恢复脚本、四类轻量告警巡检脚本；Wave 2（T2.1–T2.5）落地后端 JSON 结构化日志/优雅停机/真实 readiness 探针、`.env.example` 清理与 `ProductionSecurityValidator` 对齐、双端 favicon 补齐（`TD-002` 关闭）、ADR `014` 与运维/安全文档同步、全仓权威文档一致性清理；Wave 3 完成 10 分支合流与临时工作树清理（T3.1）、`make verify` 基础门禁（T3.2a）、本地隔离容器/单槽发布回滚/备份恢复/告警/favicon 冒烟（T3.2b）及质量登记与归档（T3.3）。
+- 验证证据：T3.1 `docker compose config` 双配置 exit 0、`bash -n` exit 0、过期组件库扫描 0 误残留、全仓 168 文件 463 相对链接 0 死链；T3.2a `make verify` exit 0（Schema 26 表无漂移 `sha256=c196515b...`；后端 1220/1220：`dms-common` 62 + `dms-tenant-iam` 147 + `dms-distributor` 110 + `dms-order` 128 + `dms-commission` 197 + `dms-settlement` 119 + `dms-integration` 74 + `dms-app` 383；`frontend-admin` Vitest 9 文件 55/55 + 双端构建与 favicon 产物通过）；T3.2b 原生 `PLATFORM=linux/arm64` 本地隔离 Docker：`/`、`/favicon.ico`、`/favicon.svg` 均 200，`/actuator/health`、`/internal/health/liveness`、`/swagger-ui/index.html` 经 Nginx 404，`/actuator/health/readiness` 200 `{"status":"UP"}`，`/internal/health/readiness` `data.status=READY`（db/redis/diskSpace/ping/ssl UP），`dms-app` JSON 日志含 `traceId`，MySQL/Redis 零宿主机暴露，单槽切换实测 5s、回滚实测 5s 且 MySQL/Redis 未重启，`backup-mysql.sh full`/`binlog` 成功、`restore-mysql.sh --full --target-db dms_restore_drill` 校验和 OK 且源库/恢复库均 27 表 26 表 checksum 一致，`ops-alert.sh` 正常 exit 0 / 模拟异常 exit 1，演练后容器/镜像/临时目录已清理；T3.3 `docs/QUALITY_SCORE.md` 仅 1 处 `## 验证记录` 二级标题、全仓相对 Markdown 链接 0 死链。详见 [QUALITY_SCORE.md](../../QUALITY_SCORE.md) 最新验证记录与各子任务 Spec 已完成记录。
+- 与计划的偏差：T3.2b 首轮在 arm64 宿主机以默认 `PLATFORM=linux/amd64` 经 qemu 模拟运行 Maven 约 24 分钟仍停在 `dependency:go-offline` 后按熔断记录为 Blocked；经用户确认后重跑改用宿主机原生 `PLATFORM=linux/arm64` 并临时注入 Aliyun Maven 镜像加速（`.maven-settings.tmp.xml` 与临时 Dockerfile 行已在构建后撤销，未提交），生产默认 `PLATFORM=linux/amd64` 未改动，生产 `linux/amd64` 镜像未在本机验证。其余无偏差。
+- 遗留技术债：`TD-002` 已置为 `Resolved`（双端 favicon 补齐、构建产物与容器 `/favicon.ico` 200 实测）；`TD-001` 保持 `Resolved`，`TD-003`–`TD-006` 保持 `Accepted`。未新增技术债；观察项：`dms-app` 启动时 Sa-Token 打印 4 行 ASCII banner 非 JSON 日志（建议后续在 `application-prod.yml` 增加 `sa-token.is-print: false`）、真实 `192.168.0.200` 生产机部署与真实生产 `linux/amd64` 镜像构建、全页面深链/非 Chromium/移动端真实浏览器 E2E 与真实第三方支付/打款网关仍为 `Not measured`，见 T3.2b Spec 与 `docs/QUALITY_SCORE.md`。

@@ -110,7 +110,7 @@ make local-up
 - **安全与隐私基线**：[docs/SECURITY.md](docs/SECURITY.md)
 - **部署、备份与可靠性基线**：[docs/RELIABILITY.md](docs/RELIABILITY.md)
 - **质量基线与实测验证记录**：[docs/QUALITY_SCORE.md](docs/QUALITY_SCORE.md)
-- **执行计划与独立验收归档**：[docs/exec-plans/completed/](docs/exec-plans/completed/)（含 Issue #11 `frontend-admin` 实现、首轮验收、缺陷修复与二次复测，以及 Issue #13 `frontend-admin` 由 Ant Design Vue 4 全量迁移至 Element Plus 及其验收、Bug 修复与闭环复测计划及子任务 Spec）；进行中的 Issue #15 运维基线与文档一致性计划见 [docs/exec-plans/active/](docs/exec-plans/active/)
+- **执行计划与独立验收归档**：[docs/exec-plans/completed/](docs/exec-plans/completed/)（含 Issue #11 `frontend-admin` 实现、首轮验收、缺陷修复与二次复测，Issue #13 `frontend-admin` 由 Ant Design Vue 4 全量迁移至 Element Plus 及其验收、Bug 修复与闭环复测计划及子任务 Spec，以及 Issue #15 运维基线、Favicon 404 治理与全仓文档一致性计划及其子任务 Spec）；当前无进行中的执行计划，`docs/exec-plans/active/` 保留占位
 
 ## 许可证
 
