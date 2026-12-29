@@ -11,12 +11,14 @@ const homePath = computed(() => (appStore.channel === 'platform' ? '/platform/te
 
 <template>
   <div class="error-page">
-    <a-result status="403" title="403" sub-title="当前账号没有访问该页面的权限，如需访问请联系租户管理员分配权限点。">
+    <el-result icon="error" title="403" sub-title="当前账号没有访问该页面的权限，如需访问请联系租户管理员分配权限点。">
       <template #extra>
-        <a-button @click="router.back()">返回上一页</a-button>
-        <a-button type="primary" @click="router.replace(homePath)">返回首页</a-button>
+        <div class="error-actions">
+          <el-button @click="router.back()">返回上一页</el-button>
+          <el-button type="primary" @click="router.replace(homePath)">返回首页</el-button>
+        </div>
       </template>
-    </a-result>
+    </el-result>
   </div>
 </template>
 
@@ -27,5 +29,10 @@ const homePath = computed(() => (appStore.channel === 'platform' ? '/platform/te
   justify-content: center;
   min-height: 100vh;
   background: var(--apple-bg-layout);
+}
+
+.error-actions {
+  display: inline-flex;
+  gap: 8px;
 }
 </style>

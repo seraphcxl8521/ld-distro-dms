@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive } from 'vue'
-import { ReloadOutlined } from '@ant-design/icons-vue'
+import { Loading, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { ApiError } from '@/api/http'
 import { listDistributors } from '@/api/distributor'
@@ -104,10 +104,7 @@ onMounted(() => {
   <div class="workbench-page">
     <PageHeader title="运营工作台" subtitle="按当前账号权限汇总待处理事项，数据来自各业务列表接口的真实总数">
       <template #extra>
-        <a-button :loading="loading" @click="loadCounts">
-          <template #icon><ReloadOutlined /></template>
-          刷新
-        </a-button>
+        <el-button :loading="loading" :icon="Refresh" @click="loadCounts">刷新</el-button>
       </template>
     </PageHeader>
 
@@ -118,7 +115,7 @@ onMounted(() => {
           <span class="todo-card-arrow" aria-hidden="true">→</span>
         </div>
         <div class="todo-card-value tabular-nums">
-          <a-spin v-if="cardStates[card.key]?.loading" size="small" />
+          <el-icon v-if="cardStates[card.key]?.loading" class="is-loading todo-card-spinner"><Loading /></el-icon>
           <template v-else-if="cardStates[card.key]?.error">
             <span class="todo-card-failed" :title="cardStates[card.key].error">—</span>
           </template>
@@ -128,7 +125,7 @@ onMounted(() => {
         <div v-if="cardStates[card.key]?.error" class="todo-card-error">{{ cardStates[card.key].error }}</div>
       </router-link>
     </div>
-    <a-empty v-else description="当前账号暂无待办查看权限" />
+    <el-empty v-else description="当前账号暂无待办查看权限" />
 
     <p v-if="hasError" class="workbench-hint">部分待办数量加载失败，可点击右上角刷新重试</p>
   </div>
@@ -194,6 +191,11 @@ onMounted(() => {
   font-weight: 600;
   line-height: 44px;
   letter-spacing: -0.02em;
+}
+
+.todo-card-spinner {
+  font-size: 20px;
+  color: var(--apple-text-tertiary);
 }
 
 .todo-card-failed {
