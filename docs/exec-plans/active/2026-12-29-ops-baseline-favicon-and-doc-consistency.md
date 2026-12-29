@@ -1,6 +1,6 @@
 # 运维基线、Favicon 404 治理与全仓文档一致性实现计划（Issue #15）
 
-- **状态**：Active（Wave 1/2 全部完成，进入 Wave 3 主工作树串行收口，子智能体统一使用 devin）
+- **状态**：Active（Wave 1/2 全部完成，Wave 3 T3.1 已完成，准备启动 T3.2a，子智能体统一使用 devin）
 - **创建日期**：2026-12-29
 - **关联 Issue**：[#15 feat(ops): 落地单机运维与发布基线（192.168.0.200:10020 + frp）、修复 favicon 404 与全仓文档一致性](https://github.com/seraphcxl8521/ld-distro-dms/issues/15)
 - **关联 Draft PR**：[#16 feat(ops): 落地单机运维与发布基线、修复 favicon 404 与全仓文档一致性 (#15)](https://github.com/seraphcxl8521/ld-distro-dms/pull/16)
@@ -120,6 +120,7 @@
 | T2.3 | ctx_8fb6374382f4 / structworker_347f7665-7f35-417a-bc6f-514f766e82f2 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-3` / `ops/t2-3-favicon` | devin（1） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `0bebdf6`；双端构建与 favicon 产物验证 PASS；worker 已 release |
 | T2.4 | ctx_24e0a5c593af / structworker_b7d011d9-6306-431a-91c8-bdc2bd3a5711 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-4` / `ops/t2-4-adr014-ops-docs` | devin（2） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `7ff46bb`；ADR 014 与 RELIABILITY/SECURITY 更新完成；worker 已 release |
 | T2.5 | ctx_2d71894f9049 / structworker_9facccb9-dcaf-4e47-8692-d1c2caefa65d | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/ops-t2-5` / `ops/t2-5-doc-consistency` | devin（2） | 2026-12-29 21:59:28 +0800 | Completed | 提交 `9ace0e1`；Ant Design Vue 扫描 0 误残留；2 条依赖链接待合流复核；worker 已 release |
+| T3.1 | ctx_508c34d63e64 / structworker_0ff7ad02-590c-4459-ba19-6a3f8278a76a | 主工作树 `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ops-baseline` / `feat/ops-baseline-and-cleanup` | devin（2） | 2026-12-29 22:04:30 +0800 | Completed | 合流 10 分支至 `aa08c3a`；清理 10 个 worktree/分支；静态校验与 463 链接 0 死链；worker 已 release |
 
 ### 巡检日志
 
@@ -136,6 +137,7 @@
 | 2026-12-29 22:01:53 +0800 | T2.3 worker_done | Wave 2 剩余 T2.1/T2.4 在途 | 核验 `0bebdf6` 共 8 文件 22 行新增；admin/mobile H5/mp-weixin 构建与 favicon 产物均 PASS；T2.1/T2.4 仍 `in_progress/live` | 登记台账并 release T2.3 worker；继续等待剩余 2 项 |
 | 2026-12-29 22:02:10 +0800 | T2.4 worker_done | Wave 2 仅剩 T2.1 在途 | 核验 `7ff46bb` 共 5 文件 207 行新增；ADR 014 与运维/安全文档已完成，链接仅待 T1.3 `deploy/README.md` 合流闭合；T2.1 仍 `in_progress/live` | 登记台账并 release T2.4 worker；等待 T2.1 后进入 Wave 3 |
 | 2026-12-29 22:03:06 +0800 | T2.1 worker_done / Wave 2 收口 | Wave 2 5/5 完成，准备进入 Wave 3 | 核验 `6ad26da` 共 6 文件 253 行新增；`HealthProbeControllerTest` 5/5 与 `DevLoggingConfigGuardTest` 3/3 合计 8/8 PASS；10/10 worker 均 `succeeded` | 登记台账并 release T2.1；提交台账后派发 T3.1 |
+| 2026-12-29 22:04:30 +0800 | T3.1 worker_done | Wave 1/2 全部完成；T3.1 完成 | 核验 `aa08c3a` 合流 10 分支并保留 `fa15da9`；`git worktree list` 仅剩 2 个主工作树，`ops/*` 本地/远端分支均为空；Compose config、`bash -n`、残留扫描与 168 文件 463 链接 0 死链均 PASS | 登记台账并 release T3.1；提交台账后派发 T3.2a `make verify` |
 ---
 
 ## 结果（完成时填写）
