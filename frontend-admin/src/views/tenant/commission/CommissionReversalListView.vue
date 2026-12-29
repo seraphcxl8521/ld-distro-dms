@@ -13,7 +13,7 @@ import {
 } from '@/api/commissionRecord'
 import { ApiError } from '@/api/http'
 import type { SortDir } from '@/api/types'
-import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
+import DocumentFilterBar, { type DocumentFilterQuery } from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -71,6 +71,8 @@ const pagination = reactive({
 })
 
 const appliedQuery = ref<CommissionReversalQuery>({ ...DEFAULTS })
+// 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
+const draftFilter = ref<DocumentFilterQuery>({ ...DEFAULTS })
 let requestSeq = 0
 
 const columns = [
@@ -105,7 +107,7 @@ const emptyText = computed(() =>
 )
 
 const exportParams = computed(() => {
-  const { pageNo: _pageNo, pageSize: _pageSize, ...rest } = appliedQuery.value
+  const { pageNo: _pageNo, pageSize: _pageSize, ...rest } = buildAppliedQuery(draftFilter.value)
   return { ...rest }
 })
 
@@ -160,6 +162,10 @@ function handleSearch(query: FilterQuery) {
   void fetchReversals()
 }
 
+function handleDraftChange(query: DocumentFilterQuery) {
+  draftFilter.value = query
+}
+
 function handleReset(query: FilterQuery) {
   filters.orderId = undefined
   filters.reverseOrderId = undefined
@@ -197,6 +203,7 @@ void fetchReversals()
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
+      @draft-change="handleDraftChange"
     >
       <div class="extra-filter">
         <span class="extra-filter-label">原订单 ID</span>

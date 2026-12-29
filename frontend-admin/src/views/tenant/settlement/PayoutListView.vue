@@ -10,7 +10,7 @@ import {
   type PayoutOrderStatus,
   type PayoutOrderView,
 } from '@/api/payout'
-import DocumentFilterBar, { type FilterOption } from '@/components/DocumentFilterBar.vue'
+import DocumentFilterBar, { type DocumentFilterQuery, type FilterOption } from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -84,6 +84,14 @@ const pageNo = ref(1)
 const pageSize = ref(20)
 const appliedQuery = ref<PayoutListQuery>({
   timeField: 'createdAt',
+  sortBy: 'createdAt',
+  sortDir: 'DESC',
+})
+// 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
+const draftFilter = ref<DocumentFilterQuery>({
+  timeField: 'createdAt',
+  from: undefined,
+  to: undefined,
   sortBy: 'createdAt',
   sortDir: 'DESC',
 })
@@ -166,6 +174,10 @@ function handleSearch(doc: { timeField: string; from?: string; to?: string; sort
   void loadPayouts()
 }
 
+function handleDraftChange(doc: DocumentFilterQuery) {
+  draftFilter.value = doc
+}
+
 function handleReset(doc: { timeField: string; from?: string; to?: string; sortBy: string; sortDir: SortDir }) {
   filters.payoutNo = ''
   filters.withdrawalId = ''
@@ -201,13 +213,17 @@ const pagination = computed(() => ({
 }))
 
 const exportParams = computed<ExportQueryParams>(() => {
-  const query = appliedQuery.value
+  const query = draftFilter.value
+  const withdrawalText = filters.withdrawalId.trim()
+  const payoutNo = filters.payoutNo.trim()
+  const channelTradeNo = filters.channelTradeNo.trim()
   return {
-    payoutNo: query.payoutNo,
-    withdrawalId: query.withdrawalId,
-    payoutChannel: query.payoutChannel,
-    status: query.status,
-    channelTradeNo: query.channelTradeNo,
+    payoutNo: payoutNo || undefined,
+    // 非法值原样交给后端校验拒绝，避免静默放宽筛选范围
+    withdrawalId: withdrawalText ? (/^[1-9]\d*$/.test(withdrawalText) ? Number(withdrawalText) : withdrawalText) : undefined,
+    payoutChannel: filters.payoutChannel || undefined,
+    status: filters.status || undefined,
+    channelTradeNo: channelTradeNo || undefined,
     timeField: query.timeField,
     from: query.from,
     to: query.to,
@@ -255,6 +271,7 @@ onMounted(() => {
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
+      @draft-change="handleDraftChange"
     >
       <div class="filter-item">
         <span class="filter-label">打款单号</span>

@@ -82,6 +82,8 @@ const appliedQuery = ref<DocumentFilterQuery>({
   sortBy: 'createdAt',
   sortDir: 'DESC',
 })
+// 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
+const draftFilter = ref<DocumentFilterQuery>({ ...appliedQuery.value })
 
 const rows = ref<LedgerEntryView[]>([])
 const total = ref(0)
@@ -152,6 +154,10 @@ function handleSearch(query: DocumentFilterQuery) {
   void load()
 }
 
+function handleDraftChange(query: DocumentFilterQuery) {
+  draftFilter.value = query
+}
+
 function handleReset(query: DocumentFilterQuery) {
   businessFilters.distributorId = ''
   businessFilters.bizType = undefined
@@ -168,11 +174,11 @@ function handlePageChange(nextPage: number, nextSize: number) {
 
 const exportParams = computed(() => ({
   ...buildBusinessParams(),
-  timeField: appliedQuery.value.timeField,
-  from: appliedQuery.value.from,
-  to: appliedQuery.value.to,
-  sortBy: appliedQuery.value.sortBy,
-  sortDir: appliedQuery.value.sortDir,
+  timeField: draftFilter.value.timeField,
+  from: draftFilter.value.from,
+  to: draftFilter.value.to,
+  sortBy: draftFilter.value.sortBy,
+  sortDir: draftFilter.value.sortDir,
 }))
 
 const hasActiveFilter = computed(
@@ -215,8 +221,6 @@ onMounted(() => {
         <ExportCsvButton
           url="/settlement/ledger/export"
           :params="exportParams"
-          :from="appliedQuery.from"
-          :to="appliedQuery.to"
         />
       </template>
     </PageHeader>
@@ -230,6 +234,7 @@ onMounted(() => {
       :loading="loading"
       @search="handleSearch"
       @reset="handleReset"
+      @draft-change="handleDraftChange"
     >
       <div class="filter-item">
         <span class="filter-label">分销商 ID</span>
