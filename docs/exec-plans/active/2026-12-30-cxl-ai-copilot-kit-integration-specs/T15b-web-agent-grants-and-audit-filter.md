@@ -46,7 +46,12 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - 新建 `frontend-admin/src/views/tenant/profile/AgentGrantsView.vue` 与 `useAgentGrants.ts`：展示应用名称、`clientId`、已授权业务域中文标签、授权时间、最近调用时间、过期时间、状态（生效中/已撤销），支持 `ElMessageBox.confirm` 二次确认撤销并刷新列表；具备 `iam:user:read` / `iam:user:write` 时展示「所属账号」列。
+  - 修改 `frontend-admin/src/router/modules/system.ts`：注册隐藏路由 `/tenant/profile/agent-grants`（`channel: 'tenant'`、`title: '已授权 AI 应用'`、`hidden: true`，无额外业务权限）。
+  - 修改 `frontend-admin/src/api/auditLog.ts` 与 `frontend-admin/src/views/tenant/system/AuditLogListView.vue`：抽出 `AUDIT_CHANNEL_OPTIONS` / `AUDIT_CHANNEL_LABELS` / `auditChannelLabel` 并补充 `agent`（「外部智能体」）通道筛选与标签映射。
+  - 新增 `frontend-admin/src/views/tenant/profile/__tests__/agentGrants.spec.ts`（6 例）与 `frontend-admin/src/api/__tests__/auditLog.spec.ts`（3 例）：覆盖列表加载与标签渲染、确认撤销调用与刷新、取消失败处理、管理员权限判定、所属账号回退及 `agent` 通道筛选。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `cd frontend-admin && pnpm type-check && pnpm test` → `vue-tsc --noEmit` 通过；`Test Files 20 passed (20) / Tests 105 passed (105)`。
+- 剩余未完成项：后端 `AgentGrantView` 暂未返回所有者账号字段（`userId`/`username`），管理员视角「所属账号」列已兼容可选字段，当前无字段时回退显示 `-`；后续后端补充 owner 字段后无需改前端类型即可展示。

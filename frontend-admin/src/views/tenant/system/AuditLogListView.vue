@@ -2,7 +2,13 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, type TableInstance } from 'element-plus'
 import { ApiError } from '@/api/http'
-import { listAuditLogs, type AuditLogItemView, type AuditLogQuery } from '@/api/auditLog'
+import {
+  AUDIT_CHANNEL_OPTIONS,
+  auditChannelLabel,
+  listAuditLogs,
+  type AuditLogItemView,
+  type AuditLogQuery,
+} from '@/api/auditLog'
 import type { SortDir } from '@/api/types'
 import DocumentCountHint from '@/components/DocumentCountHint.vue'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
@@ -20,17 +26,7 @@ interface AuditFilterQuery {
 
 const TIME_FIELD_OPTIONS = [{ label: '操作时间', value: 'createdAt' }]
 
-const CHANNEL_OPTIONS = [
-  { label: '租户后台', value: 'tenant' },
-  { label: '分销商端', value: 'distributor' },
-]
-
-const CHANNEL_LABELS: Record<string, string> = {
-  tenant: '租户后台',
-  distributor: '分销商端',
-  platform: '平台端',
-  open: '开放接口',
-}
+const CHANNEL_OPTIONS = AUDIT_CHANNEL_OPTIONS
 
 const RESULT_OPTIONS = [
   { label: '成功', value: 'SUCCESS' },
@@ -90,7 +86,7 @@ function formatDateTime(value: string | null | undefined): string {
 }
 
 function channelLabel(channel: string): string {
-  return CHANNEL_LABELS[channel] ?? channel
+  return auditChannelLabel(channel)
 }
 
 function resultMeta(result: string) {
