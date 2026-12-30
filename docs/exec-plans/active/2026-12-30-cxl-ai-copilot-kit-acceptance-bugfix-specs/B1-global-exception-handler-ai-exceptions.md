@@ -45,7 +45,9 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
-- 验证命令与结果：
-- 剩余未完成项：
+  1. `dms-app/src/main/java/com/ld/dms/app/web/GlobalExceptionHandler.java`：新增 `@ExceptionHandler(AgentRateLimitException.class)`（HTTP 429 + `Retry-After` + `application/json` + 业务码 `42900`）与 `@ExceptionHandler(AiException.class)`（`400..599` 映射 HTTP 状态码 `status` 与业务码 `status * 100`，越界回退 `500 / 50000`，仅 5xx 记 `log.error`，4xx 记 debug）；两个处理方法返回 JSON 前移除 `HandlerMapping.PRODUCIBLE_MEDIA_TYPES_ATTRIBUTE` 并显式设置 `MediaType.APPLICATION_JSON`。
+  2. `dms-app/src/test/java/com/ld/dms/app/web/GlobalExceptionHandlerTest.java`：补充 AiException 400/401/403/404/429/500 与越界码（0/399/600）映射断言、AgentRateLimitException 429 + Retry-After + code=42900 断言，以及 `produces = text/event-stream` 且 `Accept: text/event-stream` 下两类异常均返回非空 `application/json` 响应体的 MockMvc 断言。
+- 验证命令与结果：`mvn -B -ntp -pl dms-app -Dtest=GlobalExceptionHandlerTest test` → `Tests run: 15, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`。
+- 剩余未完成项：无（B6 合流与双 Advice 共存回归、B7 全量门禁由后续任务负责）。
