@@ -10,11 +10,9 @@ interface Props {
   maskedValue: string
   /** 按需获取明文的异步请求，仅将结果保留在组件内存 */
   fetcher: () => Promise<string>
-  /** 只展示图标按钮，不展示「查看明文 / 隐藏明文」文字 */
-  iconOnly?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { iconOnly: false })
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   revealed: []
@@ -125,12 +123,10 @@ onBeforeUnmount(() => {
         class="pii-action"
         :icon="View"
         :loading="loading"
-        :title="props.iconOnly ? '查看明文' : undefined"
-        :aria-label="props.iconOnly ? '查看明文' : undefined"
+        title="查看明文"
+        aria-label="查看明文"
         @click="handleReveal"
-      >
-        <template v-if="!props.iconOnly">查看明文</template>
-      </el-button>
+      />
       <template v-else>
         <span class="pii-countdown tabular-nums" :style="{ fontVariantNumeric: 'tabular-nums' }">
           {{ remainingSeconds }}s 后隐藏
@@ -141,12 +137,10 @@ onBeforeUnmount(() => {
           size="small"
           class="pii-action"
           :icon="Hide"
-          :title="props.iconOnly ? '隐藏明文' : undefined"
-          :aria-label="props.iconOnly ? '隐藏明文' : undefined"
+          title="隐藏明文"
+          aria-label="隐藏明文"
           @click="handleHide"
-        >
-          <template v-if="!props.iconOnly">隐藏明文</template>
-        </el-button>
+        />
       </template>
     </template>
   </span>

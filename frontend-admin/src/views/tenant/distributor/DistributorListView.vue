@@ -381,7 +381,6 @@ onMounted(() => {
         <el-table-column label="手机号" width="190">
           <template #default="{ row }">
             <PiiPlaintextButton
-              icon-only
               :masked-value="row.mobileMasked"
               :fetcher="() => revealMobile(row)"
             />

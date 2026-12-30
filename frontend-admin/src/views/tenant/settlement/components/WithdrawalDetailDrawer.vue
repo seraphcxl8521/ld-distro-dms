@@ -20,7 +20,6 @@ import {
   retryPayout,
   terminateWithdrawal,
   WITHDRAWAL_STATUS_META,
-  type PayeePlaintextView,
   type PayoutChannel,
   type PayoutExecutionResult,
   type PayoutOrderStatus,
@@ -32,6 +31,7 @@ import {
 } from '@/api/withdrawal'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
+import { formatPayeePlaintext } from '@/utils/payee'
 import type { EntityId } from '@/api/types'
 
 type DangerAction = 'approve' | 'reject' | 'terminate' | 'retry'
@@ -151,16 +151,6 @@ watch(
 )
 
 /** 将明文收款信息拼成一行展示文案（仅由 PiiPlaintextButton 内存持有） */
-function formatPayeePlaintext(view: PayeePlaintextView): string {
-  const info = view.payeeInfo ?? {}
-  if (view.payoutChannel === 'BANK') {
-    const head = [info.bankName, info.cardNo].filter(Boolean).join(' ')
-    return info.accountName ? `${head} (${info.accountName})` : head
-  }
-  const target = view.payoutChannel === 'ALIPAY' ? info.account : info.openId
-  return info.realName ? `${target ?? ''} (${info.realName})` : (target ?? '')
-}
-
 const payeeFetcher = computed(() => {
   const id = withdrawal.value?.id
   return async () => {
@@ -301,7 +291,10 @@ async function handleDangerConfirm(payload: DangerConfirmPayload) {
               {{ PAYOUT_CHANNEL_LABELS[withdrawal.payoutChannel] ?? withdrawal.payoutChannel }}
             </el-descriptions-item>
             <el-descriptions-item label="收款信息" :span="2">
-              <PiiPlaintextButton :masked-value="withdrawal.payeeInfoMasked || '-'" :fetcher="payeeFetcher" />
+              <PiiPlaintextButton
+                :masked-value="withdrawal.payeeInfoMasked || '-'"
+                :fetcher="payeeFetcher"
+              />
             </el-descriptions-item>
             <el-descriptions-item label="申请时间">
               <span class="tabular-nums">{{ formatDateTime(withdrawal.createdAt) }}</span>
