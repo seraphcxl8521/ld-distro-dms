@@ -44,7 +44,11 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - 新增 `dms-agent/src/main/java/com/ld/dms/agent/config/GrantViewIdStringMixin.java`，对 `OAuthModels.GrantView.id()` 标注 `@JsonSerialize(using = ToStringSerializer.class)`。
+  - 修改 `dms-agent/src/main/java/com/ld/dms/agent/config/DmsAgentOAuthConfig.java`，注册 `Jackson2ObjectMapperBuilderCustomizer` Bean 并调用 `builder.mixIn(OAuthModels.GrantView.class, GrantViewIdStringMixin.class)`。
+  - 新增 `dms-agent/src/test/java/com/ld/dms/agent/config/GrantViewIdStringMixinTest.java`，验证经 Spring `Jackson2ObjectMapperBuilder` 装配后 `id` 输出为 JSON 字符串 `"2138183355545260034"`，且 `clientId`、`status`、`scopes`、`resourceScopes` 保持不变。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" && mvn -B -ntp -pl dms-agent test` → `BUILD SUCCESS`，`Tests run: 87, Failures: 0, Errors: 0, Skipped: 0`。
+- 剩余未完成项：无。
