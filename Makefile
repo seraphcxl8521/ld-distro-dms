@@ -8,8 +8,12 @@ PLATFORM ?= linux/amd64
 IMAGE_REGISTRY ?=
 IMAGE_NAMESPACE ?=
 IMAGE_ARCHIVE ?= dms-images-$(TAG).tar.gz
+CXL_AI_COPILOT_KIT_DIR ?= ../cxl-ai-copilot-kit
 
-.PHONY: generate-db-schema generate-demo-seed verify-demo-seed verify-backend verify-integration verify-frontend verify demo-up local-up local-down docker-build docker-push docker-save docker-load
+.PHONY: generate-db-schema generate-demo-seed verify-demo-seed verify-backend verify-integration verify-frontend verify demo-up local-up local-down docker-build docker-push docker-save docker-load build-knowledge
+
+build-knowledge:
+	CXL_AI_COPILOT_KIT_DIR="$(CXL_AI_COPILOT_KIT_DIR)" node scripts/build-knowledge-bundle.mjs
 
 generate-db-schema:
 	node scripts/generate-db-schema.mjs
@@ -31,7 +35,7 @@ verify-frontend:
 	cd frontend-admin && pnpm install && pnpm type-check && pnpm test && pnpm build
 	cd frontend-mobile && pnpm install && pnpm type-check && pnpm build:h5 && pnpm build:mp-weixin
 
-verify: generate-db-schema verify-demo-seed verify-backend verify-frontend
+verify: build-knowledge generate-db-schema verify-demo-seed verify-backend verify-frontend
 
 demo-up:
 	test -f .env || (echo "缺少 .env：请先复制 .env.example 为 .env 并填写本地占位值" && exit 1)
@@ -56,8 +60,8 @@ docker-build:
 	@command -v "$(DOCKER)" >/dev/null 2>&1 || (echo "Need Docker with buildx to build images" && exit 1)
 	@test -n "$(TAG)" || (echo "TAG is required (defaults to git short sha)" && exit 1)
 	@test "$(TAG)" != "latest" || (echo "TAG=latest is not allowed; use an immutable git commit tag" && exit 1)
-	$(DOCKER) buildx build --platform "$(PLATFORM)" -f deploy/docker/backend.Dockerfile -t "dms-app:$(TAG)" --load .
-	$(DOCKER) buildx build --platform "$(PLATFORM)" -f deploy/docker/web.Dockerfile -t "dms-web:$(TAG)" --load .
+	$(DOCKER) buildx build --platform "$(PLATFORM)" --build-context cxl_kit="$(CXL_AI_COPILOT_KIT_DIR)" -f deploy/docker/backend.Dockerfile -t "dms-app:$(TAG)" --load .
+	$(DOCKER) buildx build --platform "$(PLATFORM)" --build-context cxl_kit="$(CXL_AI_COPILOT_KIT_DIR)" -f deploy/docker/web.Dockerfile -t "dms-web:$(TAG)" --load .
 
 docker-push:
 	@command -v "$(DOCKER)" >/dev/null 2>&1 || (echo "Need Docker to push images" && exit 1)
