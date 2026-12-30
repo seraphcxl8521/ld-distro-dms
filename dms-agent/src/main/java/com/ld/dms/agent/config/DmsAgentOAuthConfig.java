@@ -5,6 +5,7 @@ import com.cxl.ai.copilot.core.security.AiAuditSink;
 import com.cxl.ai.copilot.oauth.api.AgentGrantController;
 import com.cxl.ai.copilot.oauth.api.OAuthAuthorizationController;
 import com.cxl.ai.copilot.oauth.autoconfigure.AgentOAuthProperties;
+import com.cxl.ai.copilot.oauth.model.OAuthModels;
 import com.cxl.ai.copilot.oauth.service.OAuthAuthorizationService;
 import com.cxl.ai.copilot.oauth.store.OAuthClientStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +17,7 @@ import com.ld.dms.agent.store.DmsOAuthGrantStore;
 import com.ld.dms.agent.store.OAuthClientMapper;
 import com.ld.dms.agent.store.OAuthGrantMapper;
 import com.ld.dms.tenant.api.TenantQueryFacade;
+import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,6 +31,11 @@ public class DmsAgentOAuthConfig {
     public DmsAgentOAuthConfig(AgentOAuthProperties oauthProperties) {
         // kit 默认管理员权限码为 ADMIN，对齐 DMS 租户账号管理权限点（读/写权限由宿主控制器判定）。
         oauthProperties.setAdminAuthority(DmsAgentDomains.PERMISSION_ADMIN_WRITE);
+    }
+
+    @Bean
+    public Jackson2ObjectMapperBuilderCustomizer grantViewIdStringCustomizer() {
+        return builder -> builder.mixIn(OAuthModels.GrantView.class, GrantViewIdStringMixin.class);
     }
 
     @Bean
