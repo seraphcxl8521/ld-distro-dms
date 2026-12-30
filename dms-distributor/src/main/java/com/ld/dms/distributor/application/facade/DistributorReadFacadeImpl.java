@@ -1,6 +1,7 @@
 package com.ld.dms.distributor.application.facade;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.page.PageResult;
@@ -69,11 +70,10 @@ public class DistributorReadFacadeImpl implements DistributorReadFacade {
             if (totalCount == 0) {
                 return new PageResult<>(List.of(), 0L, pageNo, pageSize);
             }
-            long offset = (long) (pageNo - 1) * pageSize;
-            // offset/pageSize 均为已校验整型，LIMIT 数值无注入面
             QueryWrapper<DistributorEntity> pageWrapper = wrapper.clone();
-            pageWrapper.last("LIMIT " + offset + ", " + pageSize);
-            List<DistributorEntity> rows = distributorMapper.selectList(pageWrapper);
+            Page<DistributorEntity> pageResult = distributorMapper.selectPage(
+                    new Page<>(pageNo, pageSize, false), pageWrapper);
+            List<DistributorEntity> rows = pageResult == null ? null : pageResult.getRecords();
             List<DistributorSummary> items = rows == null ? List.of()
                     : rows.stream().map(DistributorReadFacadeImpl::toSummary).toList();
             return new PageResult<>(items, totalCount, pageNo, pageSize);
