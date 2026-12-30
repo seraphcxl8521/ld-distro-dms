@@ -48,7 +48,16 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `dms-agent/.../security/DmsAgentTokenAuthenticator.java`：实现 `AgentTokenAuthenticator`，依次校验 JWT 签名/过期/`act="AGENT"`/`dms:l1:read` Scope/`aud=TENANT`、授权 ACTIVE 且未撤销未过期、租户 `ACTIVE`、用户 `ACTIVE` 且 `tokenVersion == claims.tv`（JWT 缺失 `tv` 立即拒绝），实时注入用户当前 RBAC 权限与 `resourceScopes.domains`（`actorType=AGENT`），校验查询全程在 `TenantContext.runInTenant` 内并自动清理。
+  - `dms-agent/.../security/DmsAgentJwtTokenCodec.java`：扩展 kit `AgentJwtTokenCodec` 签发时附带 `tv=tnt_user.token_version`，并提供已验签载荷的 `tv` 读取（供秒级熔断比对）。
+  - `dms-agent/.../security/DmsAgentToolExecutionService.java`：覆写 kit 执行服务，`listVisibleTools`/`invoke` 统一包裹在 `TenantContext.runInTenant(tenantId, ...)` 内、无条件恢复/清理，并将 `BusinessException` 转为 `AiException`。
+  - `dms-agent/.../audit/DmsAiAuditSink.java`：实现 `AiAuditSink`，经 `SecurityAuditLogger.log(...)` 写入 `channel="agent"` 审计事件（`tenantId`/`operatorId`/`action`/`result`），`detail` 仅保留脱敏后的 `clientId`/`grantId`/`latencyMs`/`args`。
+  - `dms-agent/.../api/DmsAgentToolRestController.java`：新增 `GET /api/agent/tools` 与 `POST /api/agent/tools/{name}`，复用 `AgentTokenAuthenticator` 与 `AgentToolExecutionService`，未认证返回 401 + `WWW-Authenticate` 资源元数据。
+  - 单元测试 4 个（18 用例）：`DmsAgentTokenAuthenticatorTest`（正常鉴权、租户停用、用户停用、`token_version` 不一致、缺失 `tv`、撤权、缺 Scope、非租户通道、权限实时裁剪、TenantContext 清理）、`DmsAiAuditSinkTest`（审计落库字段与 PII 脱敏）、`DmsAgentToolExecutionServiceTest`（执行期租户绑定与异常清理）、`DmsAgentToolRestControllerTest`（列表/调用/401）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-agent test` → BUILD SUCCESS，Tests run: 18, Failures: 0, Errors: 0, Skipped: 0。
+  - `grep -rn '\${' dms-agent/src` → 0 命中。
+  - `grep -rn '{{' dms-agent/src` → 0 命中。
+- 剩余未完成项：无（未修改 `store/**`、`scope/**`、`tool/**`、`dms-assistant/**` 或业务模块；`DmsAgentJwtTokenCodec` 的 Spring Bean 覆盖与 `dms-app` 装配留给 T12/T19 验证）。
