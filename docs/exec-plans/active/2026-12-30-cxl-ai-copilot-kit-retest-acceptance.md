@@ -1,0 +1,127 @@
+# `cxl-ai-copilot-kit` 缺陷修复定向复测与大范围回归独立集成验收计划（Issue #24 / PR #25）
+
+- **状态**：Active（已确认待执行；未启动执行）
+- **创建日期**：2026-12-30
+- **关联 Issue**：[#24 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、构建期知识包与外部 Agent MCP / OAuth 2.1 网关）](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
+- **关联 Draft PR**：[#25 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、知识包与外部 Agent MCP / OAuth 2.1 网关） (#24)](https://github.com/seraphcxl8521/ld-distro-dms/pull/25)
+- **关联历史报告与修复**：
+  - 首轮独立集成验收（判定 **Failing**，220 PASS / 22 FAIL）：[2026-12-30-cxl-ai-copilot-kit-acceptance.md](../completed/2026-12-30-cxl-ai-copilot-kit-acceptance.md)
+  - 验收缺陷修复实现计划（`B1`–`B7` 已完成，基线 `7dfbc24` / `73d9d4a`）：[2026-12-30-cxl-ai-copilot-kit-acceptance-bugfix.md](../completed/2026-12-30-cxl-ai-copilot-kit-acceptance-bugfix.md)
+- **主协调者**：主任务（独占管理与维护隔离测试环境、派发登记台账、主任务对话内 5 分钟巡检、25/30 分钟硬熔断及最终汇总销毁）
+- **独立验收执行体**：全部验收子任务（`R1`–`R8`）委派 **`codex` 智能体** 独立执行（只验不改源码、不提交业务代码、绝不动测试环境）
+- **验收工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/接入AI-copilot`
+- **验收分支**：`seraphcxl8521/接入AI-copilot`（基线 `73d9d4a`）
+- **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/`（8 份：`R1`–`R8`）
+- **关联文档**：[ADR 015](../../design-docs/015-cxl-ai-copilot-kit-integration.md)、[SECURITY.md](../../SECURITY.md)、[FRONTEND.md](../../FRONTEND.md)、[DESIGN.md](../../DESIGN.md)、[RELIABILITY.md](../../RELIABILITY.md)、[QUALITY_SCORE.md](../../QUALITY_SCORE.md)
+
+---
+
+## 验收目标与大范围覆盖边界
+
+在真实 MySQL 8.0 + Redis 7 + 独立无痕 Chromium 浏览器隔离环境下，对 Issue #24 / Draft PR #25 在 `B1`–`B7` 缺陷修复后的代码执行独立集成复测与大范围回归，验证首轮暴露的 **2 High + 1 Medium 真实产品缺陷** 及 **3 项 Low 观察项** 已彻底闭环且未引入回归，确认是否将 PR `#25` 验收结论由 `Failing` 转为 `Passing`。
+
+### 必验闭环项
+
+1. **High｜D1**：宿主 `GlobalExceptionHandler` 显式映射 `AiException`（400/401/403/404 非 500，SSE 端点异常清除 `PRODUCIBLE_MEDIA_TYPES_ATTRIBUTE` 后返回非空 `application/json`）与 `AgentRateLimitException`（`429 + Retry-After` + JSON）。
+2. **High｜D-A7-02 = D-A9-01**：`GET /api/agent/grants` 中 19 位雪花 `id` 以 JSON 字符串无损返回 + 前端 `parseJsonPreservingIds` 双保险，浏览器 `/tenant/profile/agent-grants` 撤销请求携带精确 19 位 ID 返回 `200 REVOKED`，旧 Token `/mcp` 立即 `401`。
+3. **Medium｜D2 = D-A8-01**：平台端 `DmsPrincipalResolver.resolvePlatform()` 设 `superScope=false`，平台端 API 与浏览器帮助抽屉提问（含租户业务问题）返回 `0` 条 `/tenant/*` 路由、`0` 条 `TENANT` 受众文档块，点击路由不跳 `/tenant/login`。
+4. **Low-1 / Low-2 / Low-4**：`/oauth/consent` 与 `/tenant/profile/agent-grants` 5 个业务域中文标签与后端 `DmsAgentDomains` 一致（`分销商 / 订单与售后 / 分润 / 结算与提现 / 系统与集成`）；1440×900 视口下已授权应用表格无需横向滚动即可直接显示「状态」与「操作」列；`DistributorReadFacadeImpl` 全文 0 处 `.last(` 改用 MyBatis-Plus 标准分页。
+
+### 大范围回归边界（不要求全覆盖）
+
+- **覆盖**：静态合规与 10 模块边界、Schema 31 表与知识包门禁、真实隔离库 `mvn -pl dms-app -am test -Dgroups=integration`、L0 双通道隔离/离线 POST SSE/MySQL 持久化、OAuth 2.1 发现/受控 DCR/PKCE S256/令牌轮换与撤销、MCP `/mcp` & 薄 REST 5 大业务域代表工具/跨租户隔离/PII 脱敏/`cmn_audit_log`（`channel='agent'`）审计、5 类秒级熔断、三类真实 Redis 429 限流、全部 4 个新增前端页面真实浏览器交互。
+- **不要求全覆盖**：不测真实外网收费 LLM API 压测、不做非 Chromium 跨浏览器与无障碍专项、不在真实 `192.168.0.200` 生产机部署、不对 13 工具次要参数做笛卡尔积穷举；已知非目标观察项（管理员视角「所属账号」列因 kit 公共 DTO 未暴露 `userId/username` 仍显示 `-`）不计失败。
+
+---
+
+## 并行拆分判断、二次拆细记录与测试环境防冲突红线
+
+- **可并行性判断**：高度可并行。**拆任务不设并发限制**，按故障域与环境隔离边界拆细为 **8 个 4–5 分钟独立子任务（`R1`–`R8`）**；执行期由主任务按 **固定最大 5 并发流水线调度**（`R0` 就绪后开局先派 `R1`–`R5`，每完成 1 项即补位 `R6` → `R7` → `R8`，全部完成后由主任务执行 `R9` 汇总与环境销毁）。
+- **超限 / 4 分二次拆细记录**：
+  1. 原「后端五类秒级熔断 + 三类真实 Redis 429 限流复验」（跨 `:18803` 与 `:18805` 双实例，初评 3 分 / 10 分钟）→ 拆细为 `R5`（`:18803` 独占临时租户五类秒级熔断，5 分钟 / 3 分）与 `R6`（`:18805` 独占 Redis DB 1 三类 429 限流，4 分钟 / 2 分）。
+  2. 原「真实浏览器全量 AI 页面复验（抽屉隔离 + 授权页 + 撤销 + 标签/列宽 + 审计）」（跨 2 个独立登录态与多页面交互，初评 4 分 / 11 分钟）→ 拆细为 `R7`（无痕上下文 A：帮助助手双通道隔离与 HIG，5 分钟 / 3 分）与 `R8`（无痕上下文 B：`/oauth/consent`、`/tenant/profile/agent-grants` 19 位 ID 撤销/布局与操作日志 `agent` 筛选，5 分钟 / 3 分）。
+- **工作树策略**：`R1`–`R8` 为独立只读验收，**全部不开新工作树**，仅允许回写各自专属 Spec 文件底部「已完成记录」节，文件 0 重叠。
+- **主任务独占管理测试环境（子智能体严禁动环境、防错杀组件）**：
+  - 隔离 MySQL 8.0 容器：`127.0.0.1:18801`（`ld-distro-dms-airetest-mysql`，Flyway `V1` 31 表 + `demo_seed.sql` + `R0` 预置 `retest_r2_*`..`retest_r8_*` 专属账号与 `ACC_AI_RETEST_T5` 临时租户，SQL 实查角色/用户/租户 ID 后写入 `/private/tmp/dms-airetest/creds.env`，不入库）
+  - 隔离 Redis 7 容器：`127.0.0.1:18802`（`ld-distro-dms-airetest-redis`，**DB 0** 供主后端实例、**DB 1** 专供低限流实例，限流桶物理隔离）
+  - 隔离后端主实例：`127.0.0.1:18803`（连 Redis DB 0，默认限流，关闭 Outbox 调度，`DMS_AI_API_KEY` 留空测离线 BM25，配置 32B+ `JWT_SECRET`、`ISSUER=http://127.0.0.1:18804`、`DCR_ENABLED=true`，显式对齐 `demo_seed` 的 `MOBILE_HMAC_SALT` 与 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS=http://127.0.0.1:18804`，专属 PID）
+  - 隔离后端低限流实例：`127.0.0.1:18805`（连 Redis DB 1，低限流 3/3/3 per min，**专供 `R6` 独占触发 `429 + Retry-After`**，专属 PID）
+  - 隔离前端实例：`127.0.0.1:18804`（`frontend-admin` 代理协议路径 → `:18803`，不代理 `/oauth/consent`，专属 PID）
+- **子智能体（`codex`）环境铁律**：
+  1. 严禁执行 `docker`、`kill`/`pkill`/`killall`、`make demo-up` 或启停/重启任何服务进程，严禁 `FLUSHDB`/清空整表；
+  2. 一律使用 `R0` 预置的各自专属临时账号/租户（`R5` 独占临时租户执行停用/改密/撤权），严禁修改 `DEMO_TENANT` / `DEMO_TENANT_B` 基线数据或演示核心账号密码；
+  3. 浏览器验收（`R7`、`R8`）各自使用独立无痕 Chromium `user-data-dir`，不共享 `localStorage`/Cookie；
+  4. 只验不改业务源码与配置，不提交 Git commit。
+
+---
+
+## 验收任务总表
+
+### 阶段 0：隔离测试环境搭建与前置探针（主任务独占，串行）
+
+- [ ] **R0**（主任务｜~4m）：确认 `../cxl-ai-copilot-kit` 零脏改动且本地产物就绪；拉起隔离 MySQL(`:18801`) 与 Redis(`:18802`)，执行 Flyway 31 表 + 导入 `demo_seed.sql`，预置 `R2`–`R8` 专属账号与 `R5` 专属临时租户 `ACC_AI_RETEST_T5`（SQL 实查真实 ID 写入 `/private/tmp/dms-airetest/creds.env`）；打包并启动主后端(`:18803`, Redis DB 0，对齐 `MOBILE_HMAC_SALT` 与 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS=http://127.0.0.1:18804`)、低限流后端(`:18805`, Redis DB 1)、隔离前端(`:18804`) 并记录专属 PID；探针验证：健康就绪、分销商 T1 登录 `200`、带 `Origin: http://127.0.0.1:18804` 登录 `200`、`/.well-known/oauth-authorization-server` `200`、真实隔离库 `mvn -pl dms-app -am test -Dgroups=integration` 回归。
+
+### 阶段 1：独立集成复测与大范围回归（8 项均委派 `codex`，拆任务不限并发，执行最大 5 并发，不开新工作树）
+
+| 状态 | 编号 | 优先级 | 目标实例 | 对应闭环缺陷 / 回归范围 | 验收子任务名称 | 预估时长 | 难度分 | 委派智能体 | Spec |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [ ] | R1 | P0 | 只读源码/库 | Low-4 + B1–B6 合规回归 | 静态红线、`DistributorReadFacadeImpl` 标准分页、双 Advice 回归与门禁基线审计 | 4 分钟 | 2 | `codex` | [R1](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R1-static-low4-and-gate-audit.md) |
+| [ ] | R2 | P0 | `:18803` | **High D1** + **Medium D2** + L0 回归 | 应用内帮助助手（L0）语义状态码、SSE JSON 异常、平台端受众严格隔离与离线持久化复验 | 5 分钟 | 2 | `codex` | [R2](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R2-assistant-d1-d2-and-sse-retest.md) |
+| [ ] | R3 | P0 | `:18803` | **High D1** + **High D-A7-02** + OAuth 回归 | 外部 Agent OAuth 2.1 异常语义状态码、19 位字符串 `grant.id` 无损撤销与 PKCE 轮换复验 | 5 分钟 | 3 | `codex` | [R3](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R3-oauth-d1-and-grant-id-string-retest.md) |
+| [ ] | R4 | P0 | `:18803` | **High D1** + MCP/REST 大范围回归 | MCP `/mcp` & 薄 REST 越权/超限语义状态码、5 业务域代表工具、跨租户/PII/审计回归 | 5 分钟 | 3 | `codex` | [R4](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R4-mcp-rest-d1-and-tools-regression.md) |
+| [ ] | R5 | P0 | `:18803`（独占临时租户） | **High D1** + 5 类熔断回归 | 五类秒级熔断（租户停用 suggestions 403、撤销、改密、停用、RBAC 实时回收）复验 | 5 分钟 | 3 | `codex` | [R5](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R5-circuit-breaker-d1-retest.md) |
+| [ ] | R6 | P0 | `:18805`（独占 Redis DB 1） | **High D1 / D-A7-01** + 三类限流 | 真实 Redis 三类 429 限流（Agent 工具 `429 + Retry-After`、助手 429、DCR 429 与 DB 隔离）复验 | 4 分钟 | 2 | `codex` | [R6](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R6-redis-ratelimit-429-d1-retest.md) |
+| [ ] | R7 | P0 | `:18804`（无痕上下文 A） | **Medium D-A8-01** + 抽屉回归 | 真实浏览器帮助助手双通道受众隔离（平台 0 `/tenant/*` 路由卡片）、离线 SSE 与 HIG 复验 | 5 分钟 | 3 | `codex` | [R7](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R7-browser-assistant-d2-isolation-retest.md) |
+| [ ] | R8 | P0 | `:18804`（无痕上下文 B） | **High D-A9-01** + Low-1 + Low-2 + 审计 | 真实浏览器 `/oauth/consent` 标签、`/tenant/profile/agent-grants` 19 位 ID 撤销与 1440×900 列宽、操作日志 `agent` 筛选复验 | 5 分钟 | 3 | `codex` | [R8](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R8-browser-oauth-grants-revoke-and-layout-retest.md) |
+
+### 阶段 2：汇总判定、质量登记与隔离环境彻底销毁（主任务独占，串行）
+
+- [ ] **R9**（主任务｜~3m）：汇总 `R1`–`R8` 断言与缺陷定级（判定 **Passing / Failing**）；按专属 PID 停止 `:18803`/`:18804`/`:18805`，销毁隔离 MySQL/Redis 容器与 `/private/tmp/dms-airetest`，核验端口 `18801`–`18805` 0 监听与容器 0 残留；登记实测证据至 `docs/QUALITY_SCORE.md` 与 `AGENTS.md`，归档本验收计划并评论 Draft PR `#25`。
+
+---
+
+## 验证与判定标准
+
+- **Passing**：`0` Blocker / `0` High / `0` Medium 缺陷；D1、D-A7-02/D-A9-01、D2/D-A8-01 与 Low-1/Low-2/Low-4 在真实隔离环境全部验证闭环，大范围回归通过，隔离环境与临时数据 `0` 残留。
+- **Failing**：发现任一未修复或新引入的 Blocker / High / Medium 真实产品缺陷，完整保留请求/响应/DB/截图复现证据，整体保持 `Failing` 并进入下一轮缺陷修复。
+
+---
+
+## 主任务巡检台账与 25 / 30 分钟熔断治理协议
+
+1. **派发即登记台账**：每派发一个 `codex` 子任务，立即在下表登记 `dispatchId / sessionId`、验收范围、难度分、`startedAt` 与状态。
+2. **每 5 分钟在主任务对话内巡检**：严禁派完就结束回合、严禁无超时死等；每 5 分钟核对所有在途 `codex` 子任务进度、已运行时长与隔离端口 `:18801`–`:18805` 健康状态，直接发在主任务对话里并同步写入巡检日志。
+3. **第 25 分钟预警交接**：单任务运行满 25 分钟仍未完成时，主任务立即发送预警交接指令，要求子智能体停止新用例，将已完成断言、证据与剩余未测项写入对应 Spec 的「已完成记录」节。
+4. **第 30 分钟硬熔断（停止 + 强制留痕 + 再拆细）**：满 30 分钟强制停止；停止前确保已完成工作已写入对应 Spec「已完成记录」（未回报由主任务按输出代为补齐），随后仅对剩余未完成部分**再拆细**重派，绝不重复执行已完成用例。
+
+---
+
+## 运行台账与巡检日志
+
+### 运行台账（派发即登记）
+
+| 任务编号 | dispatchId / sessionId | 验收范围 | 委派智能体（难度） | startedAt | 状态 | 断言统计 / 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | 待派发 | 静态合规/Low-4/双 Advice/门禁基线 | `codex`（2） | - | Pending | - |
+| R2 | 待派发 | 帮助助手 L0 D1/D2/SSE/持久化 | `codex`（2） | - | Pending | - |
+| R3 | 待派发 | OAuth 2.1 D1/19位字符串 grant.id/PKCE | `codex`（3） | - | Pending | - |
+| R4 | 待派发 | MCP/REST D1/5 域工具/跨租户/PII/审计 | `codex`（3） | - | Pending | - |
+| R5 | 待派发 | 五类秒级熔断（含 D1 租户停用 403） | `codex`（3） | - | Pending | - |
+| R6 | 待派发 | 三类真实 Redis 429（含 D1 Agent 429） | `codex`（2） | - | Pending | - |
+| R7 | 待派发 | 浏览器帮助助手 D-A8-01 平台隔离与 HIG | `codex`（3） | - | Pending | - |
+| R8 | 待派发 | 浏览器授权页/19位 ID 撤销/1440px 列宽/审计 | `codex`（3） | - | Pending | - |
+
+### 巡检日志
+
+| 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
+| --- | --- | --- | --- | --- |
+| 待执行 | - | - | 验收计划已确认落盘，尚未启动执行 | 等待用户下达执行指令 |
+
+---
+
+## 结果（完成时填写）
+
+- 实际结果：待执行。
+- 验证证据：待执行。
+- 与计划的偏差：待执行。
+- 遗留技术债：待执行。
