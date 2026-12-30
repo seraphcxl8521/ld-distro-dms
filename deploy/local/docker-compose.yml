@@ -64,6 +64,8 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/backend.Dockerfile
+      additional_contexts:
+        cxl_kit: ${CXL_AI_COPILOT_KIT_DIR:-../../../cxl-ai-copilot-kit}
     image: dms-app:local
     restart: unless-stopped
     environment:
@@ -85,6 +87,24 @@ services:
       DMS_BOOTSTRAP_ADMIN_USERNAME: "${DMS_BOOTSTRAP_ADMIN_USERNAME:-platform_admin}"
       DMS_BOOTSTRAP_ADMIN_PASSWORD: "${DMS_BOOTSTRAP_ADMIN_PASSWORD:-local-dev-bootstrap-admin-password}"
       DMS_CORS_ALLOWED_ORIGIN_PATTERNS: "${DMS_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:*,http://127.0.0.1:*}"
+      DMS_AI_ENABLED: "${DMS_AI_ENABLED:-true}"
+      DMS_AI_BASE_URL: "${DMS_AI_BASE_URL:-}"
+      DMS_AI_API_KEY: "${DMS_AI_API_KEY:-}"
+      DMS_AI_MODEL: "${DMS_AI_MODEL:-deepseek-chat}"
+      DMS_AI_MAX_TOKENS: "${DMS_AI_MAX_TOKENS:-1500}"
+      DMS_AI_TIMEOUT_SECONDS: "${DMS_AI_TIMEOUT_SECONDS:-60}"
+      DMS_AI_FIRST_TOKEN_TIMEOUT_SECONDS: "${DMS_AI_FIRST_TOKEN_TIMEOUT_SECONDS:-15}"
+      DMS_AI_RATE_LIMIT_PER_MINUTE: "${DMS_AI_RATE_LIMIT_PER_MINUTE:-10}"
+      DMS_AI_RATE_LIMIT_PER_DAY: "${DMS_AI_RATE_LIMIT_PER_DAY:-200}"
+      DMS_AI_KNOWLEDGE_DIR: "${DMS_AI_KNOWLEDGE_DIR:-}"
+      DMS_AGENT_MCP_ENABLED: "${DMS_AGENT_MCP_ENABLED:-true}"
+      DMS_AGENT_RATE_LIMIT_PER_MINUTE: "${DMS_AGENT_RATE_LIMIT_PER_MINUTE:-30}"
+      DMS_AGENT_RATE_LIMIT_PER_DAY: "${DMS_AGENT_RATE_LIMIT_PER_DAY:-1000}"
+      DMS_AGENT_OAUTH_ENABLED: "${DMS_AGENT_OAUTH_ENABLED:-true}"
+      DMS_AGENT_OAUTH_ISSUER: "${DMS_AGENT_OAUTH_ISSUER:-http://127.0.0.1:10020}"
+      DMS_AGENT_OAUTH_JWT_SECRET: "${DMS_AGENT_OAUTH_JWT_SECRET:-local-dev-agent-oauth-jwt-secret}"
+      DMS_AGENT_OAUTH_DCR_ENABLED: "${DMS_AGENT_OAUTH_DCR_ENABLED:-true}"
+      DMS_AGENT_OAUTH_ALLOWED_REDIRECT_HOSTS: "${DMS_AGENT_OAUTH_ALLOWED_REDIRECT_HOSTS:-localhost,127.0.0.1}"
       JAVA_OPTS: "${BACKEND_JAVA_OPTS:--Xms256m -Xmx512m}"
       SERVER_SHUTDOWN: graceful
       SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 15s
@@ -114,6 +134,8 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/web.Dockerfile
+      additional_contexts:
+        cxl_kit: ${CXL_AI_COPILOT_KIT_DIR:-../../../cxl-ai-copilot-kit}
     image: dms-web:local
     restart: unless-stopped
     environment:
