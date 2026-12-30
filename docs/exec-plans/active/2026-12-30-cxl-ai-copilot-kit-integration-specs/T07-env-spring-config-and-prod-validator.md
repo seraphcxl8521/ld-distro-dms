@@ -44,7 +44,14 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `.env.example`：增补 `CXL_AI_COPILOT_KIT_DIR`、`DMS_AI_*`（开关、Base URL、空 API Key、模型、超时、限流、知识目录、保留天数、清理 cron、最大 token）与 `DMS_AGENT_*`（MCP/OAuth 共用开关、限流、Issuer、JWT Secret 占位、DCR 开关/限流、回调主机白名单），均无真实密钥。
+  - `dms-app/src/main/resources/application.yml`：新增 `cxl.ai.assistant.*`（含 `assistant-tools: []`、`base-path: /api/assistant`、`app-name: 分销管理系统 DMS`）与 `cxl.ai.mcp.*` / `cxl.ai.oauth.*`（含 `allowed-scopes: [dms:l1:read]`、`required-scope: dms:l1:read`、`consent-path: /oauth/consent`、`mcp-path: /mcp`，开发默认 JWT Secret 为明显占位值）。
+  - `dms-app/src/main/resources/application-prod.yml`：OAuth `issuer` 与 `jwt-secret` 改为无开发默认值（空默认），由生产校验器统一 Fail-Fast；`DMS_AI_API_KEY` 允许留空以离线降级。
+  - `dms-app/src/main/java/com/ld/dms/app/config/ProductionSecurityValidator.java`：新增生产 profile 下 `cxl.ai.oauth.enabled=true`（缺省按启用处理）时的 Fail-Fast 校验——`cxl.ai.oauth.jwt-secret` 非空、非开发占位且 UTF-8 字节长度 ≥ 32，`cxl.ai.oauth.issuer` 非空；关闭时跳过。
+  - `dms-app/src/test/java/com/ld/dms/app/config/ProductionSecurityValidatorTest.java`：补充 OAuth 密钥缺失、开发占位/过短、Issuer 缺失、关闭跳过四类用例，并更新有效环境夹具。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-app -Dtest=ProductionSecurityValidatorTest test` → `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`（先执行 `mvn -B -ntp -DskipTests install -pl dms-app -am` 安装兄弟模块快照以解析 `dms-agent`）。
+  - `.env.example` 与 `application*.yml` 扫描：`DMS_AI_*` / `DMS_AGENT_*` 映射与 `.env.example` 双向无缺失；secret-like 字面量 0 命中；两份 YAML 解析通过。
+- 剩余未完成项：无（未改动 `deploy/**`、`V1__init_schema.sql`、根 `pom.xml`、`dms-assistant/`、`dms-agent/` 或 `frontend-*`）。

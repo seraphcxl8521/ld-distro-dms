@@ -64,3 +64,44 @@ dms:
   open-api:
     app-key: ${OPEN_API_APP_KEY:}
     hmac-secret: ${OPEN_API_HMAC_SECRET:}
+
+cxl:
+  ai:
+    assistant:
+      enabled: ${DMS_AI_ENABLED:true}
+      app-name: 分销管理系统 DMS
+      base-path: /api/assistant
+      base-url: ${DMS_AI_BASE_URL:}
+      api-key: ${DMS_AI_API_KEY:}
+      model: ${DMS_AI_MODEL:deepseek-chat}
+      max-tokens: ${DMS_AI_MAX_TOKENS:1500}
+      timeout-seconds: ${DMS_AI_TIMEOUT_SECONDS:60}
+      first-token-timeout-seconds: ${DMS_AI_FIRST_TOKEN_TIMEOUT_SECONDS:15}
+      retention-days: ${DMS_AI_RETENTION_DAYS:90}
+      knowledge-dir: ${DMS_AI_KNOWLEDGE_DIR:}
+      cleanup-cron: ${DMS_AI_CLEANUP_CRON:0 30 3 * * *}
+      rate-limit:
+        per-minute: ${DMS_AI_RATE_LIMIT_PER_MINUTE:10}
+        per-day: ${DMS_AI_RATE_LIMIT_PER_DAY:200}
+      assistant-tools: []
+    mcp:
+      enabled: ${DMS_AGENT_ENABLED:true}
+      path: /mcp
+      server-name: ld-distro-dms
+      server-version: 1.0.0
+      rate-limit:
+        per-minute: ${DMS_AGENT_RATE_LIMIT_PER_MINUTE:30}
+        per-day: ${DMS_AGENT_RATE_LIMIT_PER_DAY:1000}
+    oauth:
+      enabled: ${DMS_AGENT_ENABLED:true}
+      issuer: ${DMS_AGENT_OAUTH_ISSUER:http://localhost:8080}
+      jwt-secret: ${DMS_AGENT_OAUTH_JWT_SECRET:dev-only-oauth-jwt-secret-change-me}
+      dcr-enabled: ${DMS_AGENT_DCR_ENABLED:true}
+      allowed-redirect-hosts: ${DMS_AGENT_ALLOWED_REDIRECT_HOSTS:}
+      dcr-rate-limit-per-minute: ${DMS_AGENT_DCR_RATE_LIMIT_PER_MINUTE:30}
+      dcr-rate-limit-window-seconds: ${DMS_AGENT_DCR_RATE_LIMIT_WINDOW_SECONDS:60}
+      allowed-scopes:
+        - dms:l1:read
+      required-scope: dms:l1:read
+      consent-path: /oauth/consent
+      mcp-path: /mcp
