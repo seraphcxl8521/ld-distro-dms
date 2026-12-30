@@ -141,7 +141,8 @@
 | T13 | ctx_dd5f1ba5741e / task_903bebdf1c85 | `ld-distro-dms-ai-t13` / `ai/t13-agent-auth-audit` | `claude`（3） | 2026-12-30 14:15 | Running | 5 并发池补位（T14 合流后） |
 | T16 | ctx_eab24429b5bb / task_90f9113aeb84 | `ld-distro-dms-ai-t16` / `ai/t16-agent-tools-a` | `claude`（3） | 2026-12-30 14:18 | Running | 5 并发池补位（T09 合流后） |
 | T17 | ctx_c5320f7b3cf5 / task_6cb7b91560fa | `ld-distro-dms-ai-t17` / `ai/t17-agent-tools-b` | `claude`（3） | 2026-12-30 14:21 | Running | 5 并发池补位（T11 合流后） |
-| T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Running | 5 并发池补位（T12 合流后） |
+| T18 | ctx_c99712e8d473 / task_5239b87155d9 | `ld-distro-dms-ai-t18` / `ai/t18-agent-tools-c` | `claude`（3） | 2026-12-30 14:23 | Running | 5 并发池补位（T04a 合流后；首次 selector 未刷新，重试成功） |
+| T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Merged | dcb1b50 → 026b166，已清理临时工作树 |
 
 ### 巡检日志
 
