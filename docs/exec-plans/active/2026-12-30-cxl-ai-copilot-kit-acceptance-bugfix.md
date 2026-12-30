@@ -1,6 +1,6 @@
 # Issue #24 独立集成验收缺陷修复实现计划（PR #25）
 
-- **状态**：Active（计划已确认并建档，尚未启动代码执行）
+- **状态**：Active（B1–B5 并行修复层已派发，2026-12-30 16:23；固定最大 5 并发）
 - **创建日期**：2026-12-30
 - **关联 Issue**：[#24 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、构建期知识包与外部 Agent MCP / OAuth 2.1 网关）](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
 - **关联 Draft PR**：[#25 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、知识包与外部 Agent MCP / OAuth 2.1 网关） (#24)](https://github.com/seraphcxl8521/ld-distro-dms/pull/25)（复用当前分支既有 Draft PR `#25`，因 GitHub 不允许同 head/base 重复创建第二个 PR）
@@ -101,13 +101,17 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | 委派智能体（难度） | startedAt | 状态 | 备注 / 产物 |
 | --- | --- | --- | --- | --- | --- | --- |
-| _待启动_ | - | - | - | - | Pending | 计划已确认并建档，尚未启动代码修复执行 |
+| B1 | ctx_97f2dfa684ea / task_f9170dfd809e | `../ld-distro-dms-bug-b1` / `fix/ai-b1-exception-handler` | `claude`（3） | 2026-12-30 16:23 | Running | 派发成功（按当前 HEAD `11087ec` 切出，含修复计划与 Spec）；待回报 |
+| B2 | ctx_8161dcd41dd1 / task_ef44859a77f6 | `../ld-distro-dms-bug-b2` / `fix/ai-b2-grant-id-json` | `pi`（2） | 2026-12-30 16:23 | Running | 派发成功（`pi` 默认模型 high）；待回报 |
+| B3 | ctx_9b138c3487dd / task_aaa2e9a811d1 | `../ld-distro-dms-bug-b3` / `fix/ai-b3-web-grants-fix` | `claude`（3） | 2026-12-30 16:23 | Running | 派发成功；待回报 |
+| B4 | ctx_faab4687aac4 / task_a7e5564d3c1d | `../ld-distro-dms-bug-b4` / `fix/ai-b4-platform-audience` | `pi`（2） | 2026-12-30 16:23 | Running | 派发成功；待回报 |
+| B5 | ctx_d9dcb8511842 / task_4217f5d8db32 | `../ld-distro-dms-bug-b5` / `fix/ai-b5-facade-pagination` | `pi`（1） | 2026-12-30 16:23 | Running | 派发成功；待回报 |
 
 ### 巡检日志
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
-| _待启动_ | - | - | - | 尚未派发修复子任务 |
+| 2026-12-30 16:23 | 派发登记 | B1–B5 约 0 分钟 | 5 项 `worker-start` 回执全部 `ok:true`、`state=ready`（B1/B3 `claude`，B2/B4/B5 `pi`）；工作树已按分支切出 | 已登记台账并挂下一轮 5 分钟计时巡检 |
 
 ---
 
