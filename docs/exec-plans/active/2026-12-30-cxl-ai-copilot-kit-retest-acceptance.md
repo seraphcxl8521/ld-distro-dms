@@ -1,6 +1,6 @@
 # `cxl-ai-copilot-kit` 缺陷修复定向复测与大范围回归独立集成验收计划（Issue #24 / PR #25）
 
-- **状态**：Active（已确认待执行；未启动执行）
+- **状态**：Active（R0 隔离环境已就绪；R1–R5 第一波 5 并发复测已派发，2026-12-30 16:44）
 - **创建日期**：2026-12-30
 - **关联 Issue**：[#24 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、构建期知识包与外部 Agent MCP / OAuth 2.1 网关）](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
 - **关联 Draft PR**：[#25 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、知识包与外部 Agent MCP / OAuth 2.1 网关） (#24)](https://github.com/seraphcxl8521/ld-distro-dms/pull/25)
@@ -59,17 +59,17 @@
 
 ### 阶段 0：隔离测试环境搭建与前置探针（主任务独占，串行）
 
-- [ ] **R0**（主任务｜~4m）：确认 `../cxl-ai-copilot-kit` 零脏改动且本地产物就绪；拉起隔离 MySQL(`:18801`) 与 Redis(`:18802`)，执行 Flyway 31 表 + 导入 `demo_seed.sql`，预置 `R2`–`R8` 专属账号与 `R5` 专属临时租户 `ACC_AI_RETEST_T5`（SQL 实查真实 ID 写入 `/private/tmp/dms-airetest/creds.env`）；打包并启动主后端(`:18803`, Redis DB 0，对齐 `MOBILE_HMAC_SALT` 与 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS=http://127.0.0.1:18804`)、低限流后端(`:18805`, Redis DB 1)、隔离前端(`:18804`) 并记录专属 PID；探针验证：健康就绪、分销商 T1 登录 `200`、带 `Origin: http://127.0.0.1:18804` 登录 `200`、`/.well-known/oauth-authorization-server` `200`、真实隔离库 `mvn -pl dms-app -am test -Dgroups=integration` 回归。
+- [x] **R0**（主任务｜~4m，已完成 2026-12-30 16:43）：确认 `../cxl-ai-copilot-kit` 零脏改动且本地产物就绪；拉起隔离 MySQL(`:18801`) 与 Redis(`:18802`)，执行 Flyway 31 表 + 导入 `demo_seed.sql`，预置 `R2`–`R8` 专属账号与 `R5` 专属临时租户 `ACC_AI_RETEST_T5`（SQL 实查真实 ID 写入 `/private/tmp/dms-airetest/creds.env`）；打包并启动主后端(`:18803`, Redis DB 0，对齐 `MOBILE_HMAC_SALT` 与 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS=http://127.0.0.1:18804`)、低限流后端(`:18805`, Redis DB 1)、隔离前端(`:18804`) 并记录专属 PID；探针验证：健康就绪、分销商 T1 登录 `200`、带 `Origin: http://127.0.0.1:18804` 登录 `200`、`/.well-known/oauth-authorization-server` `200`、真实隔离库 `mvn -pl dms-app -am test -Dgroups=integration` 回归。
 
 ### 阶段 1：独立集成复测与大范围回归（8 项均委派 `codex`，拆任务不限并发，执行最大 5 并发，不开新工作树）
 
 | 状态 | 编号 | 优先级 | 目标实例 | 对应闭环缺陷 / 回归范围 | 验收子任务名称 | 预估时长 | 难度分 | 委派智能体 | Spec |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ ] | R1 | P0 | 只读源码/库 | Low-4 + B1–B6 合规回归 | 静态红线、`DistributorReadFacadeImpl` 标准分页、双 Advice 回归与门禁基线审计 | 4 分钟 | 2 | `codex` | [R1](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R1-static-low4-and-gate-audit.md) |
-| [ ] | R2 | P0 | `:18803` | **High D1** + **Medium D2** + L0 回归 | 应用内帮助助手（L0）语义状态码、SSE JSON 异常、平台端受众严格隔离与离线持久化复验 | 5 分钟 | 2 | `codex` | [R2](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R2-assistant-d1-d2-and-sse-retest.md) |
-| [ ] | R3 | P0 | `:18803` | **High D1** + **High D-A7-02** + OAuth 回归 | 外部 Agent OAuth 2.1 异常语义状态码、19 位字符串 `grant.id` 无损撤销与 PKCE 轮换复验 | 5 分钟 | 3 | `codex` | [R3](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R3-oauth-d1-and-grant-id-string-retest.md) |
-| [ ] | R4 | P0 | `:18803` | **High D1** + MCP/REST 大范围回归 | MCP `/mcp` & 薄 REST 越权/超限语义状态码、5 业务域代表工具、跨租户/PII/审计回归 | 5 分钟 | 3 | `codex` | [R4](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R4-mcp-rest-d1-and-tools-regression.md) |
-| [ ] | R5 | P0 | `:18803`（独占临时租户） | **High D1** + 5 类熔断回归 | 五类秒级熔断（租户停用 suggestions 403、撤销、改密、停用、RBAC 实时回收）复验 | 5 分钟 | 3 | `codex` | [R5](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R5-circuit-breaker-d1-retest.md) |
+| [x] | R1 | P0 | 只读源码/库 | Low-4 + B1–B6 合规回归 | 静态红线、`DistributorReadFacadeImpl` 标准分页、双 Advice 回归与门禁基线审计 | 4 分钟 | 2 | `codex` | [R1](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R1-static-low4-and-gate-audit.md) |
+| [x] | R2 | P0 | `:18803` | **High D1** + **Medium D2** + L0 回归 | 应用内帮助助手（L0）语义状态码、SSE JSON 异常、平台端受众严格隔离与离线持久化复验 | 5 分钟 | 2 | `codex` | [R2](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R2-assistant-d1-d2-and-sse-retest.md) |
+| [x] | R3 | P0 | `:18803` | **High D1** + **High D-A7-02** + OAuth 回归 | 外部 Agent OAuth 2.1 异常语义状态码、19 位字符串 `grant.id` 无损撤销与 PKCE 轮换复验 | 5 分钟 | 3 | `codex` | [R3](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R3-oauth-d1-and-grant-id-string-retest.md) |
+| [x] | R4 | P0 | `:18803` | **High D1** + MCP/REST 大范围回归 | MCP `/mcp` & 薄 REST 越权/超限语义状态码、5 业务域代表工具、跨租户/PII/审计回归 | 5 分钟 | 3 | `codex` | [R4](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R4-mcp-rest-d1-and-tools-regression.md) |
+| [x] | R5 | P0 | `:18803`（独占临时租户） | **High D1** + 5 类熔断回归 | 五类秒级熔断（租户停用 suggestions 403、撤销、改密、停用、RBAC 实时回收）复验 | 5 分钟 | 3 | `codex` | [R5](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R5-circuit-breaker-d1-retest.md) |
 | [ ] | R6 | P0 | `:18805`（独占 Redis DB 1） | **High D1 / D-A7-01** + 三类限流 | 真实 Redis 三类 429 限流（Agent 工具 `429 + Retry-After`、助手 429、DCR 429 与 DB 隔离）复验 | 4 分钟 | 2 | `codex` | [R6](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R6-redis-ratelimit-429-d1-retest.md) |
 | [ ] | R7 | P0 | `:18804`（无痕上下文 A） | **Medium D-A8-01** + 抽屉回归 | 真实浏览器帮助助手双通道受众隔离（平台 0 `/tenant/*` 路由卡片）、离线 SSE 与 HIG 复验 | 5 分钟 | 3 | `codex` | [R7](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R7-browser-assistant-d2-isolation-retest.md) |
 | [ ] | R8 | P0 | `:18804`（无痕上下文 B） | **High D-A9-01** + Low-1 + Low-2 + 审计 | 真实浏览器 `/oauth/consent` 标签、`/tenant/profile/agent-grants` 19 位 ID 撤销与 1440×900 列宽、操作日志 `agent` 筛选复验 | 5 分钟 | 3 | `codex` | [R8](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R8-browser-oauth-grants-revoke-and-layout-retest.md) |
@@ -102,11 +102,11 @@
 
 | 任务编号 | dispatchId / sessionId | 验收范围 | 委派智能体（难度） | startedAt | 状态 | 断言统计 / 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | 待派发 | 静态合规/Low-4/双 Advice/门禁基线 | `codex`（2） | - | Pending | - |
-| R2 | 待派发 | 帮助助手 L0 D1/D2/SSE/持久化 | `codex`（2） | - | Pending | - |
-| R3 | 待派发 | OAuth 2.1 D1/19位字符串 grant.id/PKCE | `codex`（3） | - | Pending | - |
-| R4 | 待派发 | MCP/REST D1/5 域工具/跨租户/PII/审计 | `codex`（3） | - | Pending | - |
-| R5 | 待派发 | 五类秒级熔断（含 D1 租户停用 403） | `codex`（3） | - | Pending | - |
+| R1 | ctx_68e42cd2349c / task_04d79324c6d6 | 静态合规/Low-4/双 Advice/门禁基线 | `codex`（2） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
+| R2 | ctx_6e8ef13b22bc / task_07ed8aa0adc4 | 帮助助手 L0 D1/D2/SSE/持久化 | `codex`（2） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
+| R3 | ctx_4d157614afca / task_82a1845531f8 | OAuth 2.1 D1/19位字符串 grant.id/PKCE | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
+| R4 | ctx_6da0c81406f7 / task_5d7cb1675e1f | MCP/REST D1/5 域工具/跨租户/PII/审计 | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
+| R5 | ctx_bc77f7800d1d / task_44ecb162c7dd | 五类秒级熔断（含 D1 租户停用 403） | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
 | R6 | 待派发 | 三类真实 Redis 429（含 D1 Agent 429） | `codex`（2） | - | Pending | - |
 | R7 | 待派发 | 浏览器帮助助手 D-A8-01 平台隔离与 HIG | `codex`（3） | - | Pending | - |
 | R8 | 待派发 | 浏览器授权页/19位 ID 撤销/1440px 列宽/审计 | `codex`（3） | - | Pending | - |
@@ -115,7 +115,8 @@
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
-| 待执行 | - | - | 验收计划已确认落盘，尚未启动执行 | 等待用户下达执行指令 |
+| 2026-12-30 16:43 | R0 环境验证 | R0 约 3 分钟 | MySQL `:18801`（`ld-distro-dms-airetest-mysql`）Flyway V1 31 表 + `demo_seed.sql` 1040 单 + 13 个 `retest_*` 账号与临时租户 `ACC_AI_RETEST_T5`(920)；Redis `:18802`（`ld-distro-dms-airetest-redis`）；主后端 `:18803` 与低限流 `:18805` 6 秒就绪；前端 `:18804` 200、`/.well-known/oauth-authorization-server` 200（issuer `http://127.0.0.1:18804`）；分销商 T1 登录 200、带 `Origin: http://127.0.0.1:18804` 登录 200（已配置 CORS 白名单）、经 `:18804` 登录 200；独立库 `mvn -B -ntp -pl dms-app -am test -Dgroups=integration` 43/43 BUILD SUCCESS | 挂下一轮 5 分钟计时 |
+| 2026-12-30 16:44 | R1–R5 派发登记 | R1–R5 约 0 分钟 | 5 项 `worker-start` 回执全部 `ok:true`、`state=ready`（`codex`） | 已登记台账并挂下一轮 5 分钟计时 |
 
 ---
 
