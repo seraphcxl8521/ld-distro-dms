@@ -55,16 +55,17 @@ erDiagram
 
 ---
 
-## 3. 分模块表结构清单（共 26 张核心表）
+## 3. 分模块表结构清单（共 27 张核心表）
 
 > 注：下方各表均默认隐含全局规范要求的 `created_at`、`updated_at`（`DATETIME(3) NOT NULL`）、`created_by`/`updated_by`（审计操作人 ID，视表按需）及 `extra_json`（可空），表中聚焦列出业务核心字段、软删除标识与关键索引。
 
-### 3.1 `dms-common`（基础设施，3 张）
+### 3.1 `dms-common`（基础设施，4 张）
 
 | 表名 | 职责 | 核心字段 | 核心索引 / 约束 |
 | --- | --- | --- | --- |
 | `cmn_outbox_event` | 本地事务事件表（不可删） | `id`, `tenant_id`, `aggregate_type`, `aggregate_id`, `event_type`, `payload_json`, `status` (`NEW`/`SENT`/`FAILED`), `retry_count`, `next_retry_at` | `idx_status_retry (status, next_retry_at)`、`idx_tenant_agg (tenant_id, aggregate_type, aggregate_id)` |
 | `cmn_event_consume_log` | 通用事件消费幂等表（只追加不可删） | `id`, `tenant_id`, `consumer_group`, `event_key`, `consumed_at`, `extra_json` | `uk_tenant_consumer_event (tenant_id, consumer_group, event_key)` |
+| `cmn_audit_log` | 用户操作审计日志表（只追加不可删） | `id`, `tenant_id`, `channel` (`platform`/`tenant`/`distributor`/`open`), `operator_id`, `action`, `target_type`, `target_id`, `result` (`SUCCESS`/`FAIL`), `client_ip`, `detail`, `trace_id` | `idx_tenant_created (tenant_id, created_at)`、`idx_tenant_operator (tenant_id, operator_id, created_at)`、`idx_tenant_action (tenant_id, action, created_at)`、`idx_created (created_at)` |
 | `shedlock` | ShedLock 分布式定时任务锁（框架表豁免） | `name VARCHAR(64) PK`, `lock_until TIMESTAMP(3)`, `locked_at TIMESTAMP(3)`, `locked_by VARCHAR(255)` | `PRIMARY KEY (name)` |
 
 ---

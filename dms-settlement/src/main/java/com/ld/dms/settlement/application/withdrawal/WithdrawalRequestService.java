@@ -2,6 +2,8 @@ package com.ld.dms.settlement.application.withdrawal;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.ld.dms.common.audit.SecurityAuditEvent;
+import com.ld.dms.common.audit.SecurityAuditLogger;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
@@ -147,7 +149,7 @@ public class WithdrawalRequestService {
 
     public WithdrawalOperationResult approveWithdrawal(long tenantId, long withdrawalId, long reviewerId) {
         WithdrawalRequestEntity withdrawal = requireWithdrawal(tenantId, withdrawalId);
-        return executeLocked(tenantId, withdrawal, () -> transactionTemplate.execute(status -> {
+        WithdrawalOperationResult result = executeLocked(tenantId, withdrawal, () -> transactionTemplate.execute(status -> {
             WithdrawalRequestEntity current = reload(tenantId, withdrawalId);
             assertStatus(current, WithdrawalStatus.PENDING_REVIEW);
             LocalDateTime now = LocalDateTime.now();
@@ -157,13 +159,15 @@ public class WithdrawalRequestService {
             withdrawalRequestMapper.updateById(current);
             return toResult(current, false);
         }));
+        audit(tenantId, reviewerId, "WITHDRAWAL_APPROVE", withdrawalId, result);
+        return result;
     }
 
     public WithdrawalOperationResult rejectWithdrawal(long tenantId, long withdrawalId,
                                                       long reviewerId, String reason) {
         String normalizedReason = requireReason(reason);
         WithdrawalRequestEntity withdrawal = requireWithdrawal(tenantId, withdrawalId);
-        return executeLocked(tenantId, withdrawal, () -> transactionTemplate.execute(status -> {
+        WithdrawalOperationResult result = executeLocked(tenantId, withdrawal, () -> transactionTemplate.execute(status -> {
             WithdrawalRequestEntity current = reload(tenantId, withdrawalId);
             assertStatus(current, WithdrawalStatus.PENDING_REVIEW);
             refundWithdrawal(tenantId, current);
@@ -174,13 +178,15 @@ public class WithdrawalRequestService {
             withdrawalRequestMapper.updateById(current);
             return toResult(current, false);
         }));
+        audit(tenantId, reviewerId, "WITHDRAWAL_REJECT", withdrawalId, result);
+        return result;
     }
 
     public WithdrawalOperationResult terminateFailedWithdrawal(long tenantId, long withdrawalId,
                                                                long operatorId, String reason) {
         String normalizedReason = requireReason(reason);
         WithdrawalRequestEntity withdrawal = requireWithdrawal(tenantId, withdrawalId);
-        return executeLocked(tenantId, withdrawal, () -> transactionTemplate.execute(status -> {
+        WithdrawalOperationResult result = executeLocked(tenantId, withdrawal, () -> transactionTemplate.execute(status -> {
             WithdrawalRequestEntity current = reload(tenantId, withdrawalId);
             assertStatus(current, WithdrawalStatus.PAY_FAILED);
             refundWithdrawal(tenantId, current);
@@ -193,6 +199,17 @@ public class WithdrawalRequestService {
             withdrawalRequestMapper.updateById(current);
             return toResult(current, false);
         }));
+        audit(tenantId, operatorId, "WITHDRAWAL_TERMINATE", withdrawalId, result);
+        return result;
+    }
+
+    private static void audit(long tenantId, long operatorId, String action, long withdrawalId,
+                              WithdrawalOperationResult result) {
+        SecurityAuditLogger.log(new SecurityAuditEvent(
+                null, "tenant", tenantId, operatorId, action, "WITHDRAWAL", String.valueOf(withdrawalId),
+                "SUCCESS", null,
+                "withdrawNo=" + result.withdrawNo() + ",status=" + result.status()
+                        + ",applyAmount=" + result.applyAmount()));
     }
 
     public PayeePlaintextView getPayeePlaintext(long tenantId, long withdrawalId, long operatorId) {

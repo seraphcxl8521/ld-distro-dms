@@ -5,6 +5,9 @@ import com.ld.dms.common.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -12,6 +15,7 @@ class ExportAuditLoggerTest {
 
     @AfterEach
     void tearDown() {
+        SecurityAuditLogger.clearSink();
         TenantContext.clear();
     }
 
@@ -58,5 +62,25 @@ class ExportAuditLoggerTest {
                 .isInstanceOf(IllegalArgumentException.class);
         ExportAuditLogger.log(new ExportAuditEvent(
                 null, 1L, ExportChannel.TENANT, 2L, "LEDGER", "", 10L, 20L, ExportOutcome.RATE_LIMITED));
+    }
+
+    @Test
+    void recordsMappedSecurityEventToSink() {
+        List<SecurityAuditEvent> captured = new ArrayList<>();
+        SecurityAuditLogger.setSink(captured::add);
+        ExportAuditLogger.log(new ExportAuditEvent(
+                "trace-1", 7L, ExportChannel.TENANT, 88L, "ORDER",
+                "status=PAID", 1200L, 345L, ExportOutcome.SUCCESS));
+
+        assertThat(captured).hasSize(1);
+        SecurityAuditEvent event = captured.get(0);
+        assertThat(event.action()).isEqualTo("EXPORT");
+        assertThat(event.channel()).isEqualTo("TENANT");
+        assertThat(event.tenantId()).isEqualTo(7L);
+        assertThat(event.operatorId()).isEqualTo(88L);
+        assertThat(event.targetType()).isEqualTo("ORDER");
+        assertThat(event.result()).isEqualTo("SUCCESS");
+        assertThat(event.detail()).contains("rowCount=1200").contains("durationMs=345")
+                .contains("filterSummary=status=PAID");
     }
 }

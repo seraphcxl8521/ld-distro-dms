@@ -17,6 +17,24 @@ public final class ExportAuditLogger {
             throw new IllegalArgumentException("event 不能为空");
         }
         SecurityAuditLogger.write(format(event));
+        SecurityAuditLogger.record(toSecurityAuditEvent(event));
+    }
+
+    private static SecurityAuditEvent toSecurityAuditEvent(ExportAuditEvent event) {
+        String detail = "rowCount=" + event.rowCount() + ",durationMs=" + event.durationMs()
+                + (event.filterSummary() == null || event.filterSummary().isBlank()
+                ? "" : ",filterSummary=" + event.filterSummary());
+        return new SecurityAuditEvent(
+                event.traceId(),
+                event.channel() == null ? null : event.channel().name(),
+                event.tenantId(),
+                event.operatorId(),
+                "EXPORT",
+                event.documentType(),
+                null,
+                event.outcome() == null ? null : event.outcome().name(),
+                null,
+                detail);
     }
 
     static String format(ExportAuditEvent event) {

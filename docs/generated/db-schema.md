@@ -1,22 +1,22 @@
 # Database Schema
 
 > 生成物：由实际数据库 schema 或明确的生成命令自动生成，禁止手工修改。
-> 本文件由 `scripts/generate-db-schema.mjs` 解析 `dms-app/src/main/resources/db/migration/V1__init_schema.sql` 生成。
+> 本文件由 `scripts/generate-db-schema.mjs` 解析 `dms-app/src/main/resources/db/migration` 下全部迁移脚本生成。
 
 ## 生成信息
 
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`c196515b39b3075dac7d5704cafe11336f58495457e1f12678e91a52aa5a0592`
-- 核心表数量：26
+- 迁移脚本 SHA-256：`e195cf7361165444f9db85039339c4e16f73cee46d86a16063566f7bf4898693`
+- 核心表数量：27
 
 ## 物理约束复核
 
 - 存储引擎与字符集：全部表为 InnoDB / utf8mb4 / utf8mb4_0900_ai_ci。
 - 物理外键数量：0
 - 自增主键数量：0
-- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 25 张表均具备两列与 `extra_json`。
+- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 26 张表均具备两列与 `extra_json`。
 
 ## 表概览
 
@@ -24,30 +24,31 @@
 | --- | --- | --- | --- | --- |
 | 1 | `cmn_outbox_event` | dms-common | 本地事务事件表（Outbox，只追加不可删除） | 12 |
 | 2 | `cmn_event_consume_log` | dms-common | 通用事件消费幂等表（按租户、消费者分组与事件键唯一去重，只追加不可删除） | 8 |
-| 3 | `shedlock` | dms-common（ShedLock 框架表） | ShedLock 分布式定时任务锁表（第三方框架表，豁免时间戳与扩展列约束） | 4 |
-| 4 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 12 |
-| 5 | `tnt_tenant_setting` | dms-tenant-iam | 租户业务规则总配置表（与租户 1:1，支持软删除） | 14 |
-| 6 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 14 |
-| 7 | `tnt_role` | dms-tenant-iam | RBAC 角色表（支持软删除） | 10 |
-| 8 | `tnt_user_role` | dms-tenant-iam | 账号与角色关联表（不可变关联记录） | 7 |
-| 9 | `dst_tier` | dms-distributor | 分销商等级与晋升规则表（支持软删除） | 11 |
-| 10 | `dst_distributor` | dms-distributor | 分销商主表与物化路径层级树（支持软删除） | 24 |
-| 11 | `dst_reparent_log` | dms-distributor | 分销商移线审计日志表（只追加，不可删除） | 13 |
-| 12 | `dst_tier_change_log` | dms-distributor | 分销商晋升与人工调级日志表（只追加，不可删除） | 12 |
-| 13 | `ord_distribution_order` | dms-order | 正向分销订单主表（不可变单据，不设软删除） | 23 |
-| 14 | `ord_order_item` | dms-order | 分销订单行 SKU 明细表（不可变单据，不设软删除） | 15 |
-| 15 | `ord_attribution_snapshot` | dms-order | 下单时刻归因快照表（与订单 1:1，不可变，不设软删除） | 10 |
-| 16 | `ord_reverse_order` | dms-order | 逆向售后单表（三态流转，不设软删除） | 16 |
-| 17 | `cms_rule` | dms-commission | 租户分润规则方案表（支持软删除） | 13 |
-| 18 | `cms_rule_item_override` | dms-commission | 外部 SKU/类目分润覆盖规则表（支持软删除） | 12 |
-| 19 | `cms_commission_record` | dms-commission | 正向分润明细表（幂等唯一键，不设软删除） | 17 |
-| 20 | `cms_commission_reversal` | dms-commission | 分润冲正流水表（Append-Only，不设软删除） | 12 |
-| 21 | `stl_account` | dms-settlement | 分销商结算账户表（四余额列非负，乐观锁，不设软删除） | 12 |
-| 22 | `stl_ledger_entry` | dms-settlement | 资金流水账本表（Append-Only，不设软删除，严禁篡改金额） | 14 |
-| 23 | `stl_withdrawal_request` | dms-settlement | 提现申请单表（不设软删除） | 20 |
-| 24 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 17 |
-| 25 | `int_channel_config` | dms-integration | 外部商城与打款通道配置表（支持软删除） | 13 |
-| 26 | `int_callback_log` | dms-integration | 外部回调原始日志与防重表（只追加，不设软删除） | 11 |
+| 3 | `cmn_audit_log` | dms-common | 用户操作审计日志表（只追加不可删除） | 14 |
+| 4 | `shedlock` | dms-common（ShedLock 框架表） | ShedLock 分布式定时任务锁表（第三方框架表，豁免时间戳与扩展列约束） | 4 |
+| 5 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 12 |
+| 6 | `tnt_tenant_setting` | dms-tenant-iam | 租户业务规则总配置表（与租户 1:1，支持软删除） | 14 |
+| 7 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 14 |
+| 8 | `tnt_role` | dms-tenant-iam | RBAC 角色表（支持软删除） | 10 |
+| 9 | `tnt_user_role` | dms-tenant-iam | 账号与角色关联表（不可变关联记录） | 7 |
+| 10 | `dst_tier` | dms-distributor | 分销商等级与晋升规则表（支持软删除） | 11 |
+| 11 | `dst_distributor` | dms-distributor | 分销商主表与物化路径层级树（支持软删除） | 24 |
+| 12 | `dst_reparent_log` | dms-distributor | 分销商移线审计日志表（只追加，不可删除） | 13 |
+| 13 | `dst_tier_change_log` | dms-distributor | 分销商晋升与人工调级日志表（只追加，不可删除） | 12 |
+| 14 | `ord_distribution_order` | dms-order | 正向分销订单主表（不可变单据，不设软删除） | 23 |
+| 15 | `ord_order_item` | dms-order | 分销订单行 SKU 明细表（不可变单据，不设软删除） | 15 |
+| 16 | `ord_attribution_snapshot` | dms-order | 下单时刻归因快照表（与订单 1:1，不可变，不设软删除） | 10 |
+| 17 | `ord_reverse_order` | dms-order | 逆向售后单表（三态流转，不设软删除） | 16 |
+| 18 | `cms_rule` | dms-commission | 租户分润规则方案表（支持软删除） | 13 |
+| 19 | `cms_rule_item_override` | dms-commission | 外部 SKU/类目分润覆盖规则表（支持软删除） | 12 |
+| 20 | `cms_commission_record` | dms-commission | 正向分润明细表（幂等唯一键，不设软删除） | 17 |
+| 21 | `cms_commission_reversal` | dms-commission | 分润冲正流水表（Append-Only，不设软删除） | 12 |
+| 22 | `stl_account` | dms-settlement | 分销商结算账户表（四余额列非负，乐观锁，不设软删除） | 12 |
+| 23 | `stl_ledger_entry` | dms-settlement | 资金流水账本表（Append-Only，不设软删除，严禁篡改金额） | 14 |
+| 24 | `stl_withdrawal_request` | dms-settlement | 提现申请单表（不设软删除） | 20 |
+| 25 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 17 |
+| 26 | `int_channel_config` | dms-integration | 外部商城与打款通道配置表（支持软删除） | 13 |
+| 27 | `int_callback_log` | dms-integration | 外部回调原始日志与防重表（只追加，不设软删除） | 11 |
 
 ## 表结构明细
 
@@ -99,6 +100,37 @@
 索引与约束：
 
 - `uk_tenant_consumer_event`：UNIQUE KEY uk_tenant_consumer_event (tenant_id, consumer_group, event_key)
+
+### `cmn_audit_log`
+
+- 归属模块：dms-common
+- 表注释：用户操作审计日志表（只追加不可删除）
+- 引擎/字符集/排序规则：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
+- 主键：id
+
+| 列名 | 类型 | 非空 | 默认值 | 额外 | 注释 |
+| --- | --- | --- | --- | --- | --- |
+| `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
+| `tenant_id` | BIGINT | 否 | - | - | 租户 ID（平台或开放接口级操作可为空） |
+| `channel` | VARCHAR(16) | 是 | - | - | 通道：platform/tenant/distributor/open |
+| `operator_id` | BIGINT | 否 | - | - | 操作人 ID |
+| `action` | VARCHAR(64) | 是 | - | - | 操作动作编码 |
+| `target_type` | VARCHAR(64) | 是 | - | - | 操作对象类型 |
+| `target_id` | VARCHAR(128) | 否 | - | - | 操作对象 ID |
+| `result` | VARCHAR(16) | 是 | - | - | 操作结果：SUCCESS/FAIL |
+| `client_ip` | VARCHAR(64) | 否 | - | - | 客户端 IP |
+| `detail` | VARCHAR(1024) | 否 | - | - | 操作详情（严禁包含明文 PII、密码、Token 或密钥） |
+| `trace_id` | VARCHAR(64) | 否 | - | - | 链路追踪 ID |
+| `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
+| `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+| `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
+
+索引与约束：
+
+- `idx_tenant_created`：KEY idx_tenant_created (tenant_id, created_at)
+- `idx_tenant_operator`：KEY idx_tenant_operator (tenant_id, operator_id, created_at)
+- `idx_tenant_action`：KEY idx_tenant_action (tenant_id, action, created_at)
+- `idx_created`：KEY idx_created (created_at)
 
 ### `shedlock`
 

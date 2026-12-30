@@ -6,6 +6,7 @@ import {
   ArrowDown,
   Connection,
   DataAnalysis,
+  Document,
   Expand,
   Fold,
   Key,
@@ -52,6 +53,7 @@ const MENU_ICONS: Record<string, Component> = {
   'tenant-system-setting': Connection,
   'tenant-system-channels': Connection,
   'tenant-system-callbacks': Connection,
+  'tenant-system-audit-logs': Document,
   'tenant-system-users': Key,
   'tenant-system-roles': Key,
 }

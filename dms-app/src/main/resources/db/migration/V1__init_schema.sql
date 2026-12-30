@@ -1,13 +1,13 @@
 -- ============================================================================
 -- ld-distro-dms 初始化数据库结构（V1 压平基线）
--- 依据：docs/design-docs/005-database-schema-design.md 与 009-distributor-hierarchy-auth-and-upgrade.md（共 26 张核心表）
+-- 依据：docs/design-docs/005-database-schema-design.md 与 009-distributor-hierarchy-auth-and-upgrade.md（共 27 张核心表）
 -- 约束：MySQL 8.0 / InnoDB / utf8mb4_0900_ai_ci；0 物理外键；0 自增主键；
 --       金额统一 BIGINT（单位：分）；全表中文注释；软删表统一 deleted_at + delete_token。
 --       未上线前仅维护本文件；上线后严禁修改，一律追加 V2+ 迁移。
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 3.1 dms-common（基础设施，3 张）
+-- 3.1 dms-common（基础设施，4 张）
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE cmn_outbox_event (
@@ -40,6 +40,28 @@ CREATE TABLE cmn_event_consume_log (
     PRIMARY KEY (id),
     UNIQUE KEY uk_tenant_consumer_event (tenant_id, consumer_group, event_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通用事件消费幂等表（按租户、消费者分组与事件键唯一去重，只追加不可删除）';
+
+CREATE TABLE cmn_audit_log (
+    id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
+    tenant_id BIGINT NULL COMMENT '租户 ID（平台或开放接口级操作可为空）',
+    channel VARCHAR(16) NOT NULL COMMENT '通道：platform/tenant/distributor/open',
+    operator_id BIGINT NULL COMMENT '操作人 ID',
+    action VARCHAR(64) NOT NULL COMMENT '操作动作编码',
+    target_type VARCHAR(64) NOT NULL COMMENT '操作对象类型',
+    target_id VARCHAR(128) NULL COMMENT '操作对象 ID',
+    result VARCHAR(16) NOT NULL COMMENT '操作结果：SUCCESS/FAIL',
+    client_ip VARCHAR(64) NULL COMMENT '客户端 IP',
+    detail VARCHAR(1024) NULL COMMENT '操作详情（严禁包含明文 PII、密码、Token 或密钥）',
+    trace_id VARCHAR(64) NULL COMMENT '链路追踪 ID',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    extra_json JSON NULL COMMENT '预留扩展字段 JSON',
+    PRIMARY KEY (id),
+    KEY idx_tenant_created (tenant_id, created_at),
+    KEY idx_tenant_operator (tenant_id, operator_id, created_at),
+    KEY idx_tenant_action (tenant_id, action, created_at),
+    KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户操作审计日志表（只追加不可删除）';
 
 CREATE TABLE shedlock (
     name VARCHAR(64) NOT NULL COMMENT '定时任务锁名称',

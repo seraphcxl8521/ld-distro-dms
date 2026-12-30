@@ -1,6 +1,8 @@
 package com.ld.dms.settlement.application.account;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.ld.dms.common.audit.SecurityAuditEvent;
+import com.ld.dms.common.audit.SecurityAuditLogger;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
@@ -64,7 +66,7 @@ public class SettlementAccountService {
         if (distributorStatusFacade.findStatus(tenantId, distributorId).isEmpty()) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "分销商不存在");
         }
-        return accountLockHelper.executeWithAccountLock(tenantId, distributorId, () -> {
+        SettlementAccountSnapshot snapshot = accountLockHelper.executeWithAccountLock(tenantId, distributorId, () -> {
             SettlementAccountEntity account = ensureAccountExists(tenantId, distributorId);
             if (account.getStatus() == SettlementAccountStatus.FROZEN) {
                 return toSnapshot(account);
@@ -74,11 +76,13 @@ public class SettlementAccountService {
             accountLockHelper.assertOptimisticUpdateSucceeded(updated);
             return toSnapshot(account);
         });
+        audit(tenantId, distributorId, operatorId, "SETTLEMENT_ACCOUNT_FREEZE", snapshot);
+        return snapshot;
     }
 
     public SettlementAccountSnapshot unfreezeAccount(long tenantId, long distributorId, long operatorId, String reason) {
         validateReason(reason);
-        return accountLockHelper.executeWithAccountLock(tenantId, distributorId, () -> {
+        SettlementAccountSnapshot snapshot = accountLockHelper.executeWithAccountLock(tenantId, distributorId, () -> {
             SettlementAccountEntity account = TenantContext.runInTenant(tenantId, () -> findAccount(tenantId, distributorId));
             if (account == null) {
                 return defaultSnapshot(tenantId, distributorId);
@@ -91,6 +95,16 @@ public class SettlementAccountService {
             accountLockHelper.assertOptimisticUpdateSucceeded(updated);
             return toSnapshot(account);
         });
+        audit(tenantId, distributorId, operatorId, "SETTLEMENT_ACCOUNT_UNFREEZE", snapshot);
+        return snapshot;
+    }
+
+    private static void audit(long tenantId, long distributorId, long operatorId,
+                              String action, SettlementAccountSnapshot snapshot) {
+        SecurityAuditLogger.log(new SecurityAuditEvent(
+                null, "tenant", tenantId, operatorId, action, "SETTLEMENT_ACCOUNT",
+                String.valueOf(distributorId), "SUCCESS", null,
+                "status=" + snapshot.status()));
     }
 
     private void validateReason(String reason) {
