@@ -139,10 +139,11 @@
 | T14 | ctx_bd5c4db0f15c / task_60c348820aaf | `ld-distro-dms-ai-t14` / `ai/t14-web-assistant` | `claude`（3） | 2026-12-30 14:11 | Merged | ad299ff → 7f29d41，已清理临时工作树 |
 | T15a | ctx_3797f39d5979 / task_3e05126925f8 | `ld-distro-dms-ai-t15a` / `ai/t15a-web-oauth-consent` | `claude`（3） | 2026-12-30 14:13 | Merged | b2f1b07 → b58181c，已清理临时工作树 |
 | T13 | ctx_dd5f1ba5741e / task_903bebdf1c85 | `ld-distro-dms-ai-t13` / `ai/t13-agent-auth-audit` | `claude`（3） | 2026-12-30 14:15 | Running | 5 并发池补位（T14 合流后） |
-| T16 | ctx_eab24429b5bb / task_90f9113aeb84 | `ld-distro-dms-ai-t16` / `ai/t16-agent-tools-a` | `claude`（3） | 2026-12-30 14:18 | Running | 5 并发池补位（T09 合流后） |
+| T16 | ctx_eab24429b5bb / task_90f9113aeb84 | `ld-distro-dms-ai-t16` / `ai/t16-agent-tools-a` | `claude`（3） | 2026-12-30 14:18 | Merged | cc84bf3 → 7c57fcb，已清理临时工作树 |
 | T17 | ctx_c5320f7b3cf5 / task_6cb7b91560fa | `ld-distro-dms-ai-t17` / `ai/t17-agent-tools-b` | `claude`（3） | 2026-12-30 14:21 | Running | 5 并发池补位（T11 合流后） |
 | T18 | ctx_c99712e8d473 / task_5239b87155d9 | `ld-distro-dms-ai-t18` / `ai/t18-agent-tools-c` | `claude`（3） | 2026-12-30 14:23 | Running | 5 并发池补位（T04a 合流后；首次 selector 未刷新，重试成功） |
 | T15b | ctx_0dbf512c9eb6 / task_308536251008 | `ld-distro-dms-ai-t15b` / `ai/t15b-web-agent-grants` | `claude`（3） | 2026-12-30 14:25 | Running | 5 并发池补位（T15a 合流后） |
+| T04b | ctx_651cf572b051 / task_06da8bb0f51f | `ld-distro-dms-ai-t04b` / `ai/t04b-help-tenant-b-platform` | `pi`（2） | 2026-12-30 14:28 | Running | 5 并发池补位（T16 合流后） |
 | T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Merged | dcb1b50 → 026b166，已清理临时工作树 |
 
 ### 巡检日志
