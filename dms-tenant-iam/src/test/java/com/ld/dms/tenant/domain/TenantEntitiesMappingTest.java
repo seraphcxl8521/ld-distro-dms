@@ -49,7 +49,7 @@ class TenantEntitiesMappingTest {
                 "deleted_at", "delete_token"));
         assertColumns(UserEntity.class, Set.of(
                 "tenant_id", "account_type", "username", "password_hash",
-                "mobile_encrypted", "mobile_hash", "mobile_masked", "status",
+                "mobile_encrypted", "mobile_hash", "mobile_masked", "status", "token_version",
                 "deleted_at", "delete_token"));
         assertColumns(RoleEntity.class, Set.of(
                 "tenant_id", "role_code", "role_name", "permission_codes_json",

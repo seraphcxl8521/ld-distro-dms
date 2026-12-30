@@ -216,6 +216,7 @@ class TenantAuthServiceTest {
         assertBusinessError(() -> service.changePassword(USER_ID, "wrong", "NewPass!1", "ip"),
                 ErrorCode.INVALID_CREDENTIALS);
         verify(userMapper, never()).updateById(any(UserEntity.class));
+        verify(userMapper, never()).incrementTokenVersion(anyLong(), anyLong());
     }
 
     @Test
@@ -232,6 +233,7 @@ class TenantAuthServiceTest {
         assertThat(captor.getValue().getId()).isEqualTo(USER_ID);
         assertThat(realPasswordService.matches("NewPass!1", captor.getValue().getPasswordHash())).isTrue();
         assertThat(captor.getValue().getPasswordHash()).doesNotContain("NewPass!1");
+        verify(userMapper).incrementTokenVersion(TENANT_ID, USER_ID);
         assertThat(IamStpKit.TENANT.isLogin(USER_ID)).isFalse();
         assertThat(auditAppender.list).hasSize(1);
         assertThat(auditAppender.list.get(0).getFormattedMessage())
