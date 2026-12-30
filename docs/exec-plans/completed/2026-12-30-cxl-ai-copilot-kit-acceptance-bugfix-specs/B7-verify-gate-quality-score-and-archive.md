@@ -42,7 +42,13 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  1. 运行统一全量门禁 `make verify` 退出码 0，并核对知识包/Schema 31 表/demo_seed/10 模块后端单测/双端前端类型、Vitest 与构建结果。
+  2. 更新 `docs/QUALITY_SCORE.md`：顶部状态与当前基线（产品验收、自动化测试、构建与静态检查、安全与隐私、体验与无障碍、文档完整性）登记验收缺陷修复 B1–B6 结果，新增 2026-12-30 验收缺陷修复验证记录（`make verify` 命令、代码基线提交 `7dfbc24`、后端 10 模块 1426/1426、`frontend-admin` 109/109、链接校验 dead=0），明确标注「已修复并通过门禁，待下一轮 `codex` 定向复测闭环（真实隔离环境重测为 `Not measured`）」。
+  3. 回填主计划 `2026-12-30-cxl-ai-copilot-kit-acceptance-bugfix.md` 状态为 `Completed`、B1–B7 任务表打勾、B7 台账行与「结果」节（实际结果/验证证据/与计划的偏差/遗留技术债）；`git mv` 主计划与 `2026-12-30-cxl-ai-copilot-kit-acceptance-bugfix-specs/` 至 `docs/exec-plans/completed/`，`docs/exec-plans/active/` 仅余 `.gitkeep`；同步更新 `docs/PLANS.md` 与 `AGENTS.md` 当前状态。
+  4. 运行临时 Node 链接校验脚本校验全仓相对 Markdown 链接 0 死链（排除 `node_modules`/`target`/`dist`/`.git`、忽略行内代码反引号内链接）；提交并推送当前分支，在 Draft PR #25 评论修复摘要与定向复测入口（保持 Draft，不合并）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" && make verify` → 退出码 0：`build-knowledge` chunks=98 helpDocs=7 specDocs=1 routes=23 glossary=37 unsupported=0 guards=0；`generate-db-schema` 31 tables（`sha256=244b985a17129e52e7cc35c95e87fa509a3e1a47cb01694f6bcbcba3adc961b2`）无漂移；`verify-demo-seed` 一致；`verify-backend` 后端 10 模块 1426/1426（`dms-common` 64 + `dms-tenant-iam` 152 + `dms-distributor` 118 + `dms-order` 138 + `dms-commission` 204 + `dms-settlement` 125 + `dms-integration` 76 + `dms-assistant` 33 + `dms-agent` 87 + `dms-app` 429，0 failures/errors/skipped）；`verify-frontend` admin `vue-tsc --noEmit` + Vitest 20 文件 109/109 + `vite build`（built in 2.59s），mobile `vue-tsc --noEmit` + `build:h5`/`build:mp-weixin` 均 DONE Build complete。
+  - 全仓相对 Markdown 链接校验（临时 Node 脚本，排除 `node_modules`/`target`/`dist`/`.git` 与行内代码反引号内链接）：`checked 221 docs, 600 relative links, dead=0`，退出码 0。
+- 剩余未完成项：无（下一轮 `codex` 定向复测闭环与真实隔离环境重测为 `Not measured`，不在本任务范围）。
