@@ -41,7 +41,7 @@ class MysqlRuntimeIntegrationTest {
                 "SELECT table_name, engine, table_collation FROM information_schema.tables " +
                         "WHERE table_schema = DATABASE() AND table_name <> ? ORDER BY table_name",
                 "flyway_schema_history");
-        assertThat(tables).hasSize(27);
+        assertThat(tables).hasSize(31);
         assertThat(tables).allSatisfy(row -> {
             assertThat(row.get("ENGINE")).isEqualTo("InnoDB");
             assertThat(row.get("TABLE_COLLATION")).isEqualTo("utf8mb4_0900_ai_ci");

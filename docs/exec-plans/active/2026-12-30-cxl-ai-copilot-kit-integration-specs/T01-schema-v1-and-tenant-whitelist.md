@@ -47,7 +47,17 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `dms-app/src/main/resources/db/migration/V1__init_schema.sql`：`tnt_user` 新增 `token_version`；新增 `ai_assistant_session`、`ai_assistant_message`、`agt_oauth_client`、`agt_oauth_grant` 4 张表（31 张核心表，BIGINT 主键/租户/用户模型、`DATETIME(3)`、`extra_json`、中文注释、0 外键、0 自增；会话表采用 `deleted_at` + `delete_token` 与 `idx_ai_session_owner`）。
+  - `dms-app/src/main/java/com/ld/dms/app/config/MyBatisPlusConfig.java`：`PLATFORM_TABLES` 加入 `agt_oauth_client`。
+  - `dms-app/src/test/java/com/ld/dms/app/config/MyBatisPlusConfigTest.java`：补充 `agt_oauth_client` 忽略断言。
+  - `scripts/generate-db-schema.mjs`：表数量门禁 27 → 31，补充 `ai_` → `dms-assistant`、`agt_` → `dms-agent` 模块前缀映射。
+  - `docs/generated/db-schema.md`：由 `node scripts/generate-db-schema.mjs` 重生成（31 表，sha256=244b985a17129e52e7cc35c95e87fa509a3e1a47cb01694f6bcbcba3adc961b2）。
+  - `dms-app/src/test/java/com/ld/dms/app/arch/SchemaGateTest.java`：表数量断言 27 → 31，允许前缀新增 `ai_`/`agt_`，包含 4 张新表名。
+  - `dms-app/src/test/java/com/ld/dms/app/integration/MysqlRuntimeIntegrationTest.java`：运行期表数量断言 27 → 31。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `node scripts/generate-db-schema.mjs` → `Generated docs/generated/db-schema.md with 31 tables (sha256=244b985a17129e52e7cc35c95e87fa509a3e1a47cb01694f6bcbcba3adc961b2)`，exit 0。
+  - `mvn -B -ntp -pl dms-app -Dtest=SchemaGateTest test` → `Tests run: 10, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS，exit 0。
+  - `mvn -B -ntp -pl dms-app -am -Dtest=SchemaGateTest,MyBatisPlusConfigTest -Dsurefire.failIfNoSpecifiedTests=false test` → `Tests run: 19, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS，exit 0。
+- 剩余未完成项：真实 MySQL 集成测试未在本任务重跑（`MysqlRuntimeIntegrationTest` 表数量断言已同步为 31，待 T22 统一门禁验证）；其余 T02+ 任务按计划执行。

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- ld-distro-dms 初始化数据库结构（V1 压平基线）
--- 依据：docs/design-docs/005-database-schema-design.md 与 009-distributor-hierarchy-auth-and-upgrade.md（共 27 张核心表）
+-- 依据：docs/design-docs/005-database-schema-design.md 与 009-distributor-hierarchy-auth-and-upgrade.md（共 31 张核心表）
 -- 约束：MySQL 8.0 / InnoDB / utf8mb4_0900_ai_ci；0 物理外键；0 自增主键；
 --       金额统一 BIGINT（单位：分）；全表中文注释；软删表统一 deleted_at + delete_token。
 --       未上线前仅维护本文件；上线后严禁修改，一律追加 V2+ 迁移。
@@ -121,6 +121,7 @@ CREATE TABLE tnt_user (
     mobile_hash CHAR(64) NULL COMMENT '手机号盲索引（带盐 HMAC-SHA256）',
     mobile_masked VARCHAR(32) NULL COMMENT '手机号（脱敏展示，如 138****1234）',
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT '账号状态：ACTIVE=启用，DISABLED=禁用',
+    token_version INT NOT NULL DEFAULT 1 COMMENT '令牌版本号（改密、停用或踢下线时自增，用于外部 Agent JWT 秒级失效）',
     deleted_at DATETIME(3) NULL COMMENT '软删除时间（NULL 表示未删除）',
     delete_token BIGINT NOT NULL DEFAULT 0 COMMENT '软删除令牌（未删为 0，软删时置为该行 ID）',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
@@ -568,3 +569,84 @@ CREATE TABLE int_callback_log (
     UNIQUE KEY uk_tenant_event (tenant_id, channel_code, event_id),
     KEY idx_status_time (process_status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='外部回调原始日志与防重表（只追加，不设软删除）';
+
+-- ----------------------------------------------------------------------------
+-- 3.8 AI 助手与 Agent 适配（4 张）
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE ai_assistant_session (
+    id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
+    tenant_id BIGINT NOT NULL COMMENT '租户 ID',
+    user_id BIGINT NOT NULL COMMENT '用户 ID',
+    audience VARCHAR(32) NOT NULL DEFAULT 'DEFAULT' COMMENT '通道/受众标识',
+    title VARCHAR(128) NOT NULL COMMENT '会话标题',
+    last_page_path VARCHAR(256) NULL COMMENT '最近页面路径',
+    message_count INT NOT NULL DEFAULT 0 COMMENT '消息总数',
+    deleted_at DATETIME(3) NULL COMMENT '软删除时间（NULL 表示未删除）',
+    delete_token BIGINT NOT NULL DEFAULT 0 COMMENT '软删除令牌（未删为 0，软删时置为该行 ID）',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    extra_json JSON NULL COMMENT '预留扩展字段 JSON',
+    PRIMARY KEY (id),
+    KEY idx_ai_session_owner (tenant_id, user_id, audience, delete_token, updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 帮助助手会话表（支持软删除）';
+
+CREATE TABLE ai_assistant_message (
+    id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
+    tenant_id BIGINT NOT NULL COMMENT '租户 ID',
+    session_id BIGINT NOT NULL COMMENT '会话 ID',
+    user_id BIGINT NOT NULL COMMENT '归属用户 ID',
+    role VARCHAR(16) NOT NULL COMMENT '消息角色：USER/ASSISTANT',
+    content MEDIUMTEXT NOT NULL COMMENT '消息正文',
+    page_path VARCHAR(256) NULL COMMENT '提问所在页面路径',
+    references_json JSON NULL COMMENT '命中知识引用 JSON',
+    routes_json JSON NULL COMMENT '授权站内路由 JSON',
+    model VARCHAR(128) NULL COMMENT '模型名称',
+    prompt_tokens INT NOT NULL DEFAULT 0 COMMENT '输入 Token 数',
+    completion_tokens INT NOT NULL DEFAULT 0 COMMENT '输出 Token 数',
+    latency_ms INT NOT NULL DEFAULT 0 COMMENT '响应耗时（毫秒）',
+    fallback_mode VARCHAR(32) NOT NULL DEFAULT 'LLM' COMMENT '模式：LLM/OFFLINE_SEARCH/LLM_ERROR',
+    feedback VARCHAR(16) NULL COMMENT '反馈：UP/DOWN',
+    feedback_reason VARCHAR(256) NULL COMMENT '点踩原因',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    extra_json JSON NULL COMMENT '预留扩展字段 JSON',
+    PRIMARY KEY (id),
+    KEY idx_ai_msg_session (tenant_id, session_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 帮助助手消息表（不设软删除）';
+
+CREATE TABLE agt_oauth_client (
+    id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
+    tenant_id BIGINT NULL COMMENT '租户 ID（NULL 表示全局客户端）',
+    client_id VARCHAR(128) NOT NULL COMMENT 'OAuth 客户端 ID',
+    client_name VARCHAR(128) NOT NULL COMMENT '客户端名称',
+    redirect_uris_json JSON NOT NULL COMMENT '允许回调 URI 列表',
+    allowed_scopes_json JSON NOT NULL COMMENT '允许申请的 Scope 列表',
+    dcr_registered TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否 DCR 动态注册：0=否，1=是',
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT '状态：ACTIVE=启用，DISABLED=停用',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    extra_json JSON NULL COMMENT '预留扩展字段 JSON',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_agt_oauth_client_id (client_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='外部 Agent OAuth 客户端表（支持全局客户端）';
+
+CREATE TABLE agt_oauth_grant (
+    id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
+    tenant_id BIGINT NOT NULL COMMENT '租户 ID',
+    user_id BIGINT NOT NULL COMMENT '授权用户 ID',
+    client_id VARCHAR(128) NOT NULL COMMENT 'OAuth 客户端 ID',
+    scopes_json JSON NOT NULL COMMENT '已授权 Scope 列表',
+    resource_scopes_json JSON NULL COMMENT '委托资源子集 JSON（如 shop/warehouse/store）',
+    refresh_token_hash VARCHAR(128) NOT NULL COMMENT 'Refresh Token 哈希（SHA-256，严禁明文存储）',
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT '状态：ACTIVE=有效，REVOKED=已撤销',
+    expires_at DATETIME(3) NOT NULL COMMENT '过期时间',
+    last_used_at DATETIME(3) NULL COMMENT '最近使用时间',
+    revoked_at DATETIME(3) NULL COMMENT '撤销时间',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    extra_json JSON NULL COMMENT '预留扩展字段 JSON',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_agt_grant_refresh_hash (refresh_token_hash),
+    KEY idx_agt_grant_owner (tenant_id, user_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='外部 Agent OAuth 授权记录表';

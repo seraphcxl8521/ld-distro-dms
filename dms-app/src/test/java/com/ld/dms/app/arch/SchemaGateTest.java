@@ -24,7 +24,7 @@ class SchemaGateTest {
     private static final Path MIGRATIONS_DIR = REPO_ROOT.resolve(
             "dms-app/src/main/resources/db/migration");
     private static final Path GENERATED = REPO_ROOT.resolve("docs/generated/db-schema.md");
-    private static final Set<String> VALID_PREFIXES = Set.of("cmn_", "tnt_", "dst_", "ord_", "cms_", "stl_", "int_");
+    private static final Set<String> VALID_PREFIXES = Set.of("cmn_", "tnt_", "dst_", "ord_", "cms_", "stl_", "int_", "ai_", "agt_");
     private static final Pattern CHINESE = Pattern.compile("[\\u4e00-\\u9fa5]");
 
     private static String sql;
@@ -50,12 +50,13 @@ class SchemaGateTest {
     }
 
     @Test
-    void parsesExactly27CoreTables() {
-        assertThat(tables).hasSize(27);
+    void parsesExactly31CoreTables() {
+        assertThat(tables).hasSize(31);
         assertThat(tables.stream().map(SqlSchemaParser.TableDef::name))
                 .contains("cmn_outbox_event", "cmn_event_consume_log", "cmn_audit_log", "shedlock", "tnt_tenant",
                         "dst_distributor", "ord_distribution_order", "cms_commission_record", "stl_account",
-                        "int_callback_log");
+                        "int_callback_log", "ai_assistant_session", "ai_assistant_message", "agt_oauth_client",
+                        "agt_oauth_grant");
     }
 
     @Test
