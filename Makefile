@@ -8,7 +8,7 @@ PLATFORM ?= linux/amd64
 IMAGE_REGISTRY ?=
 IMAGE_NAMESPACE ?=
 IMAGE_ARCHIVE ?= dms-images-$(TAG).tar.gz
-CXL_AI_COPILOT_KIT_DIR ?= ../cxl-ai-copilot-kit
+CXL_AI_COPILOT_KIT_DIR ?= $(if $(wildcard ../cxl-ai-copilot-kit/packages),../cxl-ai-copilot-kit,../../cxl-ai-copilot-kit)
 
 .PHONY: generate-db-schema generate-demo-seed verify-demo-seed verify-backend verify-integration verify-frontend verify demo-up local-up local-down docker-build docker-push docker-save docker-load build-knowledge
 

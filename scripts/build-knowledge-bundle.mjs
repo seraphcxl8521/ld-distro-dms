@@ -84,7 +84,8 @@ function resolveCliEntry() {
   } catch {
     // Fall through to the sibling kit checkout default.
   }
-  const kitDir = path.resolve(ROOT, '..', 'cxl-ai-copilot-kit')
+  const kitDir = [path.resolve(ROOT, '..', 'cxl-ai-copilot-kit'), path.resolve(ROOT, '..', '..', 'cxl-ai-copilot-kit')]
+    .find((candidate) => existsSync(candidate)) ?? path.resolve(ROOT, '..', 'cxl-ai-copilot-kit')
   const entry = findEntryInDir(kitDir)
   if (entry) return { entry, source: kitDir }
   throw new Error(
