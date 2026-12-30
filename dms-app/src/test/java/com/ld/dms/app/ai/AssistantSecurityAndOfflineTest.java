@@ -31,6 +31,7 @@ import com.cxl.ai.copilot.core.tool.AiToolRegistry;
 import com.cxl.ai.copilot.core.tool.AiToolRiskLevel;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ld.dms.app.web.GlobalExceptionHandler;
 import com.ld.dms.assistant.config.DmsAssistantConfig;
 import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.tenant.api.TenantQueryFacade;
@@ -63,6 +64,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -145,8 +147,9 @@ class AssistantSecurityAndOfflineTest {
                 promptProvider, suggestionProvider, llmClient, rateLimiter, piiSanitizer,
                 toolRegistry, idGenerator, objectMapper);
 
+        // 宿主 GlobalExceptionHandler 先于 kit Advice 注册，复现真实运行期双 Advice 竞争
         mockMvc = MockMvcBuilders.standaloneSetup(new AssistantController(chatService, principalResolver))
-                .setControllerAdvice(new AssistantExceptionHandler())
+                .setControllerAdvice(new GlobalExceptionHandler(), new AssistantExceptionHandler())
                 .setMessageConverters(new StringHttpMessageConverter(StandardCharsets.UTF_8),
                         new MappingJackson2HttpMessageConverter(objectMapper))
                 .addPlaceholderValue("cxl.ai.assistant.base-path", "/api/assistant")
@@ -214,26 +217,64 @@ class AssistantSecurityAndOfflineTest {
         mockMvc.perform(get("/api/assistant/suggestions")
                         .header("Authorization", "Bearer " + distributorToken))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
         mockMvc.perform(post("/api/assistant/chat/stream")
                         .header("Authorization", "Bearer " + distributorToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\":\"怎么调整分销商的上级？\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
         mockMvc.perform(get("/api/assistant/sessions")
                         .header("Authorization", "Bearer " + distributorToken))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
 
         mockMvc.perform(get("/api/assistant/suggestions"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
         mockMvc.perform(post("/api/assistant/chat/stream")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\":\"怎么调整分销商的上级？\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
+    }
+
+    @Test
+    void exceptionAdviceReturnsSemanticStatusesAndJsonBodyOnEventStreamEndpoint() throws Exception {
+        String tenantToken = issueTenantToken(TENANT_A_USER_ID, TENANT_A_ID);
+        String distributorToken = withServletContext(
+                () -> new DistributorAuthSessionFacadeImpl().issueToken(TENANT_A_ID, DISTRIBUTOR_ID));
+
+        mockMvc.perform(get("/api/assistant/suggestions"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(40100));
+        mockMvc.perform(get("/api/assistant/suggestions")
+                        .header("Authorization", "Bearer " + distributorToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(40100));
+        mockMvc.perform(get("/api/assistant/sessions/123456789")
+                        .header("Authorization", "Bearer " + tenantToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40400));
+
+        MvcResult eventStreamError = mockMvc.perform(post("/api/assistant/chat/stream")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .accept(MediaType.TEXT_EVENT_STREAM)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string("Content-Type", containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andReturn();
+        String eventStreamBody = eventStreamError.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(eventStreamBody).isNotBlank();
+        assertThat(objectMapper.readTree(eventStreamBody).path("code").asInt()).isEqualTo(40000);
+
+        mockMvc.perform(post("/api/assistant/chat/stream")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
     }
 
     @Test
@@ -266,12 +307,12 @@ class AssistantSecurityAndOfflineTest {
                         .header("Authorization", "Bearer " + tenantBToken)
                         .header("X-Tenant-Id", String.valueOf(TENANT_A_ID)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(404));
+                .andExpect(jsonPath("$.code").value(40400));
         mockMvc.perform(delete("/api/assistant/sessions/" + sessionId)
                         .header("Authorization", "Bearer " + tenantBToken)
                         .header("X-Tenant-Id", String.valueOf(TENANT_A_ID)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(404));
+                .andExpect(jsonPath("$.code").value(40400));
 
         String stream = chatStream(tenantAToken, """
                 {"sessionId":"%s","question":"清退分销商前需要满足哪些前置条件？","currentPath":"/tenant/distributors"}
@@ -321,6 +362,31 @@ class AssistantSecurityAndOfflineTest {
     }
 
     @Test
+    void platformTokenAskingTenantQuestionGetsNoTenantRoutesOrTenantChunks() throws Exception {
+        String platformToken = issuePlatformToken(PLATFORM_ADMIN_ID);
+        String stream = chatStream(platformToken, """
+                {"question":"清退分销商前需要满足哪些前置条件？","currentPath":"/tenant/distributors"}
+                """, null);
+
+        assertThat(stream)
+                .contains("event:done")
+                .doesNotContain("清退分销商前需要满足以下前置条件")
+                .doesNotContain("01-distributor-and-hierarchy")
+                .doesNotContain("/tenant/distributors")
+                .doesNotContain("/tenant/settlement/accounts");
+
+        List<String> docIds = new ArrayList<>();
+        sseEventJson(stream, "references").path("references")
+                .forEach(ref -> docIds.add(ref.path("docId").asText()));
+        assertThat(docIds).doesNotContain("01-distributor-and-hierarchy");
+
+        List<String> routePaths = new ArrayList<>();
+        sseEventJson(stream, "routes").path("routes")
+                .forEach(route -> routePaths.add(route.path("path").asText()));
+        assertThat(routePaths).noneMatch(path -> path.startsWith("/tenant/"));
+    }
+
+    @Test
     void assistantToolsAreForcedEmptyToKeepL0ReadOnlyBoundary() {
         assertThat(properties.getAssistantTools()).isEmpty();
 
@@ -352,6 +418,24 @@ class AssistantSecurityAndOfflineTest {
                 .andReturn();
         assertThat(completed.getRequest().isAsyncStarted()).isFalse();
         return started.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private JsonNode sseEventJson(String stream, String eventName) throws Exception {
+        for (String block : stream.split("\n\n")) {
+            String event = null;
+            StringBuilder data = new StringBuilder();
+            for (String line : block.split("\n")) {
+                if (line.startsWith("event:")) {
+                    event = line.substring("event:".length()).trim();
+                } else if (line.startsWith("data:")) {
+                    data.append(line.substring("data:".length()));
+                }
+            }
+            if (eventName.equals(event) && data.length() > 0) {
+                return objectMapper.readTree(data.toString());
+            }
+        }
+        throw new AssertionError("missing SSE event " + eventName + " in " + stream);
     }
 
     private JsonNode data(MockHttpServletRequestBuilder builder) throws Exception {

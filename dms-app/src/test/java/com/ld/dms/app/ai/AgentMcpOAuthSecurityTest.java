@@ -45,6 +45,7 @@ import com.ld.dms.agent.store.OAuthGrantMapper;
 import com.ld.dms.app.infrastructure.audit.AuditLogEntity;
 import com.ld.dms.app.infrastructure.audit.AuditLogSink;
 import com.ld.dms.app.infrastructure.mapper.AuditLogMapper;
+import com.ld.dms.app.web.GlobalExceptionHandler;
 import com.ld.dms.assistant.spi.DmsAiRateLimiter;
 import com.ld.dms.assistant.spi.DmsEphemeralStateStore;
 import com.ld.dms.assistant.spi.DmsIdGenerator;
@@ -62,6 +63,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.StringHttpMessageConverter;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -136,7 +138,7 @@ class AgentMcpOAuthSecurityTest {
             TenantPermission.IAM_USER_READ.code(),
             TenantPermission.IAM_USER_WRITE.code());
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private final Map<Long, TenantSummaryView> tenants = new ConcurrentHashMap<>();
     private final Map<String, TenantUserSecuritySnapshot> users = new ConcurrentHashMap<>();
     private final List<Long> observedTenantIds = Collections.synchronizedList(new ArrayList<>());
@@ -146,6 +148,7 @@ class AgentMcpOAuthSecurityTest {
 
     private TenantQueryFacade tenantQueryFacade;
     private AgentOAuthProperties oauthProperties;
+    private AgentMcpProperties mcpProperties;
     private DmsOAuthGrantStore grantStore;
     private DmsAgentJwtTokenCodec tokenCodec;
     private MockMvc mockMvc;
@@ -189,7 +192,10 @@ class AgentMcpOAuthSecurityTest {
         oauthProperties.setAllowedScopes(List.of(SCOPE));
         oauthProperties.setRequiredScope(SCOPE);
         oauthProperties.setAllowedRedirectHosts(List.of("agent.example.com"));
-        new DmsAgentOAuthConfig(oauthProperties);
+        DmsAgentOAuthConfig oauthConfig = new DmsAgentOAuthConfig(oauthProperties);
+        Jackson2ObjectMapperBuilder mapperBuilder = Jackson2ObjectMapperBuilder.json();
+        oauthConfig.grantViewIdStringCustomizer().customize(mapperBuilder);
+        objectMapper = mapperBuilder.build();
 
         DmsOAuthClientStore clientStore = new DmsOAuthClientStore(clientMapper, objectMapper);
         grantStore = new DmsOAuthGrantStore(grantMapper, objectMapper);
@@ -224,7 +230,7 @@ class AgentMcpOAuthSecurityTest {
         DmsAgentGrantController grantController = new DmsAgentGrantController(
                 authorizationService, auditSink, principalResolver, grantStore, clientStore);
 
-        AgentMcpProperties mcpProperties = new AgentMcpProperties();
+        mcpProperties = new AgentMcpProperties();
         mcpProperties.setServerName("ld-distro-dms");
         mcpProperties.setServerVersion("1.0.0");
         AiToolRegistry toolRegistry = new AiToolRegistry(List.of(
@@ -248,7 +254,8 @@ class AgentMcpOAuthSecurityTest {
         mockMvc = MockMvcBuilders.standaloneSetup(
                         discoveryController, oauthController, dcrController, grantController,
                         mcpController, toolRestController)
-                .setControllerAdvice(new AgentGatewayExceptionHandler())
+                // 宿主 GlobalExceptionHandler 先于 kit Advice 注册，复现真实运行期双 Advice 竞争
+                .setControllerAdvice(new GlobalExceptionHandler(), new AgentGatewayExceptionHandler())
                 .setMessageConverters(new StringHttpMessageConverter(StandardCharsets.UTF_8),
                         new MappingJackson2HttpMessageConverter(objectMapper))
                 .addPlaceholderValue("cxl.ai.mcp.path", "/mcp")
@@ -348,7 +355,7 @@ class AgentMcpOAuthSecurityTest {
                         .content(decisionPayload(clientId, REDIRECT_URI, "state-x", challenge,
                                 Map.of("domains", List.of("pii")))))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(403));
+                .andExpect(jsonPath("$.code").value(40300));
 
         String rejectedCode = approve(humanToken, clientId, REDIRECT_URI, "state-bad", challenge,
                 Map.of("domains", List.of("order", "settlement")));
@@ -506,13 +513,13 @@ class AgentMcpOAuthSecurityTest {
         mockMvc.perform(post("/api/agent/grants/" + tokensA.grantId() + "/revoke")
                         .header("Authorization", "Bearer " + humanB))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(404));
+                .andExpect(jsonPath("$.code").value(40400));
         assertThat(grantStore.findById("10", tokensA.grantId()).orElseThrow().status()).isEqualTo("ACTIVE");
         mockMvc.perform(get("/api/agent/grants").header("Authorization", "Bearer " + humanB))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.length()").value(1))
-                .andExpect(jsonPath("$.data[0].id").value(tokensB.grantId()));
+                .andExpect(jsonPath("$.data[0].id").value(String.valueOf(tokensB.grantId())));
 
         String platformToken = issuePlatformToken(PLATFORM_ADMIN_ID);
         String distributorToken = withServletContext(
@@ -520,31 +527,31 @@ class AgentMcpOAuthSecurityTest {
 
         mockMvc.perform(consentContextRequest(clientId).header("Authorization", "Bearer " + platformToken))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(403));
+                .andExpect(jsonPath("$.code").value(40300));
         mockMvc.perform(consentContextRequest(clientId).header("Authorization", "Bearer " + distributorToken))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
         mockMvc.perform(post("/oauth/authorize/decision")
                         .header("Authorization", "Bearer " + platformToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"clientId\":\"" + clientId + "\"}"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(403));
+                .andExpect(jsonPath("$.code").value(40300));
         mockMvc.perform(post("/oauth/authorize/decision")
                         .header("Authorization", "Bearer " + distributorToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"clientId\":\"" + clientId + "\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
         mockMvc.perform(get("/api/agent/grants").header("Authorization", "Bearer " + platformToken))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(403));
+                .andExpect(jsonPath("$.code").value(40300));
         mockMvc.perform(get("/api/agent/grants").header("Authorization", "Bearer " + distributorToken))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
         mockMvc.perform(get("/api/agent/grants"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(40100));
     }
 
     @Test
@@ -643,6 +650,97 @@ class AgentMcpOAuthSecurityTest {
         updateTenant(TENANT_A_ID, "Tenant A", true);
         assertThat(rpcJson(tokens.accessToken(), ping).path("result").isObject()).isTrue();
         assertThat(TenantContext.getTenantId()).isNull();
+    }
+
+    @Test
+    void agentRateLimitReturns429WithRetryAfterInsteadOf500() throws Exception {
+        mcpProperties.getRateLimit().setPerMinute(1);
+        mcpProperties.getRateLimit().setPerDay(1000);
+        String clientId = registerClient("dms-it-ratelimit", REDIRECT_URI);
+        String humanToken = issueTenantToken(TENANT_A_USER_ID, TENANT_A_ID);
+        IssuedTokens tokens = issueTokens(humanToken, clientId, REDIRECT_URI, List.of("order"));
+
+        mockMvc.perform(post("/api/agent/tools/dms_probe_tenant")
+                        .header("Authorization", "Bearer " + tokens.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        mockMvc.perform(post("/api/agent/tools/dms_probe_tenant")
+                        .header("Authorization", "Bearer " + tokens.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.code").value(42900));
+
+        mockMvc.perform(mcpRequest(tokens.accessToken(), """
+                        {"jsonrpc":"2.0","id":99,"method":"tools/call",
+                         "params":{"name":"dms_probe_tenant","arguments":{}}}
+                        """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.code").value(42900));
+    }
+
+    @Test
+    void errorAdviceMapsForbiddenBadRequestAndNotFoundToSemanticStatuses() throws Exception {
+        String clientId = registerClient("dms-it-error-advice", REDIRECT_URI);
+        String humanToken = issueTenantToken(TENANT_A_USER_ID, TENANT_A_ID);
+        String platformToken = issuePlatformToken(PLATFORM_ADMIN_ID);
+
+        mockMvc.perform(get("/api/agent/grants").header("Authorization", "Bearer " + platformToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(40300));
+
+        mockMvc.perform(get("/oauth/authorize")
+                        .param("response_type", "code")
+                        .param("client_id", clientId)
+                        .param("redirect_uri", REDIRECT_URI)
+                        .param("scope", SCOPE)
+                        .param("state", "state-bad")
+                        .param("code_challenge", "challenge")
+                        .param("code_challenge_method", "plain"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+
+        mockMvc.perform(get("/api/agent/oauth/consent-context")
+                        .header("Authorization", "Bearer " + humanToken)
+                        .param("redirectUri", REDIRECT_URI))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+
+        mockMvc.perform(post("/api/agent/grants/2138183355545260034/revoke")
+                        .header("Authorization", "Bearer " + humanToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40400));
+    }
+
+    @Test
+    void grantViewIdSerializesAsJsonStringToPreserve19DigitSnowflakePrecision() throws Exception {
+        String clientId = registerClient("dms-it-grant-id", REDIRECT_URI);
+        String humanToken = issueTenantToken(TENANT_A_USER_ID, TENANT_A_ID);
+        IssuedTokens tokens = issueTokens(humanToken, clientId, REDIRECT_URI, List.of("order"));
+        assertThat(tokens.grantId()).isGreaterThan(9_007_199_254_740_991L);
+
+        String listBody = mockMvc.perform(get("/api/agent/grants")
+                        .header("Authorization", "Bearer " + humanToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode idNode = objectMapper.readTree(listBody).path("data").get(0).path("id");
+        assertThat(idNode.isTextual()).isTrue();
+        assertThat(idNode.asText()).isEqualTo(String.valueOf(tokens.grantId()));
+        assertThat(listBody).contains("\"id\":\"" + tokens.grantId() + "\"");
+
+        String revokeBody = mockMvc.perform(post("/api/agent/grants/" + tokens.grantId() + "/revoke")
+                        .header("Authorization", "Bearer " + humanToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode revokedId = objectMapper.readTree(revokeBody).path("data").path("id");
+        assertThat(revokedId.isTextual()).isTrue();
+        assertThat(revokedId.asText()).isEqualTo(String.valueOf(tokens.grantId()));
     }
 
     private void stubMappers(OAuthClientMapper clientMapper, OAuthGrantMapper grantMapper) {

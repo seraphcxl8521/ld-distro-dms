@@ -46,7 +46,12 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  1. 在当前分支以 `--no-ff` 依次合流 `fix/ai-b1-exception-handler`（`11b433d`）、`fix/ai-b2-grant-id-json`（`f67238c`）、`fix/ai-b3-web-grants-fix`（`d0e263b`）、`fix/ai-b4-platform-audience`（`9d31f95`）、`fix/ai-b5-facade-pagination`（`8b937cd`），无冲突；已移除 `../ld-distro-dms-bug-b1`～`b5` 五个临时工作树并删除对应分支，`git worktree list` 仅剩主仓与当前主工作树。
+  2. `dms-app/src/test/java/com/ld/dms/app/ai/AssistantSecurityAndOfflineTest.java`：MockMvc 同时注册宿主 `GlobalExceptionHandler`（先注册，复现真实运行期宿主 Advice 抢占）与 kit `AssistantExceptionHandler`；新增 `exceptionAdviceReturnsSemanticStatusesAndJsonBodyOnEventStreamEndpoint` 覆盖匿名/分销商 401、不存在会话 404、空问题与畸形 JSON 400，以及 `POST /api/assistant/chat/stream` 在 `Accept: text/event-stream` 下抛 `AiException` 仍返回非空 `application/json` 错误体（`code=40000`）；既有 AiException 断言同步为宿主业务码 `40100`/`40400`（控制器直接返回的限流 `429` 保持原值）；新增 `platformTokenAskingTenantQuestionGetsNoTenantRoutesOrTenantChunks` 做 D2 回归（平台端问租户问题：0 个 `/tenant/*` 路由、0 个 `TENANT` 受众文档块）。
+  3. `dms-app/src/test/java/com/ld/dms/app/ai/AgentMcpOAuthSecurityTest.java`：MockMvc 同时注册宿主 `GlobalExceptionHandler`（先注册）与 kit `AgentGatewayExceptionHandler`；测试 `ObjectMapper` 经 `DmsAgentOAuthConfig.grantViewIdStringCustomizer()` 装配 `GrantViewIdStringMixin`；新增 `agentRateLimitReturns429WithRetryAfterInsteadOf500`（REST 与 MCP 均返回 429 + `Retry-After` + `code=42900`）、`errorAdviceMapsForbiddenBadRequestAndNotFoundToSemanticStatuses`（403/400/404 非 500）、`grantViewIdSerializesAsJsonStringToPreserve19DigitSnowflakePrecision`（19 位雪花 id > `Number.MAX_SAFE_INTEGER`，响应 JSON 为字符串字面量 `"id":"<19位>"`）；既有 `$.code` 断言同步为宿主业务码 `40100`/`40300`/`40400`，`$.data[0].id` 改为字符串断言。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-agent,dms-assistant,dms-app -am install -DskipTests` → `BUILD SUCCESS`（将合流后的模块安装到本地仓库）。
+  - `export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH" && mvn -B -ntp -pl dms-app -Dtest=AssistantSecurityAndOfflineTest,AgentMcpOAuthSecurityTest,GlobalExceptionHandlerTest test` → `Tests run: 31, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`（`AssistantSecurityAndOfflineTest` 7、`AgentMcpOAuthSecurityTest` 9、`GlobalExceptionHandlerTest` 15）。
+- 剩余未完成项：无（全量门禁与 `docs/QUALITY_SCORE.md` 登记由 B7 负责）。
