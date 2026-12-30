@@ -158,6 +158,7 @@
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
 | 2026-12-30 15:03 | 用户追问后补检 | T22 在途约 3 分钟 | `worker-show`：state=ready/outcome=in_progress/liveness=live/activity=working；`worker-read`：正在核对 deploy 静态校验与 `make verify`；台账显示 T01–T21 已全部合流，无其他在途任务 | 记录本次巡检；T22 未满 25 分钟，不干预 |
+| 2026-12-30 15:09 | 5 分钟计时巡检 | T22 在途约 9 分钟 | `worker-show`：in_progress/live/working；`worker-read`：正在做 nginx 模板校验（docker run nginx:1.27-alpine） | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 
 ---
 
