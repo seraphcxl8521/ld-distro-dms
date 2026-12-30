@@ -258,7 +258,7 @@ watch(
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #e5e5ea;
+  border-bottom: 1px solid var(--apple-border);
 }
 
 .summary-title {
@@ -266,13 +266,13 @@ watch(
   align-items: baseline;
   gap: 10px;
   min-width: 0;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 16px;
   font-weight: 600;
 }
 
 .summary-event {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
   font-weight: 500;
 }
@@ -294,7 +294,7 @@ watch(
 
 .summary-item dt {
   margin-bottom: 4px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -302,7 +302,7 @@ watch(
 
 .summary-item dd {
   margin: 0;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 13px;
   line-height: 20px;
   display: flex;
@@ -316,13 +316,13 @@ watch(
 }
 
 .code-hint {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
 }
 
 .field-hint {
   width: 100%;
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -333,9 +333,9 @@ watch(
 
 .block {
   padding: 14px 16px;
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--apple-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--apple-bg-container);
 }
 
 .block-head {
@@ -348,7 +348,7 @@ watch(
 
 .block-title {
   margin: 0 0 10px;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -359,7 +359,7 @@ watch(
 }
 
 .block-hint {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
 }
 
@@ -369,7 +369,7 @@ watch(
 }
 
 .error-block .block-title {
-  color: #d70015;
+  color: var(--apple-error-text);
 }
 
 .error-code-line {
@@ -380,13 +380,13 @@ watch(
 }
 
 .error-code-label {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
 }
 
 .error-reason {
   margin: 0;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 13px;
   line-height: 21px;
   word-break: break-word;
@@ -397,10 +397,10 @@ watch(
   max-height: 360px;
   padding: 12px 14px;
   overflow: auto;
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--apple-border);
   border-radius: 8px;
-  background: #f5f5f7;
-  color: #1d1d1f;
+  background: var(--apple-bg-layout);
+  color: var(--apple-text);
   font-family: 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 12px;
   line-height: 1.65;

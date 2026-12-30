@@ -22,9 +22,9 @@ INSERT IGNORE INTO tnt_user (id, tenant_id, account_type, username, password_has
     (20003, 2, 'TENANT', 'demo_finance_b', '$2a$10$J8fPyHjC7plDCK/RUPm2VucbmFdKlQyl/3nnCxnEV8JQcAbjNES6K', 'ACTIVE', 0, '2026-07-06 08:00:00', '2026-07-06 08:00:00');
 
 -- tnt_tenant：2 行
-INSERT IGNORE INTO tnt_tenant (id, tenant_code, tenant_name, status, contact_name, contact_phone_encrypted, contact_phone_masked, delete_token, created_at, updated_at) VALUES
-    (1, 'DEMO_TENANT', '领克汽车示范4S店', 'ACTIVE', '演示联系人甲', 'v1:GqJsS4aKG0Bosd5UuZjJFcx0SFAW+s5STOZlWq62Wic/0r610AnF', '138****0000', 0, '2026-07-01 08:00:00', '2026-07-01 08:00:00'),
-    (2, 'DEMO_TENANT_B', '极氪汽车旗舰4S店', 'ACTIVE', '演示联系人乙', 'v1:p/bMjegjrcdkcs75ZqCoIDSZ4RCbRhvKQUerUXExG2OVrF3VYn/H', '139****1000', 0, '2026-07-06 08:00:00', '2026-07-06 08:00:00');
+INSERT IGNORE INTO tnt_tenant (id, tenant_code, tenant_name, logo_url, theme_color, status, contact_name, contact_phone_encrypted, contact_phone_masked, delete_token, created_at, updated_at) VALUES
+    (1, 'DEMO_TENANT', '领克汽车示范4S店', '/tenant-logos/tenant-1.svg', '#0f766e', 'ACTIVE', '演示联系人甲', 'v1:GqJsS4aKG0Bosd5UuZjJFcx0SFAW+s5STOZlWq62Wic/0r610AnF', '138****0000', 0, '2026-07-01 08:00:00', '2026-07-01 08:00:00'),
+    (2, 'DEMO_TENANT_B', '极氪汽车旗舰4S店', '/tenant-logos/tenant-2.svg', '#0061ff', 'ACTIVE', '演示联系人乙', 'v1:p/bMjegjrcdkcs75ZqCoIDSZ4RCbRhvKQUerUXExG2OVrF3VYn/H', '139****1000', 0, '2026-07-06 08:00:00', '2026-07-06 08:00:00');
 
 -- tnt_tenant_setting：2 行
 INSERT IGNORE INTO tnt_tenant_setting (id, tenant_id, auto_approve_distributor, self_purchase_commission, settlement_window_days, max_commission_depth, withdraw_min_amount, withdraw_fee_rate_bps, withdraw_auto_approve_limit, delete_token, created_at, updated_at) VALUES

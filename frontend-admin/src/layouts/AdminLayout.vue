@@ -25,6 +25,8 @@ import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import ChangePasswordModal from './ChangePasswordModal.vue'
 import AssistantDrawer from '@/components/assistant/AssistantDrawer.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
+import { applyTenantTheme, applyTenantTitle, clearTenantTheme } from '@/utils/theme'
 
 const route = useRoute()
 const router = useRouter()
@@ -102,25 +104,38 @@ const sidebarGroups = computed<SidebarGroup[]>(() => {
 
 const selectedKeys = computed(() => [String(route.meta.activeMenu ?? route.name ?? '')])
 
+const openedGroups = computed(() =>
+  sidebarGroups.value.filter((entry) => entry.group).map((entry) => `group-${entry.group}`),
+)
+
+const brandLogo = computed(() =>
+  channel.value === 'tenant' ? tenantAuth.user?.tenantLogoUrl ?? '' : '',
+)
+
+const brandName = computed(() => {
+  if (channel.value === 'platform') return 'DMS 平台端'
+  return tenantAuth.user?.tenantName?.trim() || 'DMS 运营后台'
+})
+
+function syncBranding() {
+  if (channel.value === 'platform') {
+    clearTenantTheme()
+    applyTenantTitle(null, 'DMS 平台端')
+    return
+  }
+  applyTenantTheme(tenantAuth.user?.tenantThemeColor)
+  applyTenantTitle(tenantAuth.user?.tenantName)
+}
+
+watch(
+  () => [channel.value, tenantAuth.user?.tenantName, tenantAuth.user?.tenantThemeColor],
+  syncBranding,
+  { immediate: true },
+)
+
 function handleMenuClick(index: string) {
   void router.push({ name: String(index) })
 }
-
-const channelLabel = computed(() => (channel.value === 'platform' ? '平台管理端' : '租户运营后台'))
-
-const identityLabel = computed(() => {
-  if (channel.value === 'platform') {
-    return platformAuth.admin?.username ?? ''
-  }
-  let tenantCode = ''
-  try {
-    tenantCode = localStorage.getItem('dms_tenant_code') ?? ''
-  } catch {
-    tenantCode = ''
-  }
-  const username = tenantAuth.user?.username ?? ''
-  return tenantCode ? `${tenantCode} · ${username}` : username
-})
 
 const accountName = computed(() =>
   channel.value === 'platform' ? platformAuth.admin?.username ?? '' : tenantAuth.user?.username ?? '',
@@ -172,23 +187,29 @@ watch(
   <div class="admin-layout">
     <aside class="sidebar" :class="{ 'sidebar-collapsed': appStore.collapsed }">
       <div class="brand">
-        <el-icon class="brand-logo"><OfficeBuilding /></el-icon>
-        <span v-if="!appStore.collapsed" class="brand-text">DMS {{ channel === 'platform' ? '平台端' : '运营后台' }}</span>
+        <img v-if="brandLogo" :src="brandLogo" class="brand-logo-img" alt="租户标志" />
+        <el-icon v-else class="brand-logo"><OfficeBuilding /></el-icon>
+        <span v-if="!appStore.collapsed" class="brand-text" :title="brandName">{{ brandName }}</span>
       </div>
       <el-menu
         class="sidebar-menu"
         :collapse="appStore.collapsed"
         :collapse-transition="false"
         :default-active="selectedKeys[0]"
+        :default-openeds="openedGroups"
         @select="handleMenuClick"
       >
         <template v-for="group in sidebarGroups" :key="group.group ?? group.items[0]?.key">
-          <el-menu-item-group v-if="group.group" :title="group.group">
+          <el-sub-menu v-if="group.group" :index="`group-${group.group}`" popper-class="sidebar-menu-popper">
+            <template #title>
+              <el-icon><component :is="group.items[0]?.icon ?? Connection" /></el-icon>
+              <span>{{ group.group }}</span>
+            </template>
             <el-menu-item v-for="item in group.items" :key="item.key" :index="item.key">
               <el-icon><component :is="item.icon" /></el-icon>
               <template #title>{{ item.label }}</template>
             </el-menu-item>
-          </el-menu-item-group>
+          </el-sub-menu>
           <template v-else>
             <el-menu-item v-for="item in group.items" :key="item.key" :index="item.key">
               <el-icon><component :is="item.icon" /></el-icon>
@@ -218,11 +239,10 @@ watch(
           <el-button text class="assistant-entry" @click="assistantOpen = true">
             <span class="assistant-entry-content">
               <el-icon><ChatDotRound /></el-icon>
-              <span>帮助助手</span>
+              <span>AI助手</span>
             </span>
           </el-button>
-          <el-tag class="channel-tag">{{ channelLabel }}</el-tag>
-          <span v-if="identityLabel" class="identity tabular-nums">{{ identityLabel }}</span>
+          <ThemeToggle />
           <el-dropdown placement="bottom-end" @command="handleAccountMenu">
             <el-button text class="account-btn">
               <span class="account-btn-content">
@@ -271,8 +291,8 @@ watch(
   flex-shrink: 0;
   flex-direction: column;
   width: 220px;
-  background: #f5f5f7;
-  border-right: 1px solid #e5e5ea;
+  background: var(--apple-bg-sidebar);
+  border-right: 1px solid var(--apple-border);
   overflow: hidden;
   transition: width 0.2s ease;
 }
@@ -283,6 +303,7 @@ watch(
 
 .brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
   height: 56px;
@@ -294,34 +315,81 @@ watch(
   overflow: hidden;
 }
 
+
 .brand-logo {
   color: var(--apple-primary);
   font-size: 18px;
+  flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.brand-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-menu {
   flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--apple-border-strong) transparent;
   --el-menu-bg-color: transparent;
-  --el-menu-hover-bg-color: rgba(0, 0, 0, 0.04);
+  --el-menu-hover-bg-color: var(--apple-bg-hover);
   --el-menu-active-color: var(--apple-primary);
   border-right: none;
 }
 
+.sidebar-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--apple-border-strong);
+}
+
+.sidebar-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-menu :deep(.el-menu-item),
+.sidebar-menu :deep(.el-sub-menu__title) {
+  color: var(--apple-text);
+  font-size: 13px;
+}
+
+.sidebar-menu :deep(.el-menu-item:hover),
+.sidebar-menu :deep(.el-sub-menu__title:hover) {
+  background: var(--apple-bg-hover);
+}
+
 .sidebar-menu :deep(.el-menu-item.is-active) {
-  background: rgba(0, 113, 227, 0.1);
+  background: var(--el-color-primary-light-9);
   color: var(--apple-primary);
   font-weight: 500;
 }
 
-.sidebar-menu :deep(.el-menu-item-group__title) {
-  padding: 12px 20px 4px;
-  color: var(--apple-text-tertiary);
-  font-size: 12px;
-  font-weight: 500;
+.sidebar-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  color: var(--apple-primary);
 }
 
-.sidebar-menu.el-menu--collapse :deep(.el-menu-item-group__title) {
-  display: none;
+.sidebar-menu :deep(.el-sub-menu .el-menu) {
+  background: transparent;
+}
+
+.sidebar-menu.el-menu--collapse :deep(.el-sub-menu__title) {
+  justify-content: center;
+  padding: 0;
 }
 
 .layout-main {
@@ -341,7 +409,7 @@ watch(
   justify-content: space-between;
   height: 56px;
   padding: 0 20px 0 8px;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--apple-bar-translucent);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--apple-border);
@@ -358,18 +426,6 @@ watch(
   font-size: 16px;
   font-weight: 600;
   color: var(--apple-text);
-}
-
-.channel-tag {
-  --el-tag-bg-color: rgba(0, 113, 227, 0.08);
-  --el-tag-border-color: rgba(0, 113, 227, 0.2);
-  --el-tag-text-color: var(--apple-primary);
-  border-radius: 999px;
-}
-
-.identity {
-  font-size: 13px;
-  color: var(--apple-text-secondary);
 }
 
 .account-btn {

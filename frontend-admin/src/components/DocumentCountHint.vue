@@ -37,7 +37,7 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
 }
 
@@ -49,7 +49,7 @@ const emit = defineEmits<{
 }
 
 .count-value {
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-weight: 500;
 }
 </style>

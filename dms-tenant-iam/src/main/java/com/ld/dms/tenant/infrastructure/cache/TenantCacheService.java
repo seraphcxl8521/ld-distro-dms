@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.tenant.api.TenantBrandingView;
 import com.ld.dms.tenant.api.TenantSettingSnapshot;
 import com.ld.dms.tenant.api.TenantSummary;
 import com.ld.dms.tenant.domain.TenantEntity;
@@ -103,6 +104,20 @@ public class TenantCacheService {
         TenantSettingSnapshot snapshot = toSettingSnapshot(tenantId, entity);
         write(key, snapshot);
         return snapshot;
+    }
+
+    public TenantBrandingView getBranding(long tenantId) {
+        if (tenantId <= 0) {
+            return null;
+        }
+        TenantEntity entity = tenantMapper.selectOne(new QueryWrapper<TenantEntity>()
+                .eq("id", tenantId)
+                .isNull("deleted_at"));
+        if (entity == null) {
+            return null;
+        }
+        return new TenantBrandingView(entity.getId(), entity.getTenantName(),
+                entity.getLogoUrl(), entity.getThemeColor());
     }
 
     public void evictTenant(long tenantId, String tenantCode) {

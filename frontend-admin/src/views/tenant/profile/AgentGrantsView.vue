@@ -126,7 +126,7 @@ onMounted(() => {
 }
 
 .empty-text {
-  color: #8e8e93;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
 }
 </style>

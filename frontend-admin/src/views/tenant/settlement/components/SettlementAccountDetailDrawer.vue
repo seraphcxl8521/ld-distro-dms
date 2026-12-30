@@ -138,7 +138,7 @@ watch(
 }
 
 .bucket-amount.is-arrears {
-  color: var(--apple-error);
+  color: var(--apple-error-text);
 }
 
 .detail-hint {

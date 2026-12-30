@@ -195,7 +195,7 @@ watch(
 
 .section-title {
   margin: 0 0 10px;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;

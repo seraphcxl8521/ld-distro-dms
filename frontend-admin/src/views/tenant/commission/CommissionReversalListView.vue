@@ -495,7 +495,7 @@ void fetchReversals()
 }
 
 .secondary-link {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
 }
 
 .extra-filter {
@@ -505,7 +505,7 @@ void fetchReversals()
 }
 
 .extra-filter-label {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -531,7 +531,7 @@ void fetchReversals()
 }
 
 .secondary {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
 }
 

@@ -267,7 +267,7 @@ watch(
 
 .section-title {
   margin: 0 0 10px;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
@@ -275,7 +275,7 @@ watch(
 
 .section-hint {
   margin: 8px 0 0;
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
   line-height: 18px;
 }

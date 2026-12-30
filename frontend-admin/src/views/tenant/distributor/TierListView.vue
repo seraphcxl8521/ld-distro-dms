@@ -184,18 +184,18 @@ onMounted(loadTiers)
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 13px;
   line-height: 20px;
 }
 
 .rule-mode {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
 }
 
 .rule-empty,
 .readonly-tip {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
 }
 </style>

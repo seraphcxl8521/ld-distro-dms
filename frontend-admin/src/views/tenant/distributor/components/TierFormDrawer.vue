@@ -186,7 +186,7 @@ async function handleSubmit() {
 }
 
 .form-hint {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   line-height: 18px;
 }

@@ -547,7 +547,7 @@ onMounted(() => {
 }
 
 .filter-label {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -604,13 +604,13 @@ onMounted(() => {
 }
 
 .empty-title {
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 14px;
   font-weight: 500;
 }
 
 .empty-hint {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
 }
 </style>

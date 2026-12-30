@@ -38,6 +38,21 @@ export interface UpdateTenantSettingRequest {
   withdrawAutoApproveLimit: number
 }
 
+/** 租户品牌外观（对齐 TenantBrandingView） */
+export interface TenantBrandingView {
+  tenantId: EntityId
+  tenantName: string
+  logoUrl: string | null
+  themeColor: string | null
+}
+
+/** 更新租户品牌外观请求（对齐 UpdateTenantBrandingRequest） */
+export interface UpdateTenantBrandingRequest {
+  tenantName: string
+  logoUrl: string | null
+  themeColor: string | null
+}
+
 /** 渠道配置视图（对齐 ChannelConfigView，不含任何明文或密文 Secret） */
 export interface ChannelConfigView {
   id: EntityId
@@ -87,6 +102,16 @@ export function fetchTenantSetting(): Promise<TenantSettingSnapshot> {
 /** 租户端：更新当前业务配置 */
 export function updateTenantSetting(params: UpdateTenantSettingRequest): Promise<TenantSettingSnapshot> {
   return tenantRequest<TenantSettingSnapshot>({ url: '/setting', method: 'put', data: params })
+}
+
+/** 租户端：获取当前品牌外观 */
+export function fetchTenantBranding(): Promise<TenantBrandingView> {
+  return tenantRequest<TenantBrandingView>({ url: '/setting/branding', method: 'get' })
+}
+
+/** 租户端：更新当前品牌外观 */
+export function updateTenantBranding(params: UpdateTenantBrandingRequest): Promise<TenantBrandingView> {
+  return tenantRequest<TenantBrandingView>({ url: '/setting/branding', method: 'put', data: params })
 }
 
 /** 租户端：外部渠道列表（不分页） */

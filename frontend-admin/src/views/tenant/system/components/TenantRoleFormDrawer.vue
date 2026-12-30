@@ -192,7 +192,7 @@ async function handleSubmit() {
   padding: 12px 14px;
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius);
-  background: #f5f5f7;
+  background: var(--apple-bg-layout);
 }
 
 .permission-group-list {

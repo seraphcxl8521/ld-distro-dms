@@ -208,7 +208,7 @@ watch(acknowledged, () => {
   padding: 10px 12px;
   border: 1px solid rgba(255, 59, 48, 0.28);
   border-radius: 8px;
-  color: #c4241b;
+  color: var(--apple-error-text);
   background: rgba(255, 59, 48, 0.08);
   font-size: 13px;
   line-height: 20px;
@@ -216,14 +216,14 @@ watch(acknowledged, () => {
 
 .danger-summary {
   padding: 12px 14px;
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--apple-border);
   border-radius: 8px;
-  background: #f5f5f7;
+  background: var(--apple-bg-layout);
 }
 
 .danger-summary-title {
   margin-bottom: 8px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
 }
@@ -243,22 +243,22 @@ watch(acknowledged, () => {
 
 .danger-summary-row dt {
   flex-shrink: 0;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
 }
 
 .danger-summary-row dd {
   margin: 0;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-weight: 500;
   text-align: right;
   word-break: break-all;
 }
 
 .danger-summary-row dd.is-warning {
-  color: #b25000;
+  color: var(--apple-warning-text);
 }
 
 .danger-summary-row dd.is-danger {
-  color: #ff3b30;
+  color: var(--apple-error-text);
 }
 </style>

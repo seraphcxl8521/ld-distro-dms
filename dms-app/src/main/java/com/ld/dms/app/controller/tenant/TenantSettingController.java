@@ -2,8 +2,10 @@ package com.ld.dms.app.controller.tenant;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.ld.dms.common.response.ApiResponse;
+import com.ld.dms.tenant.api.TenantBrandingView;
 import com.ld.dms.tenant.api.TenantSettingSnapshot;
 import com.ld.dms.tenant.application.tenant.TenantSettingService;
+import com.ld.dms.tenant.application.tenant.UpdateTenantBrandingCommand;
 import com.ld.dms.tenant.application.tenant.UpdateTenantSettingCommand;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,5 +48,22 @@ public class TenantSettingController {
                 IamStpKit.TENANT.getLoginIdAsLong(),
                 TenantControllerSupport.clientIp(httpRequest));
         return TenantControllerSupport.success(snapshot);
+    }
+
+    @SaCheckPermission(value = "tenant:setting:read", type = IamStpKit.TYPE_TENANT)
+    @GetMapping("/branding")
+    public ApiResponse<TenantBrandingView> getCurrentBranding() {
+        return TenantControllerSupport.success(tenantSettingService.getCurrentBranding());
+    }
+
+    @SaCheckPermission(value = "tenant:setting:write", type = IamStpKit.TYPE_TENANT)
+    @PutMapping("/branding")
+    public ApiResponse<TenantBrandingView> updateCurrentBranding(@Valid @RequestBody UpdateTenantBrandingRequest request,
+                                                                 HttpServletRequest httpRequest) {
+        TenantBrandingView branding = tenantSettingService.updateCurrentBranding(
+                new UpdateTenantBrandingCommand(request.tenantName(), request.logoUrl(), request.themeColor()),
+                IamStpKit.TENANT.getLoginIdAsLong(),
+                TenantControllerSupport.clientIp(httpRequest));
+        return TenantControllerSupport.success(branding);
     }
 }

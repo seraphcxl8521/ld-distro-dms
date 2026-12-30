@@ -15,6 +15,8 @@ public interface TenantQueryFacade {
 
     TenantSettingSnapshot getTenantSetting(long tenantId);
 
+    TenantBrandingView getTenantBranding(long tenantId);
+
     Optional<TenantSummaryView> findTenantSummary(long tenantId);
 
     Optional<TenantUserSecuritySnapshot> findTenantUserSecurity(long tenantId, long userId);

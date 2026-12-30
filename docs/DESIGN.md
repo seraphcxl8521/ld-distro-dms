@@ -14,9 +14,9 @@
 
 ## 设计 Token
 
-PC 端通过 **Element Plus CSS 变量**（`--el-color-primary` 等，映射至 Apple HIG 浅色 Token）与少量 SCSS 覆写（`styles/apple-theme.scss`）注入主题并补齐材质与细节；移动端通过 Wot Design Uni 主题变量与局部 SCSS 保持一致。
+PC 端通过 **Element Plus CSS 变量**（`--el-color-primary` 等，映射至 Apple HIG 明暗 Token）与少量 SCSS 覆写（`styles/apple-theme.scss`）注入主题并补齐材质与细节；租户主题色通过 CSS 变量动态覆盖主色及其中间色阶，并按 WCAG 对比度校正；移动端通过 Wot Design Uni 主题变量与局部 SCSS 保持一致。
 
-### 色彩（仅浅色主题）
+### 色彩（浅色 / 暗色主题）
 
 | 语义 | 色值 | 用途 |
 | --- | --- | --- |
@@ -78,7 +78,8 @@ PC 端通过 **Element Plus CSS 变量**（`--el-color-primary` 等，映射至 
 
 ## 响应式与主题
 
-- **主题**：当前仅支持**浅色主题**（Light Mode），暂不做深色模式。
+- **主题**：支持**浅色 / 暗色主题**（Light / Dark Mode），与 `ld-car-dealership-erp` 一致：顶栏、登录页、授权确认页提供切换按钮，偏好持久化到 `localStorage`（`dms-theme`），通过 `html[data-theme='dark']` 切换全局 Token；租户可独立配置主题色、标志图与租户名称，浅色/暗色下分别自动校正主题色可读性。
+- **侧边栏分组**：按业务分组渲染为可折叠的 `el-sub-menu`，支持逐组展开/收起；折叠侧边栏时分组以弹出菜单展示，菜单区独立纵向滚动。
 - **设备与断点**：
   - `frontend-admin`：面向桌面浏览器（推荐最小视口 `1280px` 舒适展示，`1024px` 下侧边栏自动折叠且表格横向可滚动）。
   - `frontend-mobile`：面向移动竖屏（`375px–430px` 基准适配），兼顾 H5 与微信小程序。

@@ -402,7 +402,7 @@ onMounted(() => {
 }
 
 .custom-filter-label {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -417,10 +417,10 @@ onMounted(() => {
 }
 
 .error-cell {
-  color: #d70015;
+  color: var(--apple-error-text);
 }
 
 .muted {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
 }
 </style>
