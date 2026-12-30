@@ -72,7 +72,7 @@ class OrderQueryServiceTest {
                 attributionSnapshotMapper, reverseOrderMapper, objectMapper);
         distributorOrderQueryService = new DistributorOrderQueryService(distributionOrderMapper,
                 orderItemMapper, reverseOrderMapper);
-        orderQueryFacade = new OrderQueryFacadeImpl(distributionOrderMapper);
+        orderQueryFacade = new OrderQueryFacadeImpl(distributionOrderMapper, tenantOrderQueryService);
         TenantContext.setTenantId(TENANT_ID);
     }
 

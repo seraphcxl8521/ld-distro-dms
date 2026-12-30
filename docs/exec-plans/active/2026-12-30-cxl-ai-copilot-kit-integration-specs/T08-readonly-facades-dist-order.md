@@ -47,7 +47,13 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 新增 `dms-distributor` 只读 Facade：`api/DistributorReadFacade.java`（`searchDistributors`、`getDistributorDetail`、`listTierChangeLogs`、`listReparentLogs`、`getDistributorTree`、`countPendingDistributors`）与 `application/facade/DistributorReadFacadeImpl.java`；显式租户绑定、分页默认 20 上限 50（超限 400）、只返回 `mobileMasked`，无明文/密文与写路径。
+  - 扩展 `dms-order` 只读 Facade：`api/OrderQueryFacade.java` 与 `application/query/OrderQueryFacadeImpl.java`（保留 `existsByExternalOrderNo`，新增 `searchOrders`、`getOrderDetail`、`searchReverseOrders`、`countProcessingReverseOrders`、`countSettlementHoldOrders`）；分页上限 50，订单摘要不含 `buyerExternalId`，逆向摘要附带原单 `orderNo/orderStatus/settlementHold/expectedSettleAt`。
+  - 新增单元测试 `DistributorReadFacadeImplTest`（7 项）与 `OrderQueryFacadeImplTest`（7 项），并更新 `OrderQueryServiceTest` 中 Facade 构造参数；覆盖分页上限校验、租户隔离绑定与脱敏字段返回。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-distributor,dms-order test`：`BUILD SUCCESS`，`dms-distributor` 118/118、`dms-order` 138/138 全部通过。
+  - `grep -rn '\${' dms-distributor/src/main/java/com/ld/dms/distributor/api/DistributorReadFacade.java dms-distributor/src/main/java/com/ld/dms/distributor/application/facade/DistributorReadFacadeImpl.java dms-order/src/main/java/com/ld/dms/order/api/OrderQueryFacade.java dms-order/src/main/java/com/ld/dms/order/application/query/OrderQueryFacadeImpl.java`：0 命中（无 `${...}` SQL 插值）。
+  - 新增/修改代码未引用其他业务模块 `infrastructure`/`*Mapper`，未引入 `com.cxl.ai` 依赖，未改动禁止范围文件。
+- 剩余未完成项：无
