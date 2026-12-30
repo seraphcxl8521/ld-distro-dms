@@ -58,19 +58,24 @@ cp .env.example .env
 # 2. 从 V1__init_schema.sql 重新生成数据库结构快照（docs/generated/db-schema.md）
 make generate-db-schema
 
-# 3. 后端全模块编译与自动化门禁测试（Schema 门禁 + 架构守卫 + 单元测试）
+# 3. 由 scripts/generate-demo-seed.mjs 确定性生成演示种子（dms-app/src/main/resources/db/demo/demo_seed.sql）
+make generate-demo-seed
+# 校验已提交的 demo_seed.sql 与生成器输出一致（已纳入 make verify）
+make verify-demo-seed
+
+# 4. 后端全模块编译与自动化门禁测试（Schema 门禁 + 架构守卫 + 单元测试）
 make verify-backend
 
-# 4. 双端前端依赖安装、类型检查与构建（Admin + Mobile H5 + 微信小程序）
+# 5. 双端前端依赖安装、类型检查与构建（Admin + Mobile H5 + 微信小程序）
 make verify-frontend
 
-# 5. 一键全量验证（Schema 生成 + 后端测试 + 双端前端构建）
+# 6. 一键全量验证（Schema 生成 + 种子校验 + 后端测试 + 双端前端构建）
 make verify
 
-# 6. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（含租户/分销商/订单/分润/结算/提现/打款/回调演示数据，需先启动 Docker）
+# 7. 启动本地演示数据库/Redis 并导入隔离的 db/demo/demo_seed.sql（2 个租户：2 级/3 级分销；吉利/领克/极氪 4S 店商品；租户 1 480 单、租户 2 560 单，覆盖 2026-07~2026-12、全状态订单/逆向单/分润/提现/打款/回调，需先启动 Docker；旧演示库因 ID 段调整需重建后导入）
 make demo-up
 
-# 7. 本地容器仿真（与生产一致的 MySQL 8.0 + Redis + Nginx 反代，访问 http://127.0.0.1:10020/；停止用 make local-down）
+# 8. 本地容器仿真（与生产一致的 MySQL 8.0 + Redis + Nginx 反代，访问 http://127.0.0.1:10020/；停止用 make local-down）
 make local-up
 ```
 
