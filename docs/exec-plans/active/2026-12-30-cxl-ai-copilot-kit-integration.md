@@ -127,7 +127,11 @@
 
 | 任务编号 | dispatchId / sessionId | 工作树 / 分支 | 委派智能体（难度） | startedAt | 状态 | 备注 / 产物 |
 | --- | --- | --- | --- | --- | --- | --- |
-| _待启动_ | - | - | - | - | Pending | 计划已确认并建档，尚未启动执行 |
+| T01 | ctx_5d87bbe6f5c3 / task_de2a688893b1 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ai-t01` / `ai/t01-schema-v1` | `pi`（2） | 2026-12-30 14:04 | Running | 5 并发池第 1 批 |
+| T02 | ctx_34b9afe34eba / task_5092accf3b07 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ai-t02` / `ai/t02-maven-skeleton` | `pi`（2） | 2026-12-30 14:04 | Running | 5 并发池第 1 批 |
+| T03 | ctx_7eace63524d5 / task_5bde389c213e | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ai-t03` / `ai/t03-token-version` | `claude`（3） | 2026-12-30 14:04 | Running | 5 并发池第 1 批 |
+| T05 | ctx_fcb8b969a2fa / task_447c240bd6bd | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ai-t05` / `ai/t05-knowledge-cli` | `pi`（2） | 2026-12-30 14:04 | Running | 5 并发池第 1 批 |
+| T08 | ctx_e491e95e6392 / task_9ccf84d82ae5 | `/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms-ai-t08` / `ai/t08-facades-dist-order` | `claude`（3） | 2026-12-30 14:04 | Running | 5 并发池第 1 批 |
 
 ### 巡检日志
 
