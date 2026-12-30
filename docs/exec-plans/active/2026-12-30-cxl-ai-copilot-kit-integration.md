@@ -146,7 +146,7 @@
 | T04b | ctx_651cf572b051 / task_06da8bb0f51f | `ld-distro-dms-ai-t04b` / `ai/t04b-help-tenant-b-platform` | `pi`（2） | 2026-12-30 14:28 | Running | 5 并发池补位（T16 合流后） |
 | T06a | ctx_5f4d20eec195 / task_8c6f181f76c9 | `ld-distro-dms-ai-t06a` / `ai/t06a-nginx-routes` | `pi`（2） | 2026-12-30 14:30 | Merged | 37fbfd1 → 已合流，已清理临时工作树 |
 | T06b | ctx_883b72c772a5 / task_781cb9761cd1 | `ld-distro-dms-ai-t06b` / `ai/t06b-docker-buildkit` | `claude`（3） | 2026-12-30 14:33 | Running | 5 并发池补位（T15b 合流后） |
-| T07 | ctx_07b30dcf9339 / task_bf6f40caf624 | `ld-distro-dms-ai-t07` / `ai/t07-env-prod-validator` | `pi`（2） | 2026-12-30 14:36 | Running | 5 并发池补位（T17 合流后） |
+| T07 | ctx_07b30dcf9339 / task_bf6f40caf624 | `ld-distro-dms-ai-t07` / `ai/t07-env-prod-validator` | `pi`（2） | 2026-12-30 14:36 | Merged | 227cf0f → 已合流，已清理临时工作树 |
 | T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Merged | dcb1b50 → 026b166，已清理临时工作树 |
 
 ### 巡检日志
