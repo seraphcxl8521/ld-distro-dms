@@ -53,6 +53,9 @@ export interface TenantCurrentUserView {
   status: AccountStatus
   roles: string[]
   permissions: string[]
+  tenantName: string | null
+  tenantLogoUrl: string | null
+  tenantThemeColor: string | null
 }
 
 /** 修改密码请求（平台端与租户端字段一致） */

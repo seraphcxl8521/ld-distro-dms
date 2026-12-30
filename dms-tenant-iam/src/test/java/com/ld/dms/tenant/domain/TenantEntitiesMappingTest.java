@@ -39,7 +39,7 @@ class TenantEntitiesMappingTest {
     @Test
     void declaredColumnsMatchMigrationDdl() {
         assertColumns(TenantEntity.class, Set.of(
-                "tenant_code", "tenant_name", "status", "contact_name",
+                "tenant_code", "tenant_name", "logo_url", "theme_color", "status", "contact_name",
                 "contact_phone_encrypted", "contact_phone_masked",
                 "deleted_at", "delete_token"));
         assertColumns(TenantSettingEntity.class, Set.of(

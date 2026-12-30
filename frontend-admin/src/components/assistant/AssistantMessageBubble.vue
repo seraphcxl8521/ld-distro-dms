@@ -164,10 +164,10 @@ function navigateRoute(routeItem: AssistantRoute) {
   gap: 8px;
   margin-top: 6px;
   font-size: 12px;
-  color: var(--apple-error);
+  color: var(--apple-error-text);
 }
 .bubble-error-rate-limit {
-  color: var(--apple-warning);
+  color: var(--apple-warning-text);
 }
 .bubble-mode {
   display: flex;
@@ -189,7 +189,7 @@ function navigateRoute(routeItem: AssistantRoute) {
   gap: 8px;
   width: 100%;
   padding: 6px 10px;
-  background: #f5f5f7;
+  background: var(--apple-bg-layout);
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius);
   color: var(--apple-text);

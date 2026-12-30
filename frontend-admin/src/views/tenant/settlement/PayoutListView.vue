@@ -493,7 +493,7 @@ onMounted(() => {
 }
 
 .filter-label {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -519,7 +519,7 @@ onMounted(() => {
 }
 
 .empty-text {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
 }
 
 .fail-reason {
@@ -533,7 +533,7 @@ onMounted(() => {
 .fail-code {
   flex-shrink: 0;
   padding: 0 5px;
-  color: #d70015;
+  color: var(--apple-error-text);
   font-size: 11px;
   line-height: 18px;
   background: rgba(255, 59, 48, 0.1);
@@ -542,7 +542,7 @@ onMounted(() => {
 
 .fail-message {
   overflow: hidden;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

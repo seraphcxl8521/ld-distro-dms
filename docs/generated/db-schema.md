@@ -8,7 +8,7 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`244b985a17129e52e7cc35c95e87fa509a3e1a47cb01694f6bcbcba3adc961b2`
+- 迁移脚本 SHA-256：`e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43`
 - 核心表数量：31
 
 ## 物理约束复核
@@ -26,7 +26,7 @@
 | 2 | `cmn_event_consume_log` | dms-common | 通用事件消费幂等表（按租户、消费者分组与事件键唯一去重，只追加不可删除） | 8 |
 | 3 | `cmn_audit_log` | dms-common | 用户操作审计日志表（只追加不可删除） | 14 |
 | 4 | `shedlock` | dms-common（ShedLock 框架表） | ShedLock 分布式定时任务锁表（第三方框架表，豁免时间戳与扩展列约束） | 4 |
-| 5 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 12 |
+| 5 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 14 |
 | 6 | `tnt_tenant_setting` | dms-tenant-iam | 租户业务规则总配置表（与租户 1:1，支持软删除） | 14 |
 | 7 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 15 |
 | 8 | `tnt_role` | dms-tenant-iam | RBAC 角色表（支持软删除） | 10 |
@@ -166,6 +166,8 @@
 | `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
 | `tenant_code` | VARCHAR(64) | 是 | - | - | 租户编码（平台内唯一） |
 | `tenant_name` | VARCHAR(128) | 是 | - | - | 租户名称 |
+| `logo_url` | MEDIUMTEXT | 否 | - | - | 租户标志图（站内路径、外链或 data:image Base64） |
+| `theme_color` | VARCHAR(16) | 否 | - | - | 租户主题色（#RRGGBB，空表示使用默认主题色） |
 | `status` | VARCHAR(16) | 是 | 'ACTIVE' | - | 租户状态：ACTIVE=启用，SUSPENDED=停用 |
 | `contact_name` | VARCHAR(64) | 否 | - | - | 联系人姓名 |
 | `contact_phone_encrypted` | VARCHAR(512) | 否 | - | - | 联系人手机号（AES-GCM 密文） |

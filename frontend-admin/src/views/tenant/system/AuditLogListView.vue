@@ -341,7 +341,7 @@ onMounted(() => {
 }
 
 .filter-caption {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;

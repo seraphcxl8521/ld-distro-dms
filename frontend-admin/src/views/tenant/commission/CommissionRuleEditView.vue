@@ -969,7 +969,7 @@ onMounted(() => {
   padding: 14px 16px;
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius-lg);
-  background: #fbfbfd;
+  background: var(--apple-bg-container);
 }
 
 .cap-summary-card.is-warning {
@@ -1010,11 +1010,11 @@ onMounted(() => {
 }
 
 .cap-summary-card.is-warning .cap-percent {
-  color: #b25000;
+  color: var(--apple-warning-text);
 }
 
 .cap-summary-card.is-danger .cap-percent {
-  color: var(--apple-error);
+  color: var(--apple-error-text);
 }
 
 .cap-bps {
@@ -1023,7 +1023,7 @@ onMounted(() => {
 }
 
 .create-guide-card {
-  background: #fbfbfd;
+  background: var(--apple-bg-container);
   border-style: dashed;
 }
 

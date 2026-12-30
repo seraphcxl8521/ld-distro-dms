@@ -13,7 +13,10 @@ public record TenantCurrentUserView(long tenantId,
                                     String mobileMasked,
                                     UserStatus status,
                                     List<String> roles,
-                                    List<String> permissions) {
+                                    List<String> permissions,
+                                    String tenantName,
+                                    String tenantLogoUrl,
+                                    String tenantThemeColor) {
 
     public TenantCurrentUserView {
         roles = roles == null ? List.of() : List.copyOf(roles);

@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type UploadFile } from 'element-plus'
+import { OfficeBuilding } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PercentText from '@/components/PercentText.vue'
 import { ApiError } from '@/api/http'
 import {
+  fetchTenantBranding,
   fetchTenantSetting,
+  updateTenantBranding,
   updateTenantSetting,
+  type TenantBrandingView,
   type TenantSettingSnapshot,
   type UpdateTenantSettingRequest,
 } from '@/api/systemConfig'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import { formatBpsToPercent, formatCentsToYuan, parsePercentToBps, parseYuanToCents } from '@/utils/format'
+import { DEFAULT_THEME_COLOR, isValidHexColor } from '@/utils/theme'
 
 // 与后端 TenantSettingValidator 边界保持一致
 const MIN_SETTLEMENT_WINDOW_DAYS = 1
@@ -24,6 +29,8 @@ const MAX_WITHDRAW_FEE_RATE_BPS = 5000
 
 const YUAN_PATTERN = /^\d+(\.\d{1,2})?$/
 const PERCENT_PATTERN = /^\d+(\.\d{1,2})?$/
+const MAX_LOGO_BYTES = 300 * 1024
+const PRESET_THEME_COLORS = ['#0071e3', '#0f766e', '#b45309', '#7c3aed', '#be123c', '#1d4ed8']
 
 const tenantAuth = useTenantAuthStore()
 const canEdit = computed(() => hasPermission(tenantAuth.permissions, 'tenant:setting:write'))
@@ -32,6 +39,18 @@ const loading = ref(false)
 const saving = ref(false)
 const loadError = ref('')
 const snapshot = ref<TenantSettingSnapshot | null>(null)
+
+const brandingLoading = ref(false)
+const brandingSaving = ref(false)
+const brandingError = ref('')
+const brandingSnapshot = ref<TenantBrandingView | null>(null)
+const brandingForm = reactive({
+  tenantName: '',
+  logoUrl: '',
+  themeColor: DEFAULT_THEME_COLOR,
+})
+const brandingErrors = reactive({ tenantName: '' })
+const isDataLogo = computed(() => brandingForm.logoUrl.startsWith('data:image/'))
 
 const form = reactive({
   autoApproveDistributor: false,
@@ -156,8 +175,121 @@ function handleReset() {
   }
 }
 
+function applyBrandingSnapshot(next: TenantBrandingView) {
+  brandingSnapshot.value = next
+  brandingForm.tenantName = next.tenantName ?? ''
+  brandingForm.logoUrl = next.logoUrl ?? ''
+  brandingForm.themeColor = next.themeColor || DEFAULT_THEME_COLOR
+  brandingErrors.tenantName = ''
+}
+
+async function loadBranding() {
+  brandingLoading.value = true
+  brandingError.value = ''
+  try {
+    applyBrandingSnapshot(await fetchTenantBranding())
+  } catch (error) {
+    brandingError.value = error instanceof ApiError ? error.message : '加载品牌外观失败，请稍后重试'
+  } finally {
+    brandingLoading.value = false
+  }
+}
+
+function handleThemeColorChange(value: string | null) {
+  brandingForm.themeColor = value || DEFAULT_THEME_COLOR
+}
+
+function resetThemeColor() {
+  brandingForm.themeColor = DEFAULT_THEME_COLOR
+}
+
+function clearLogo() {
+  brandingForm.logoUrl = ''
+}
+
+function handleLogoFile(file: UploadFile) {
+  const raw = file.raw
+  if (!raw) return
+  if (!raw.type.startsWith('image/')) {
+    ElMessage.warning('请选择图片文件')
+    return
+  }
+  if (raw.size > MAX_LOGO_BYTES) {
+    ElMessage.warning('标志图大小不能超过 300KB')
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result === 'string') {
+      brandingForm.logoUrl = reader.result
+    }
+  }
+  reader.onerror = () => ElMessage.error('读取图片失败，请重试')
+  reader.readAsDataURL(raw)
+}
+
+function resetBranding() {
+  if (brandingSnapshot.value) {
+    applyBrandingSnapshot(brandingSnapshot.value)
+  } else {
+    brandingForm.logoUrl = ''
+    brandingForm.themeColor = DEFAULT_THEME_COLOR
+    brandingErrors.tenantName = ''
+  }
+}
+
+async function handleSaveBranding() {
+  if (!canEdit.value || brandingSaving.value) return
+  brandingErrors.tenantName = ''
+  const tenantName = brandingForm.tenantName.trim()
+  if (!tenantName) {
+    brandingErrors.tenantName = '请输入租户名称'
+    return
+  }
+  if (tenantName.length > 128) {
+    brandingErrors.tenantName = '租户名称不能超过 128 个字符'
+    return
+  }
+  const themeColor = brandingForm.themeColor.trim() || DEFAULT_THEME_COLOR
+  if (!isValidHexColor(themeColor)) {
+    ElMessage.warning('主题色格式应为 #RRGGBB')
+    return
+  }
+  const logoUrl = brandingForm.logoUrl.trim()
+  if (
+    logoUrl &&
+    !logoUrl.startsWith('data:image/') &&
+    !logoUrl.startsWith('http://') &&
+    !logoUrl.startsWith('https://') &&
+    !logoUrl.startsWith('/')
+  ) {
+    ElMessage.warning('标志图地址需为 http(s) 链接、站内路径或上传的图片')
+    return
+  }
+  brandingSaving.value = true
+  try {
+    const result = await updateTenantBranding({
+      tenantName,
+      logoUrl: logoUrl || null,
+      themeColor,
+    })
+    applyBrandingSnapshot(result)
+    tenantAuth.applyBranding({
+      tenantName: result.tenantName,
+      tenantLogoUrl: result.logoUrl,
+      tenantThemeColor: result.themeColor,
+    })
+    ElMessage.success('品牌设置已保存并生效')
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '保存品牌设置失败，请稍后重试')
+  } finally {
+    brandingSaving.value = false
+  }
+}
+
 onMounted(() => {
   void loadSetting()
+  void loadBranding()
 })
 </script>
 
@@ -196,6 +328,88 @@ onMounted(() => {
         class="setting-form"
         @submit.prevent="handleSave"
       >
+        <section v-loading="brandingLoading" class="apple-card setting-card branding-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">品牌外观</h2>
+              <p class="card-desc">设置租户名称、标志图与主题色，保存后立即应用到当前租户后台。</p>
+            </div>
+            <div class="card-actions">
+              <el-button :disabled="brandingLoading || brandingSaving" @click="resetBranding">重置</el-button>
+              <el-button
+                v-if="canEdit"
+                type="primary"
+                :loading="brandingSaving"
+                :disabled="brandingLoading"
+                @click="handleSaveBranding"
+              >
+                保存品牌设置
+              </el-button>
+            </div>
+          </div>
+
+          <el-alert
+            v-if="brandingError"
+            type="error"
+            show-icon
+            :closable="false"
+            class="load-error"
+            :title="brandingError"
+          >
+            <div class="alert-action-row">
+              <el-button size="small" @click="loadBranding">重试</el-button>
+            </div>
+          </el-alert>
+
+          <div class="branding-grid">
+            <el-form-item label="租户名称" :error="brandingErrors.tenantName || undefined">
+              <el-input v-model="brandingForm.tenantName" maxlength="128" show-word-limit placeholder="请输入租户名称" />
+            </el-form-item>
+            <el-form-item label="主题色">
+              <div class="theme-color-row">
+                <el-color-picker
+                  :model-value="brandingForm.themeColor"
+                  :predefine="PRESET_THEME_COLORS"
+                  :disabled="!canEdit"
+                  @update:model-value="handleThemeColorChange"
+                />
+                <el-input v-model="brandingForm.themeColor" class="theme-color-input" placeholder="#0071e3" />
+                <el-button link type="primary" :disabled="!canEdit" @click="resetThemeColor">恢复默认</el-button>
+              </div>
+            </el-form-item>
+          </div>
+
+          <el-form-item label="标志图">
+            <div class="logo-editor">
+              <div class="logo-preview">
+                <img v-if="brandingForm.logoUrl" :src="brandingForm.logoUrl" alt="租户标志预览" />
+                <el-icon v-else><OfficeBuilding /></el-icon>
+              </div>
+              <div class="logo-controls">
+                <div class="logo-actions">
+                  <el-upload
+                    :show-file-list="false"
+                    :auto-upload="false"
+                    :disabled="!canEdit"
+                    accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+                    :on-change="handleLogoFile"
+                  >
+                    <el-button :disabled="!canEdit">上传图片</el-button>
+                  </el-upload>
+                  <el-button v-if="brandingForm.logoUrl" :disabled="!canEdit" @click="clearLogo">清除</el-button>
+                </div>
+                <el-input
+                  v-if="!isDataLogo"
+                  v-model="brandingForm.logoUrl"
+                  placeholder="或填写图片 URL（https://... 或 /tenant-logos/...）"
+                />
+                <div v-else class="form-hint">已上传本地图片（Base64 存储，建议不超过 300KB）</div>
+                <div class="form-hint">支持 PNG / JPEG / GIF / WebP / SVG，上传大小不超过 300KB</div>
+              </div>
+            </div>
+          </el-form-item>
+        </section>
+
         <section class="apple-card setting-card">
           <h2 class="card-title">分销与分润开关</h2>
           <p class="card-desc">控制分销商入驻审核方式及自购订单是否参与分润。</p>
@@ -348,6 +562,84 @@ onMounted(() => {
 
 .setting-card {
   padding: 18px 20px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.branding-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.branding-grid :deep(.el-form-item) {
+  margin-bottom: 0;
+}
+
+.theme-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.theme-color-input {
+  flex: 1;
+  min-width: 110px;
+}
+
+.logo-editor {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+
+.logo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--apple-border);
+  border-radius: var(--apple-radius);
+  background: var(--apple-bg-layout);
+  color: var(--apple-text-tertiary);
+  font-size: 24px;
+  overflow: hidden;
+}
+
+.logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.logo-controls {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.logo-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .card-title {

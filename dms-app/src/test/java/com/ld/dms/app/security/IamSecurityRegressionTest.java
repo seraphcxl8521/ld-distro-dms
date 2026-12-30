@@ -142,7 +142,7 @@ class IamSecurityRegressionTest {
         TenantUserService tenantUserService = new TenantUserService(
                 userMapper, roleMapper, userRoleMapper, passwordService, piiCryptoService);
         TenantSettingService tenantSettingService = new TenantSettingService(
-                tenantQueryFacade, tenantSettingMapper, tenantCacheService);
+                tenantQueryFacade, tenantSettingMapper, tenantCacheService, tenantMapper);
 
         SaManager.setStpInterface(new StpInterfaceImpl(roleMapper, userRoleMapper, objectMapper));
 

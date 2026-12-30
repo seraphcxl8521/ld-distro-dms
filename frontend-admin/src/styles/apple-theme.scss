@@ -1,13 +1,23 @@
-/* Apple HIG 浅色主题全局变量与基础样式（仅使用标准 CSS，便于在 styles.css 中引入） */
-:root {
+/* Apple HIG 明暗主题全局变量与基础样式（仅使用标准 CSS，便于在 styles.css 中引入） */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
   --apple-primary: #0071e3;
   --apple-primary-hover: #0077ed;
   --apple-primary-active: #0062c4;
   --apple-success: #34c759;
   --apple-warning: #ff9500;
   --apple-error: #ff3b30;
+  --apple-success-soft: #ebfaef;
+  --apple-warning-soft: #fff4e6;
+  --apple-error-soft: #ffebea;
+  --apple-success-text: #1f7a3a;
+  --apple-warning-text: #b25000;
+  --apple-error-text: #c7001b;
   --apple-bg-layout: #f5f5f7;
   --apple-bg-container: #ffffff;
+  --apple-bg-sidebar: #f5f5f7;
+  --apple-bg-hover: rgba(60, 60, 67, 0.06);
   --apple-border: #e5e5ea;
   --apple-border-strong: #d2d2d7;
   --apple-text: #1d1d1f;
@@ -25,31 +35,210 @@
 
   /* Element Plus Design Token 映射（浅色 Apple HIG 基线） */
   --el-color-primary: #0071e3;
-  --el-color-primary-light-3: #0077ed;
+  --el-color-primary-light-3: #4d9ceb;
+  --el-color-primary-light-5: #80b8f1;
+  --el-color-primary-light-7: #b3d4f7;
+  --el-color-primary-light-8: #cce3f9;
+  --el-color-primary-light-9: #e6f1fc;
   --el-color-primary-dark-2: #0062c4;
   --el-color-success: #34c759;
   --el-color-success-light-3: #5dd47a;
+  --el-color-success-light-5: #82df98;
+  --el-color-success-light-7: #aeeac0;
+  --el-color-success-light-8: #c6f0d3;
   --el-color-success-light-9: #ebfaef;
+  --el-color-success-dark-2: #2a9f47;
   --el-color-warning: #ff9500;
   --el-color-warning-light-3: #ffaa33;
+  --el-color-warning-light-5: #ffbf66;
+  --el-color-warning-light-7: #ffd4a0;
+  --el-color-warning-light-8: #ffe1bf;
   --el-color-warning-light-9: #fff4e6;
+  --el-color-warning-dark-2: #cc7700;
   --el-color-danger: #ff3b30;
   --el-color-danger-light-3: #ff6259;
+  --el-color-danger-light-5: #ff837c;
+  --el-color-danger-light-7: #ffb1ac;
+  --el-color-danger-light-8: #ffc8c5;
   --el-color-danger-light-9: #ffebea;
+  --el-color-danger-dark-2: #cc2f26;
   --el-color-error: #ff3b30;
-  --el-border-color: #e5e5ea;
-  --el-border-color-light: #e5e5ea;
-  --el-border-color-lighter: #e5e5ea;
-  --el-border-color-extra-light: #f0f0f2;
+  --el-color-error-light-3: #ff6259;
+  --el-color-error-light-5: #ff837c;
+  --el-color-error-light-7: #ffb1ac;
+  --el-color-error-light-8: #ffc8c5;
+  --el-color-error-light-9: #ffebea;
+  --el-color-error-dark-2: #cc2f26;
+  --el-color-info: #86868b;
+  --el-color-info-light-3: #a4a4a8;
+  --el-color-info-light-5: #b8b8bc;
+  --el-color-info-light-7: #d0d0d3;
+  --el-color-info-light-8: #dcdcde;
+  --el-color-info-light-9: #f2f2f3;
+  --el-color-info-dark-2: #6e6e73;
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f5f5f7;
+  --el-bg-color-overlay: #ffffff;
   --el-text-color-primary: #1d1d1f;
   --el-text-color-regular: #1d1d1f;
   --el-text-color-secondary: #6e6e73;
   --el-text-color-placeholder: #86868b;
-  --el-bg-color: #ffffff;
-  --el-bg-color-page: #f5f5f7;
+  --el-text-color-disabled: #b0b0b5;
+  --el-fill-color-blank: #ffffff;
+  --el-fill-color-light: #f5f5f7;
+  --el-fill-color-lighter: #fafafa;
+  --el-fill-color-extra-light: #fbfbfd;
+  --el-fill-color-dark: #e5e5ea;
+  --el-fill-color-darker: #d2d2d7;
+  --el-border-color: #e5e5ea;
+  --el-border-color-light: #e5e5ea;
+  --el-border-color-lighter: #e5e5ea;
+  --el-border-color-extra-light: #f0f0f2;
+  --el-border-color-dark: #d2d2d7;
+  --el-border-color-darker: #c7c7cc;
   --el-border-radius-base: 8px;
   --el-border-radius-small: 6px;
   --el-font-family: var(--apple-font-family);
+  --el-mask-color: rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --apple-primary: #0a84ff;
+  --apple-primary-hover: #3d9bff;
+  --apple-primary-active: #4fa6ff;
+  --apple-success: #4cd964;
+  --apple-warning: #ffb340;
+  --apple-error: #ff6961;
+  --apple-success-soft: #16301e;
+  --apple-warning-soft: #3a2a12;
+  --apple-error-soft: #3b1a1c;
+  --apple-success-text: #4cd964;
+  --apple-warning-text: #ffb340;
+  --apple-error-text: #ff6961;
+  --apple-bg-layout: #111113;
+  --apple-bg-container: #1c1c1e;
+  --apple-bg-sidebar: rgba(28, 28, 30, 0.72);
+  --apple-bg-hover: rgba(255, 255, 255, 0.08);
+  --apple-border: rgba(255, 255, 255, 0.14);
+  --apple-border-strong: rgba(255, 255, 255, 0.24);
+  --apple-text: #f5f5f7;
+  --apple-text-secondary: #b8b8bf;
+  --apple-text-tertiary: #98989f;
+  --apple-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --apple-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --apple-bar-translucent: rgba(28, 28, 30, 0.78);
+
+  /* Element Plus Design Token 映射（暗色 Apple HIG 基线） */
+  --el-color-primary: #0a84ff;
+  --el-color-primary-light-3: #0f65bc;
+  --el-color-primary-light-5: #13508e;
+  --el-color-primary-light-7: #173b62;
+  --el-color-primary-light-8: #18314b;
+  --el-color-primary-light-9: #1a2634;
+  --el-color-primary-dark-2: #3d9bff;
+  --el-color-success: #4cd964;
+  --el-color-success-light-3: #3ea04f;
+  --el-color-success-light-5: #347a41;
+  --el-color-success-light-7: #2a5533;
+  --el-color-success-light-8: #26422c;
+  --el-color-success-light-9: #212f25;
+  --el-color-success-dark-2: #7be68b;
+  --el-color-warning: #ffb340;
+  --el-color-warning-light-3: #bb8636;
+  --el-color-warning-light-5: #8e682f;
+  --el-color-warning-light-7: #604928;
+  --el-color-warning-light-8: #493a25;
+  --el-color-warning-light-9: #332b21;
+  --el-color-warning-dark-2: #ffc76b;
+  --el-color-danger: #ff6961;
+  --el-color-danger-light-3: #bb524d;
+  --el-color-danger-light-5: #8e4240;
+  --el-color-danger-light-7: #603332;
+  --el-color-danger-light-8: #492b2b;
+  --el-color-danger-light-9: #332425;
+  --el-color-danger-dark-2: #ff8f88;
+  --el-color-error: #ff6961;
+  --el-color-error-light-3: #bb524d;
+  --el-color-error-light-5: #8e4240;
+  --el-color-error-light-7: #603332;
+  --el-color-error-light-8: #492b2b;
+  --el-color-error-light-9: #332425;
+  --el-color-error-dark-2: #ff8f88;
+  --el-color-info: #b8b8bf;
+  --el-color-info-light-3: #89898f;
+  --el-color-info-light-5: #6a6a6e;
+  --el-color-info-light-7: #4b4b4e;
+  --el-color-info-light-8: #3b3b3e;
+  --el-color-info-light-9: #2c2c2e;
+  --el-color-info-dark-2: #d5d5da;
+  --el-bg-color: #1c1c1e;
+  --el-bg-color-page: #111113;
+  --el-bg-color-overlay: #252527;
+  --el-text-color-primary: #f5f5f7;
+  --el-text-color-regular: #e5e5ea;
+  --el-text-color-secondary: #b8b8bf;
+  --el-text-color-placeholder: #98989f;
+  --el-text-color-disabled: #6e6e73;
+  --el-fill-color-blank: #1c1c1e;
+  --el-fill-color-light: #2c2c2e;
+  --el-fill-color-lighter: #252527;
+  --el-fill-color-extra-light: #252527;
+  --el-fill-color-dark: rgba(255, 255, 255, 0.12);
+  --el-fill-color-darker: rgba(255, 255, 255, 0.2);
+  --el-border-color: rgba(255, 255, 255, 0.14);
+  --el-border-color-light: rgba(255, 255, 255, 0.14);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.14);
+  --el-border-color-extra-light: rgba(255, 255, 255, 0.08);
+  --el-border-color-dark: rgba(255, 255, 255, 0.24);
+  --el-border-color-darker: rgba(255, 255, 255, 0.32);
+  --el-mask-color: rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme='dark'] .el-table {
+  --el-table-bg-color: var(--apple-bg-container);
+  --el-table-tr-bg-color: var(--apple-bg-container);
+  --el-table-header-bg-color: #252527;
+  --el-table-header-text-color: var(--apple-text-secondary);
+  --el-table-text-color: var(--apple-text);
+  --el-table-border-color: var(--apple-border);
+  --el-table-row-hover-bg-color: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme='dark'] .el-table__empty-text {
+  color: var(--apple-text-tertiary);
+}
+
+:root[data-theme='dark'] .el-popper.is-light,
+:root[data-theme='dark'] .el-select-dropdown,
+:root[data-theme='dark'] .el-picker-panel {
+  background: var(--el-bg-color-overlay);
+  border-color: var(--apple-border);
+  color: var(--apple-text);
+}
+
+.sidebar-menu-popper .el-menu--popup {
+  background: var(--apple-bg-container);
+  border: 1px solid var(--apple-border);
+  border-radius: var(--apple-radius);
+  box-shadow: var(--apple-shadow-overlay);
+  padding: 6px;
+}
+
+.sidebar-menu-popper .el-menu--popup .el-menu-item {
+  color: var(--apple-text);
+  background: transparent;
+  border-radius: var(--apple-radius);
+}
+
+.sidebar-menu-popper .el-menu--popup .el-menu-item:hover {
+  background: var(--apple-bg-hover);
+}
+
+.sidebar-menu-popper .el-menu--popup .el-menu-item.is-active {
+  background: var(--el-color-primary-light-9);
+  color: var(--apple-primary);
+  font-weight: 500;
 }
 
 /* 等宽数字排版：金额、比例、单号、时间戳、分页总数 */

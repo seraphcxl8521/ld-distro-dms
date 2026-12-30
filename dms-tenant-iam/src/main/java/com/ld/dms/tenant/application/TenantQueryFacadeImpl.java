@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.tenant.api.TenantBrandingView;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantSettingSnapshot;
 import com.ld.dms.tenant.api.TenantSummary;
@@ -74,6 +75,15 @@ public class TenantQueryFacadeImpl implements TenantQueryFacade {
             throw new BusinessException(ErrorCode.NOT_FOUND, SETTING_NOT_FOUND_MESSAGE);
         }
         return snapshot;
+    }
+
+    @Override
+    public TenantBrandingView getTenantBranding(long tenantId) {
+        TenantBrandingView branding = tenantCacheService.getBranding(tenantId);
+        if (branding == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "租户不存在");
+        }
+        return branding;
     }
 
     @Override

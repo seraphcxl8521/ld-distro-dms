@@ -16,6 +16,7 @@ import {
   writeStoredToken,
   type AuthSessionClearedDetail,
 } from '@/api/http'
+import { applyTenantTheme, applyTenantTitle, clearTenantTheme } from '@/utils/theme'
 
 /** 租户端会话 Store：仅读写 dms_tenant_token，与平台端完全隔离 */
 export const useTenantAuthStore = defineStore('tenantAuth', () => {
@@ -39,6 +40,25 @@ export const useTenantAuthStore = defineStore('tenantAuth', () => {
     user.value = view
     permissions.value = view.permissions ?? []
     roles.value = view.roles ?? []
+    applyTenantTheme(view.tenantThemeColor)
+    applyTenantTitle(view.tenantName)
+  }
+
+  function applyBranding(branding: {
+    tenantName?: string | null
+    tenantLogoUrl?: string | null
+    tenantThemeColor?: string | null
+  }) {
+    if (user.value) {
+      user.value = {
+        ...user.value,
+        tenantName: branding.tenantName ?? null,
+        tenantLogoUrl: branding.tenantLogoUrl ?? null,
+        tenantThemeColor: branding.tenantThemeColor ?? null,
+      }
+    }
+    applyTenantTheme(branding.tenantThemeColor)
+    applyTenantTitle(branding.tenantName)
   }
 
   function clearSession() {
@@ -46,6 +66,8 @@ export const useTenantAuthStore = defineStore('tenantAuth', () => {
     user.value = null
     permissions.value = []
     roles.value = []
+    clearTenantTheme()
+    applyTenantTitle(null)
   }
 
   async function login(params: TenantLoginParams) {
@@ -94,6 +116,8 @@ export const useTenantAuthStore = defineStore('tenantAuth', () => {
         user.value = null
         permissions.value = []
         roles.value = []
+        clearTenantTheme()
+        applyTenantTitle(null)
       }
     })
   }
@@ -105,6 +129,7 @@ export const useTenantAuthStore = defineStore('tenantAuth', () => {
     roles,
     isAuthenticated,
     setToken,
+    applyBranding,
     clearSession,
     login,
     fetchMe,

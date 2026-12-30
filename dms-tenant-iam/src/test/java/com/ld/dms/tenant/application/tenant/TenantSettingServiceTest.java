@@ -7,10 +7,13 @@ import com.ld.dms.common.audit.SecurityAuditLogger;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.tenant.api.TenantBrandingView;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantSettingSnapshot;
+import com.ld.dms.tenant.domain.TenantEntity;
 import com.ld.dms.tenant.domain.TenantSettingEntity;
 import com.ld.dms.tenant.infrastructure.cache.TenantCacheService;
+import com.ld.dms.tenant.infrastructure.mapper.TenantMapper;
 import com.ld.dms.tenant.infrastructure.mapper.TenantSettingMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,7 @@ class TenantSettingServiceTest {
 
     private TenantQueryFacade tenantQueryFacade;
     private TenantSettingMapper tenantSettingMapper;
+    private TenantMapper tenantMapper;
     private TenantCacheService tenantCacheService;
     private TenantSettingService service;
     private ListAppender<ILoggingEvent> auditAppender;
@@ -42,8 +46,9 @@ class TenantSettingServiceTest {
         TenantContext.setTenantId(TENANT_ID);
         tenantQueryFacade = mock(TenantQueryFacade.class);
         tenantSettingMapper = mock(TenantSettingMapper.class);
+        tenantMapper = mock(TenantMapper.class);
         tenantCacheService = mock(TenantCacheService.class);
-        service = new TenantSettingService(tenantQueryFacade, tenantSettingMapper, tenantCacheService);
+        service = new TenantSettingService(tenantQueryFacade, tenantSettingMapper, tenantCacheService, tenantMapper);
         auditAppender = new ListAppender<>();
         auditAppender.start();
         ((Logger) LoggerFactory.getLogger(SecurityAuditLogger.LOGGER_NAME)).addAppender(auditAppender);
@@ -120,5 +125,55 @@ class TenantSettingServiceTest {
                 .contains("\"tenantId\":31")
                 .contains("\"operatorId\":100")
                 .contains("\"clientIp\":\"10.0.0.9\"");
+    }
+
+    @Test
+    void getCurrentBrandingDelegatesToFacadeForBoundTenant() {
+        TenantBrandingView branding = new TenantBrandingView(TENANT_ID, "华东租户", "/logo.svg", "#0f766e");
+        when(tenantQueryFacade.getTenantBranding(TENANT_ID)).thenReturn(branding);
+
+        assertThat(service.getCurrentBranding()).isEqualTo(branding);
+    }
+
+    @Test
+    void updateBrandingRejectsInvalidColorAndLogoBeforeTouchingPersistence() {
+        assertThatThrownBy(() -> service.updateCurrentBranding(
+                new UpdateTenantBrandingCommand("新名称", null, "blue"), OPERATOR_ID, "ip"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> service.updateCurrentBranding(
+                new UpdateTenantBrandingCommand("新名称", "javascript:alert(1)", "#0f766e"), OPERATOR_ID, "ip"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.BAD_REQUEST);
+        verify(tenantMapper, never()).update(any(), any());
+    }
+
+    @Test
+    void updateBrandingPersistsEvictsCacheAuditsAndReturnsNewBranding() {
+        TenantEntity existing = new TenantEntity();
+        existing.setId(TENANT_ID);
+        existing.setTenantCode("T031");
+        when(tenantMapper.selectOne(any())).thenReturn(existing);
+
+        TenantBrandingView result = service.updateCurrentBranding(
+                new UpdateTenantBrandingCommand(" 华东租户 ", "/tenant-logos/tenant-1.svg", "#0F766E"),
+                OPERATOR_ID, "10.0.0.9");
+
+        ArgumentCaptor<TenantEntity> captor = ArgumentCaptor.forClass(TenantEntity.class);
+        verify(tenantMapper).update(captor.capture(), any());
+        TenantEntity updated = captor.getValue();
+        assertThat(updated.getTenantName()).isEqualTo("华东租户");
+        assertThat(updated.getLogoUrl()).isEqualTo("/tenant-logos/tenant-1.svg");
+        assertThat(updated.getThemeColor()).isEqualTo("#0f766e");
+        verify(tenantCacheService).evictTenant(TENANT_ID, "T031");
+        assertThat(result).isEqualTo(new TenantBrandingView(TENANT_ID, "华东租户", "/tenant-logos/tenant-1.svg", "#0f766e"));
+        assertThat(auditAppender.list).hasSize(1);
+        assertThat(auditAppender.list.get(0).getFormattedMessage())
+                .contains("\"action\":\"TENANT_BRANDING_UPDATE\"")
+                .contains("\"tenantId\":31")
+                .contains("\"operatorId\":100")
+                .doesNotContain("/tenant-logos/tenant-1.svg");
     }
 }

@@ -1011,6 +1011,34 @@ Unverified / failing:
 - 真实浏览器页面验证为 Not measured
 ```
 
+```text
+Date: 2026-12-30
+Commit: working tree (tenant branding, light/dark theme, collapsible sidebar groups)
+Checks:
+- make verify
+  -> generate-db-schema: 31 tables (sha256=e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: 10 modules 合计 1437/1437，0 failures/errors/skipped
+     （dms-common 64、dms-tenant-iam 155、dms-distributor 118、dms-order 138、dms-commission 204、
+       dms-settlement 125、dms-integration 76、dms-assistant 33、dms-agent 89、dms-app 435）
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 21 files / 121 tests + vite build 通过；
+     frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+Result: 全部通过（make verify 退出码 0）
+Scope:
+- 新增租户品牌外观：tnt_tenant.logo_url / theme_color 列，GET/PUT /api/tenant/v1/setting/branding，
+  /auth/me 返回 tenantName/tenantLogoUrl/tenantThemeColor；租户设置页新增品牌外观配置（名称、标志图上传/URL、主题色）；
+  演示种子为两个租户预置独立标志图与主题色（自绘圆角矩形品牌标（主题色底 + 白色单字“领”/“极”）/tenant-logos/tenant-1.svg #0f766e（青绿）、tenant-2.svg #0061ff）
+- 前端新增 utils/theme.ts、ThemeToggle 与暗色 Apple/Element Plus Token；顶栏、登录页、OAuth 授权页支持明暗切换，
+  偏好持久化到 localStorage（dms-theme）；租户登录后应用主题色/标志图/标题，退出或进入平台端清理租户品牌
+- 侧边栏菜单分组改为 el-sub-menu 可折叠，保留菜单区纵向滚动与菜单分组默认全部展开
+- 顶栏移除 `DEMO_TENANT · demo_admin` 身份串与「租户运营后台」通道标签；明暗切换移到账号按钮左侧（右起第二位）
+- 新增/更新测试：theme.spec.ts（9 项）、authIsolation 品牌应用/清理、TenantSettingServiceTest 品牌校验/持久化/审计、
+  TenantSettingControllerTest 品牌接口与权限、TenantAuthServiceTest/ControllerTest 品牌字段、TenantEntitiesMappingTest 列对齐
+Unverified / failing:
+- 真实浏览器点击验证（明暗切换、分组折叠/展开、标志图上传预览、暗色样式覆盖）为 Not measured
+- 未部署到 192.168.0.200；部署前需处理既有库 V1 校验和与 tnt_tenant 新增列（重建演示库或手工 ALTER + flyway repair）
+```
+
 ## 记录约定
 
 - 每个维度使用 `Passing` / `Baseline` / `Not measured` / `Failing` 标注，并附可复现的命令或证据。

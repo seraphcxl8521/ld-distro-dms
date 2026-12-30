@@ -34,27 +34,27 @@ const props = withDefaults(defineProps<Props>(), {
 }
 
 .status-badge.is-success {
-  color: #248a3d;
+  color: var(--apple-success-text);
   background: rgba(52, 199, 89, 0.14);
 }
 
 .status-badge.is-warning {
-  color: #b25000;
+  color: var(--apple-warning-text);
   background: rgba(255, 149, 0, 0.14);
 }
 
 .status-badge.is-error {
-  color: #d70015;
+  color: var(--apple-error-text);
   background: rgba(255, 59, 48, 0.12);
 }
 
 .status-badge.is-info {
-  color: #0071e3;
+  color: var(--apple-primary);
   background: rgba(0, 113, 227, 0.12);
 }
 
 .status-badge.is-neutral {
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   background: rgba(134, 134, 139, 0.14);
 }
 </style>

@@ -5,6 +5,7 @@ import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { usePlatformAuthStore } from '@/stores/platformAuth'
 import { agentScopeLabel } from '@/api/agentOAuth'
 import { domainOptionLabel, useOAuthConsent } from './useOAuthConsent'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 
 const route = useRoute()
 const tenantAuth = useTenantAuthStore()
@@ -47,6 +48,7 @@ onMounted(() => {
 <template>
   <div class="consent-page">
     <div class="consent-card" v-loading="loading">
+      <div class="consent-theme"><ThemeToggle /></div>
       <template v-if="needsTenantLogin">
         <div class="eyebrow">外部智能体授权 · OAuth 2.1</div>
         <h1>请使用租户运营账号登录</h1>
@@ -188,6 +190,12 @@ onMounted(() => {
   min-height: 100vh;
   padding: 24px 16px;
   background: var(--apple-bg-layout);
+}
+
+.consent-theme {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
 }
 
 .consent-card {

@@ -16,6 +16,7 @@ import {
   writeStoredToken,
   type AuthSessionClearedDetail,
 } from '@/api/http'
+import { applyTenantTitle, clearTenantTheme } from '@/utils/theme'
 
 /** 平台端会话 Store：仅读写 dms_platform_token，与租户端完全隔离 */
 export const usePlatformAuthStore = defineStore('platformAuth', () => {
@@ -53,6 +54,8 @@ export const usePlatformAuthStore = defineStore('platformAuth', () => {
   async function fetchMe() {
     const view = await platformFetchMe()
     admin.value = view
+    clearTenantTheme()
+    applyTenantTitle(null, 'DMS 平台端')
     return view
   }
 

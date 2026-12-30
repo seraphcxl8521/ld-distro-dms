@@ -209,7 +209,7 @@ onMounted(() => {
 }
 
 .todo-card-error {
-  color: var(--apple-error);
+  color: var(--apple-error-text);
   font-size: 12px;
   line-height: 18px;
 }
