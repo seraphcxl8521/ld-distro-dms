@@ -750,6 +750,40 @@ Unverified / failing:
 - 完整业务功能、四通道鉴权、PII 加密与真实浏览器 E2E 验收为 Not measured
 ```
 
+```text
+Date: 2026-12-30
+Commit: working tree (admin list drilldown, settlement account unified pager, operation column alignment)
+Checks:
+- make verify-backend
+  -> dms-common 62 + dms-tenant-iam 147 + dms-distributor 111 + dms-order 131 + dms-commission 197 + dms-settlement 119 + dms-integration 74 + dms-app 393 = 1234 tests, 0 failures/errors/skipped
+  -> 新增/更新：OrderQueryServiceTest（逆向单 distributorId 映射）、TenantOrderControllerTest（逆向单详情返回 distributorId）、TenantSettlementControllerTest.listAccountsSkipsTotalWhenWithTotalFalse
+- frontend-admin: pnpm type-check && pnpm test && pnpm build
+  -> vue-tsc --noEmit 通过；Vitest 12 files / 69 tests 通过；vite build 成功
+Result: 全部通过
+Scope:
+- 逆向订单补关联分销商 ID 并支持下钻；订单行明细归因分销商下钻；分销商列表手机号眼睛图标与上级 ID 下钻；结算账户列表合计行/按需计数/统一分页（/settlement/accounts 新增 withTotal）；资金流水账户/分销商/业务单号下钻；14 处操作列右对齐
+Unverified / failing:
+- 192.168.0.200 部署验证（2026-12-30，Tag `3329fbb-drilldown`，回滚 Tag `89f6418-auto-height`，切换 10s）：`dms-app` / `dms-web` healthy，`/` 200、`/favicon.ico` 200、容器内 readiness `UP`，Demo 登录 `code=0`，`GET /reverse-orders` 返回 `distributorId`，`GET /settlement/accounts` `withTotal=false` 时 `total=0`、`withTotal=true` 时 `total=16`
+- 真实浏览器点击与布局验证为 Not measured
+```
+
+```text
+Date: 2026-12-30
+Commit: working tree (release step: demo PII re-encryption)
+Checks:
+- bash -n scripts/release-local.sh && python3 -m py_compile scripts/reencrypt-demo-pii.py -> 通过
+- 目标机幂等空跑：ENV_FILE=/home/derek-chen/dms-prod/deploy/.env python3 scripts/reencrypt-demo-pii.py
+  -> tnt_tenant 2/2、dst_distributor 49/49、stl_withdrawal_request 27/27、int_channel_config 8/8 均为 already；reencrypted=0 failed=0 verify_failed=0 hash_mismatch=0
+- 完整发布演练：ENV_FILE=/home/derek-chen/dms-prod/deploy/.env ROLLBACK_FILE=/home/derek-chen/dms-prod/deploy/.last_release_tag RELEASE_MODE=build scripts/release-local.sh 3329fbb-pii-step
+  -> 日志包含 "Re-encrypting demo seed PII with current environment keys..." 与 "demo PII re-encryption done: reencrypted=0 failed=0 verify_failed=0 hash_mismatch=0"
+  -> 切换 10s；回滚 Tag 3329fbb-drilldown；dms-app/dms-web healthy；/ 200、/favicon.ico 200、容器内 readiness UP；Demo 登录 code=0；plain-mobile 4129 code=0
+Result: 全部通过
+Scope:
+- 新增 scripts/reencrypt-demo-pii.py，scripts/release-local.sh 在镜像准备后、切换前自动执行；deploy/README.md 与 docs/RELIABILITY.md 同步说明
+Unverified / failing:
+- 解密失败阻止发布、SKIP_DEMO_PII_REENCRYPT=1 跳过分支未在目标机实测
+```
+
 ## 记录约定
 
 - 每个维度使用 `Passing` / `Baseline` / `Not measured` / `Failing` 标注，并附可复现的命令或证据。

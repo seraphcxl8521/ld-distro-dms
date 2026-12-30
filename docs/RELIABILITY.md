@@ -76,7 +76,7 @@
 单槽发布与自动回滚流程详见 [deploy/README.md](../deploy/README.md) 与 [ADR 014](design-docs/014-ops-baseline-and-single-node-deployment.md)，脚本入口为 `scripts/release-local.sh`：
 
 - **发布前**：确认 Flyway 迁移前向兼容、不可变镜像 Tag 已通过 `make verify`、最近一次全量与增量备份落盘成功（且已配置 `REMOTE_SYNC_TARGET` 异机同步）。
-- **发布准备（停机窗口外）**：`RELEASE_MODE=build|pull|load scripts/release-local.sh <image-tag>` 完成镜像构建/拉取/离线导入校验；脚本拒绝空 Tag 与 `latest`。
+- **发布准备（停机窗口外）**：`RELEASE_MODE=build|pull|load scripts/release-local.sh <image-tag>` 完成镜像构建/拉取/离线导入校验；脚本拒绝空 Tag 与 `latest`。随后自动执行幂等步骤 `scripts/reencrypt-demo-pii.py`，把演示种子 PII 密文重加密为当前环境密钥并重算手机号盲索引（可用 `SKIP_DEMO_PII_REENCRYPT=1` 跳过；解密失败会阻止发布）。
 - **发布切换**：脚本原子改写 `.env` 中的 `IMAGE_TAG=` 并仅执行 `docker compose up -d --no-build dms-app dms-web`（不重启 MySQL 与 Redis），`dms-app` 优雅停机（`server.shutdown: graceful` + `spring.lifecycle.timeout-per-shutdown-phase: 15s`，Compose `stop_grace_period: 25s`）；目标切换耗时 ≤ 30 秒。
 - **自动校验与回滚**：切换后 90 秒内校验容器内 `/actuator/health/readiness` 为 `"status":"UP"`、`${PUBLIC_URL}` 可访问与 `${PUBLIC_URL}favicon.ico` 返回 `200`；任一失败立即自动回滚到上一稳定 Tag。手动回滚使用 `scripts/release-local.sh --rollback [previous-tag]`（省略时读取 `.last_release_tag`）；成功后仅保留最近 3 个 Tag 镜像。
 - **数据库变更回滚策略**：优先采用前滚修复脚本，避免破坏性降级。

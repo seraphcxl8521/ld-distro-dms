@@ -103,7 +103,15 @@ make docker-load TAG=<image-tag> IMAGE_ARCHIVE=/path/to/dms-images-<TAG>.tar.gz
 
 ## 日常发布与回滚
 
-发布脚本把镜像准备和容器切换分开：`build` / `pull` / `load` 校验都在停机窗口外完成，切换阶段只执行 `docker compose up -d --no-build dms-app dms-web`，不重启 MySQL 与 Redis。脚本会原子改写 `.env` 中的 `IMAGE_TAG=`，随后 90 秒内检查：
+发布脚本把镜像准备和容器切换分开：`build` / `pull` / `load` 校验都在停机窗口外完成，切换阶段只执行 `docker compose up -d --no-build dms-app dms-web`，不重启 MySQL 与 Redis。
+
+在镜像准备完成后、切换容器前，脚本会自动执行 `scripts/reencrypt-demo-pii.py`（幂等）：
+
+- 演示种子 `db/demo/demo_seed.sql` 使用仓库内 demo 密钥生成 PII 密文与 `mobile_hash`；若目标环境 `.env` 使用独立的 `PII_AES_GCM_MASTER_KEY` / `MOBILE_HMAC_SALT`，脚本会用当前环境密钥重新加密 `tnt_tenant.contact_phone_encrypted`、`dst_distributor.mobile_encrypted`、`tnt_user.mobile_encrypted`、`stl_withdrawal_request.payee_info_encrypted`、`int_channel_config.secret_encrypted`，并重算 `mobile_hash`。
+- 已用当前密钥加密的行会跳过；两种密钥都无法解密的行会让脚本返回非零并阻止发布。
+- 需要目标机具备 `python3` 与 `cryptography` 模块；MySQL 容器需处于运行状态。可用 `SKIP_DEMO_PII_REENCRYPT=1` 显式跳过。
+
+脚本随后会原子改写 `.env` 中的 `IMAGE_TAG=`，并在 90 秒内检查：
 
 - `dms-app` 容器内 `/actuator/health/readiness` 返回 `"status":"UP"`；
 - `PUBLIC_URL`（默认 `http://127.0.0.1:10020/`）可访问；
