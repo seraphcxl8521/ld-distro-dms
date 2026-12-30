@@ -863,7 +863,7 @@ function previewRowScaled(val: string): string {
   padding: 12px 14px;
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius);
-  background: #fafafa;
+  background: var(--apple-bg-container);
 }
 
 .config-block-head {
@@ -925,7 +925,7 @@ function previewRowScaled(val: string): string {
 .rate-summary-bar.is-warning {
   border-color: rgba(255, 149, 0, 0.35);
   background: rgba(255, 149, 0, 0.08);
-  color: #b25000;
+  color: var(--apple-warning-text);
 }
 
 .drawer-footer {

@@ -313,12 +313,12 @@ onMounted(() => {
 }
 
 .rule-name {
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-weight: 500;
 }
 
 .muted {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
 }
 
 .row-actions {

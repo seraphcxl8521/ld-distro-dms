@@ -15,6 +15,25 @@ vi.mock('@/api/auth', () => ({
 import { usePlatformAuthStore } from '@/stores/platformAuth'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 
+function createDocumentMock() {
+  const props = new Map<string, string>()
+  return {
+    title: '',
+    documentElement: {
+      dataset: {} as Record<string, string>,
+      style: {
+        setProperty: (name: string, value: string) => {
+          props.set(name, value)
+        },
+        getPropertyValue: (name: string) => props.get(name) ?? '',
+        removeProperty: (name: string) => {
+          props.delete(name)
+        },
+      },
+    },
+  }
+}
+
 function createLocalStorageMock(): Storage {
   const store = new Map<string, string>()
   return {
@@ -36,6 +55,7 @@ function createLocalStorageMock(): Storage {
 describe('平台端与租户端会话隔离', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', createLocalStorageMock())
+    vi.stubGlobal('document', createDocumentMock())
     setActivePinia(createPinia())
   })
 
@@ -63,6 +83,23 @@ describe('平台端与租户端会话隔离', () => {
     expect(tenant.token).toBe('tenant-token')
     expect(tenant.isAuthenticated).toBe(true)
     expect(localStorage.getItem('dms_tenant_token')).toBe('tenant-token')
+  })
+
+  it('租户品牌外观应用到主题与标题，清理会话后恢复默认', () => {
+    const tenant = useTenantAuthStore()
+    tenant.setToken('tenant-token')
+    tenant.applyBranding({
+      tenantName: '领克汽车示范4S店',
+      tenantLogoUrl: '/tenant-logos/tenant-1.svg',
+      tenantThemeColor: '#0f766e',
+    })
+
+    expect(document.documentElement.style.getPropertyValue('--el-color-primary')).toBe('#0f766e')
+    expect(document.title).toBe('领克汽车示范4S店 · DMS')
+
+    tenant.clearSession()
+    expect(document.documentElement.style.getPropertyValue('--el-color-primary')).toBe('')
+    expect(document.title).toBe('DMS 运营后台')
   })
 
   it('登出租户端不影响平台端会话', async () => {

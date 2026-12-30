@@ -92,7 +92,8 @@ class TenantAuthControllerTest {
     @Test
     void meReturnsCurrentUser() throws Exception {
         TenantCurrentUserView view = new TenantCurrentUserView(1L, 10002L, "demo_admin", "138****0001",
-                UserStatus.ACTIVE, List.of("TENANT_ADMIN"), List.of("iam:user:read"));
+                UserStatus.ACTIVE, List.of("TENANT_ADMIN"), List.of("iam:user:read"),
+                "领克汽车", "/tenant-logos/tenant-1.svg", "#0f766e");
         when(tenantAuthService.currentUser(10002L)).thenReturn(view);
 
         TenantControllerTestSupport.withLogin(10002L, () -> mockMvc.perform(get("/api/tenant/v1/auth/me"))
@@ -100,7 +101,10 @@ class TenantAuthControllerTest {
                 .andExpect(jsonPath("$.data.tenantId").value(1))
                 .andExpect(jsonPath("$.data.username").value("demo_admin"))
                 .andExpect(jsonPath("$.data.mobileMasked").value("138****0001"))
-                .andExpect(jsonPath("$.data.roles[0]").value("TENANT_ADMIN")));
+                .andExpect(jsonPath("$.data.roles[0]").value("TENANT_ADMIN"))
+                .andExpect(jsonPath("$.data.tenantName").value("领克汽车"))
+                .andExpect(jsonPath("$.data.tenantLogoUrl").value("/tenant-logos/tenant-1.svg"))
+                .andExpect(jsonPath("$.data.tenantThemeColor").value("#0f766e")));
         verify(tenantAuthService).currentUser(10002L);
     }
 

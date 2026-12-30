@@ -40,7 +40,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 .page-header-title {
   margin: 0;
-  color: #1d1d1f;
+  color: var(--apple-text);
   font-size: 20px;
   font-weight: 600;
   line-height: 28px;
@@ -48,7 +48,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 .page-header-subtitle {
   margin: 4px 0 0;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
   line-height: 20px;
 }

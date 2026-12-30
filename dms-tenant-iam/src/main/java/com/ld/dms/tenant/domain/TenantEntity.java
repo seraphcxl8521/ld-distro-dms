@@ -13,6 +13,8 @@ public class TenantEntity extends BaseEntity {
 
     private String tenantCode;
     private String tenantName;
+    private String logoUrl;
+    private String themeColor;
     private TenantStatus status;
     private String contactName;
     private String contactPhoneEncrypted;
@@ -34,6 +36,22 @@ public class TenantEntity extends BaseEntity {
 
     public void setTenantName(String tenantName) {
         this.tenantName = tenantName;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
+    }
+
+    public String getThemeColor() {
+        return themeColor;
+    }
+
+    public void setThemeColor(String themeColor) {
+        this.themeColor = themeColor;
     }
 
     public TenantStatus getStatus() {

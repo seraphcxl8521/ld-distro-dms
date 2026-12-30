@@ -623,7 +623,7 @@ async function handleSimulate() {
   padding: 32px 24px;
   border: 1px dashed var(--apple-border-strong);
   border-radius: var(--apple-radius-lg);
-  background: #fbfbfd;
+  background: var(--apple-bg-container);
   text-align: center;
 }
 
@@ -657,7 +657,7 @@ async function handleSimulate() {
   padding: 14px 16px;
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius-lg);
-  background: #fbfbfd;
+  background: var(--apple-bg-container);
 }
 
 .kpi-label {

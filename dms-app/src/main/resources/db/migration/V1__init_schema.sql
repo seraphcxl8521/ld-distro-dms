@@ -79,6 +79,8 @@ CREATE TABLE tnt_tenant (
     id BIGINT NOT NULL COMMENT '主键 ID（雪花算法生成）',
     tenant_code VARCHAR(64) NOT NULL COMMENT '租户编码（平台内唯一）',
     tenant_name VARCHAR(128) NOT NULL COMMENT '租户名称',
+    logo_url MEDIUMTEXT NULL COMMENT '租户标志图（站内路径、外链或 data:image Base64）',
+    theme_color VARCHAR(16) NULL COMMENT '租户主题色（#RRGGBB，空表示使用默认主题色）',
     status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT '租户状态：ACTIVE=启用，SUSPENDED=停用',
     contact_name VARCHAR(64) NULL COMMENT '联系人姓名',
     contact_phone_encrypted VARCHAR(512) NULL COMMENT '联系人手机号（AES-GCM 密文）',

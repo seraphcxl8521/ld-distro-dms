@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.tenant.api.TenantBrandingView;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantSummary;
 import com.ld.dms.tenant.domain.AccountType;
@@ -107,8 +108,12 @@ public class TenantAuthService {
         StpLogic tenantLogic = IamStpKit.TENANT;
         List<String> roles = TenantContext.runInTenant(tenantId, () -> tenantLogic.getRoleList(userId));
         List<String> permissions = TenantContext.runInTenant(tenantId, () -> tenantLogic.getPermissionList(userId));
+        TenantBrandingView branding = tenantQueryFacade.getTenantBranding(tenantId);
         return new TenantCurrentUserView(tenantId, user.getId(), user.getUsername(), user.getMobileMasked(),
-                user.getStatus(), roles, permissions);
+                user.getStatus(), roles, permissions,
+                branding == null ? null : branding.tenantName(),
+                branding == null ? null : branding.logoUrl(),
+                branding == null ? null : branding.themeColor());
     }
 
     public void changePassword(long userId, String oldPassword, String newPassword, String clientIp) {

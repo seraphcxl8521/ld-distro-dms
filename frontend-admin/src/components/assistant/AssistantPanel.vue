@@ -168,7 +168,7 @@ onBeforeUnmount(() => cancel())
   <div class="assistant-panel">
     <header class="assistant-header">
       <div class="assistant-heading">
-        <span class="assistant-title">帮助助手</span>
+        <span class="assistant-title">AI助手</span>
         <el-tag size="small" :type="mode === 'online' ? 'success' : 'warning'" effect="light" round>
           {{ modeLabel }}
         </el-tag>
@@ -176,7 +176,7 @@ onBeforeUnmount(() => cancel())
       <div class="assistant-header-actions">
         <el-button text size="small" :disabled="sending" @click="startNewSession">新建</el-button>
         <el-button text size="small" @click="historyOpen = true">历史</el-button>
-        <el-button text size="small" aria-label="关闭帮助助手" @click="emit('close')">
+        <el-button text size="small" aria-label="关闭AI助手" @click="emit('close')">
           <el-icon><Close /></el-icon>
         </el-button>
       </div>
@@ -257,7 +257,7 @@ onBeforeUnmount(() => cancel())
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f5f5f7;
+  background: var(--apple-bg-layout);
   color: var(--apple-text);
 }
 .assistant-header {
@@ -288,8 +288,8 @@ onBeforeUnmount(() => cancel())
 .assistant-privacy {
   padding: 8px 16px;
   font-size: 12px;
-  color: var(--apple-warning);
-  background: #fff4e6;
+  color: var(--apple-warning-text);
+  background: var(--apple-warning-soft);
   border-bottom: 1px solid var(--apple-border);
 }
 .assistant-messages {
@@ -329,7 +329,7 @@ onBeforeUnmount(() => cancel())
   padding: 5px 12px;
   border: 1px solid var(--apple-border-strong);
   border-radius: 999px;
-  background: #f5f5f7;
+  background: var(--apple-bg-layout);
   color: var(--apple-text-secondary);
   font-size: 12px;
   cursor: pointer;
@@ -383,7 +383,7 @@ onBeforeUnmount(() => cancel())
   padding: 8px 12px;
   border: 1px solid var(--apple-border);
   border-radius: var(--apple-radius);
-  background: #f5f5f7;
+  background: var(--apple-bg-layout);
 }
 .history-item.active {
   border-color: var(--apple-primary);

@@ -6,6 +6,7 @@ import { Lock, User } from '@element-plus/icons-vue'
 import { usePlatformAuthStore } from '@/stores/platformAuth'
 import { ApiError } from '@/api/http'
 import { CHANNEL_HOME_PATH, resolveRedirect } from '@/router'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,6 +45,7 @@ async function handleSubmit() {
 <template>
   <div class="login-page">
     <div class="login-card">
+      <div class="login-theme"><ThemeToggle /></div>
       <div class="login-heading">
         <h1>平台管理端</h1>
         <p>使用平台管理员账号登录</p>
@@ -89,6 +91,12 @@ async function handleSubmit() {
   justify-content: center;
   min-height: 100vh;
   background: var(--apple-bg-layout);
+}
+
+.login-theme {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
 }
 
 .login-card {

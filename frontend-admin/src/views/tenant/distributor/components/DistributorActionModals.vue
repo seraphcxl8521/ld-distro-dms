@@ -511,14 +511,14 @@ async function handleTerminateConfirm(payload: DangerConfirmPayload) {
 <style scoped>
 .modal-tip {
   margin: 0 0 12px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
   line-height: 20px;
 }
 
 .modal-hint {
   margin: 0;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -526,7 +526,7 @@ async function handleTerminateConfirm(payload: DangerConfirmPayload) {
 .form-hint {
   width: 100%;
   margin-top: 4px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 12px;
   line-height: 18px;
 }

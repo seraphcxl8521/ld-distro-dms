@@ -6,6 +6,7 @@ import { Lock, OfficeBuilding, User } from '@element-plus/icons-vue'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { ApiError } from '@/api/http'
 import { CHANNEL_HOME_PATH, resolveRedirect } from '@/router'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -69,6 +70,7 @@ async function handleSubmit() {
 <template>
   <div class="login-page">
     <div class="login-card">
+      <div class="login-theme"><ThemeToggle /></div>
       <div class="login-heading">
         <h1>租户运营后台</h1>
         <p>使用租户编码与运营账号登录</p>
@@ -127,6 +129,12 @@ async function handleSubmit() {
   justify-content: center;
   min-height: 100vh;
   background: var(--apple-bg-layout);
+}
+
+.login-theme {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
 }
 
 .login-card {

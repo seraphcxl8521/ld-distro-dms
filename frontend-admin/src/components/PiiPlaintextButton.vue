@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
 }
 
 .pii-countdown {
-  color: #86868b;
+  color: var(--apple-text-tertiary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

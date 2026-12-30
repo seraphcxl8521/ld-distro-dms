@@ -13,6 +13,7 @@ import com.ld.dms.common.audit.SecurityAuditLogger;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
+import com.ld.dms.tenant.api.TenantBrandingView;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantSummary;
 import com.ld.dms.tenant.domain.AccountType;
@@ -191,6 +192,8 @@ class TenantAuthServiceTest {
     void currentUserReturnsMaskedMobileAndPermissionsFromBoundTenant() {
         TenantContext.setTenantId(TENANT_ID);
         when(userMapper.selectOne(any())).thenReturn(activeUser());
+        when(tenantQueryFacade.getTenantBranding(TENANT_ID)).thenReturn(
+                new TenantBrandingView(TENANT_ID, "领克汽车示范4S店", "/tenant-logos/tenant-1.svg", "#0f766e"));
 
         TenantCurrentUserView view = service.currentUser(USER_ID);
 
@@ -201,6 +204,9 @@ class TenantAuthServiceTest {
         assertThat(view.status()).isEqualTo(UserStatus.ACTIVE);
         assertThat(view.roles()).containsExactly("OPERATOR");
         assertThat(view.permissions()).containsExactly("iam:user:read");
+        assertThat(view.tenantName()).isEqualTo("领克汽车示范4S店");
+        assertThat(view.tenantLogoUrl()).isEqualTo("/tenant-logos/tenant-1.svg");
+        assertThat(view.tenantThemeColor()).isEqualTo("#0f766e");
     }
 
     @Test

@@ -47,10 +47,10 @@ const toneClass = computed(() => {
 }
 
 .money-text.is-positive {
-  color: #34c759;
+  color: var(--apple-success-text);
 }
 
 .money-text.is-negative {
-  color: #ff3b30;
+  color: var(--apple-error-text);
 }
 </style>

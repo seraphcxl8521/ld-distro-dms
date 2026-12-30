@@ -175,8 +175,8 @@ function maskAccount(account) {
 // ---------------------------------------------------------------------------
 
 const TABLE_COLS = {
-  tnt_tenant: ['id', 'tenant_code', 'tenant_name', 'status', 'contact_name', 'contact_phone_encrypted',
-    'contact_phone_masked', 'delete_token', 'created_at', 'updated_at'],
+  tnt_tenant: ['id', 'tenant_code', 'tenant_name', 'logo_url', 'theme_color', 'status', 'contact_name',
+    'contact_phone_encrypted', 'contact_phone_masked', 'delete_token', 'created_at', 'updated_at'],
   tnt_tenant_setting: ['id', 'tenant_id', 'auto_approve_distributor', 'self_purchase_commission',
     'settlement_window_days', 'max_commission_depth', 'withdraw_min_amount', 'withdraw_fee_rate_bps',
     'withdraw_auto_approve_limit', 'delete_token', 'created_at', 'updated_at'],
@@ -306,6 +306,8 @@ const TENANTS = [
     tenantId: 1,
     tenantCode: 'DEMO_TENANT',
     tenantName: '领克汽车示范4S店',
+    logoUrl: '/tenant-logos/tenant-1.svg',
+    themeColor: '#0f766e',
     contactName: '演示联系人甲',
     contactPhone: '13800000000',
     settingId: 1001,
@@ -430,6 +432,8 @@ const TENANTS = [
     tenantId: 2,
     tenantCode: 'DEMO_TENANT_B',
     tenantName: '极氪汽车旗舰4S店',
+    logoUrl: '/tenant-logos/tenant-2.svg',
+    themeColor: '#0061ff',
     contactName: '演示联系人乙',
     contactPhone: '13900001000',
     settingId: 2001,
@@ -594,7 +598,8 @@ function generateTenant(cfg) {
 
   // --- 租户、配置、账号、角色、等级、规则、覆盖、渠道 ---
   addRow('tnt_tenant', {
-    id: cfg.tenantId, tenant_code: cfg.tenantCode, tenant_name: cfg.tenantName, status: 'ACTIVE',
+    id: cfg.tenantId, tenant_code: cfg.tenantCode, tenant_name: cfg.tenantName,
+    logo_url: cfg.logoUrl, theme_color: cfg.themeColor, status: 'ACTIVE',
     contact_name: cfg.contactName,
     contact_phone_encrypted: encryptPii(cfg.contactPhone, `${cfg.key}-tenant-contact`),
     contact_phone_masked: maskPhone(cfg.contactPhone), delete_token: 0,

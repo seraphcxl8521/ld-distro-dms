@@ -101,7 +101,7 @@ function handleJump() {
 
 .pager-current {
   min-width: 64px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
   text-align: center;
 }
@@ -111,7 +111,7 @@ function handleJump() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #6e6e73;
+  color: var(--apple-text-secondary);
   font-size: 13px;
 }
 

@@ -513,7 +513,7 @@ onMounted(() => {
 }
 
 .is-arrears {
-  color: var(--apple-error);
+  color: var(--apple-error-text);
   font-weight: 600;
 }
 

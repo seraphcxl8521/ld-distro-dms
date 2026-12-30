@@ -18,10 +18,10 @@
 - `frontend-admin/src/` 模块划分：
   - `api/`：按通道与业务域封装 HTTP 客户端、类型定义与导出下载器（`/api/platform/v1/**`、`/api/tenant/v1/**`）；`assistant.ts` 基于 `@cxl-ai/ai-assistant-core` 按通道读取 Token 并注入 `Authorization` 请求头（严禁透传 `X-Tenant-Id`），`agentOAuth.ts` 封装外部智能体授权确认、授权列表/撤销与回跳地址校验。
   - `components/`：跨页面复用业务与安全组件（`DocumentFilterBar`、`ExportCsvButton`、`MoneyText`、`PercentText`、`PiiPlaintextButton`、`DangerConfirmModal`、`PageHeader` 等）与 `assistant/`（`AssistantDrawer` 右侧抽屉、`AssistantPanel`、`AssistantMessageBubble`、`assistantDisplay.ts`）。`DocumentFilterBar` 在任一筛选字段变化时通过 `draft-change` 实时向外抛出当前草稿查询（不触发列表刷新）；`ExportCsvButton` 读取该实时草稿构造导出参数（无需先点查询），导出前预检时间非空与 ≤ 93 天，命中 `422/42219` 弹窗引导缩小范围，命中 `429/42900` 按 `Retry-After` 进入按钮倒计时禁用。
-  - `layouts/`：Apple 风格浅色侧边栏 + 毛玻璃顶栏后台外壳。
+  - `layouts/`：Apple 风格明暗双主题侧边栏 + 毛玻璃顶栏后台外壳；侧边栏按业务分组使用 `el-sub-menu` 支持逐组展开/收起，菜单区独立纵向滚动；顶栏展示租户标志图与租户名称（平台端保留 DMS 平台端默认标识）。
   - `router/`：双通道独立路由树（`/platform/*`、`/tenant/*`）与认证/RBAC 守卫。
   - `stores/`：独立会话存储（`platformAuth`、`tenantAuth`）与 UI 状态（`app`）。
-  - `utils/`：纯函数工具（`format.ts` 分/元金额与万分比换算、`time.ts` ISO 时间范围与 93 天校验、`json.ts` 雪花 ID 保精度解析、`permission.ts` 权限判定、`rolePermission.ts` 权限分组与跨组勾选、`distributorTrail.ts` 分销商详情面包屑栈、`distributorTree.ts` 分销商树形组装（按 `parentId` 兼容字符串/数字 ID）、`documentExport.ts` 筛选草稿与导出请求准备、`download.ts` 导出错误/文件名/`Retry-After` 解析与 Blob 下载副作用；CSV 请求由 `api/http.ts` 的 `exportCsvBlob` 发起）。
+  - `utils/`：纯函数工具（`format.ts` 分/元金额与万分比换算、`time.ts` ISO 时间范围与 93 天校验、`json.ts` 雪花 ID 保精度解析、`permission.ts` 权限判定、`rolePermission.ts` 权限分组与跨组勾选、`distributorTrail.ts` 分销商详情面包屑栈、`distributorTree.ts` 分销商树形组装（按 `parentId` 兼容字符串/数字 ID）、`documentExport.ts` 筛选草稿与导出请求准备、`download.ts` 导出错误/文件名/`Retry-After` 解析与 Blob 下载副作用、`theme.ts` 明暗模式持久化/切换、租户主题色 CSS 变量生成与对比度校正、文档标题应用；CSV 请求由 `api/http.ts` 的 `exportCsvBlob` 发起）。
   - `views/`：按 `auth/`、`platform/`、`tenant/`、`oauth/`、`error/` 分域组织页面与抽屉组件；`views/oauth/OAuthConsentView.vue` 与 `useOAuthConsent.ts` 落授权确认页，`views/tenant/profile/AgentGrantsView.vue` 与 `useAgentGrants.ts` 落「已授权 AI 应用」页。
 - `frontend-mobile/src/` 模块划分：
   - `api/`：对接 `/api/distributor/v1/**`，浏览器专属下载逻辑严格使用 `#ifdef H5` 条件编译，保证 `build:mp-weixin` 零报错。
@@ -64,11 +64,14 @@
 ## 样式与主题
 
 - 采用 **Element Plus CSS 变量（Design Token）+ 少量 SCSS 覆写**（`styles/apple-theme.scss`），不引入 Tailwind CSS / UnoCSS 等额外原子化 CSS 框架。
-- 仅支持**浅色主题**与**简体中文**，视觉风格遵循 Apple HIG（浅灰画布 `#F5F5F7`、纯白圆角卡片 `#FFFFFF`、毛玻璃顶栏、Apple System Blue `#0071E3`、等宽数字排版）；完整 Token 与交互规范见 [DESIGN.md](DESIGN.md)。
+- 支持**浅色 / 暗色双主题**与**简体中文**，视觉风格遵循 Apple HIG；明暗偏好保存在浏览器 `localStorage`（`dms-theme`），通过 `html[data-theme]` 切换 `--apple-*` 与 Element Plus `--el-*` 变量，顶栏、平台端/租户端登录页与 OAuth 授权确认页均提供 `ThemeToggle` 切换入口。
+- **租户独立品牌**：每个租户可在「系统与集成 → 业务配置 → 品牌外观」独立配置租户名称、标志图（上传 ≤300KB 图片或填写站内路径/外链）与主题色（`#RRGGBB`）；后端 `GET/PUT /api/tenant/v1/setting/branding`（`tenant:setting:read` / `tenant:setting:write`）持久化至 `tnt_tenant.logo_url`、`tnt_tenant.theme_color`、`tnt_tenant.tenant_name`，`/api/tenant/v1/auth/me` 返回 `tenantName` / `tenantLogoUrl` / `tenantThemeColor`。前端登录后按当前租户应用主题色 CSS 变量、标志图与文档标题，退出或切换到平台端时清理租户品牌并恢复默认主题色；主题色生成 `--apple-primary*` 与 Element Plus `--el-color-primary-light-*`，并按 WCAG 对比度在浅色/暗色背景上自动校正可读性。
+- 侧边栏按 `meta.menuGroup` 分组渲染为可折叠的 `el-sub-menu`（默认全部展开），分组标题复用首个菜单图标；折叠侧边栏时分组以弹出菜单展示；菜单区保留独立纵向滚动条。
+- 完整 Token 与交互规范见 [DESIGN.md](DESIGN.md)。
 
 ## 构建与测试
 
-- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，覆盖 `rolePermission`/`distributorTrail`/`documentExport`/`tableSummary`/`payee` 等纯函数与 Issue #24 的帮助抽屉/授权确认页/已授权应用页/操作日志筛选等；最新实测文件与用例数见 [QUALITY_SCORE.md](QUALITY_SCORE.md)）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
+- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，覆盖 `rolePermission`/`distributorTrail`/`documentExport`/`tableSummary`/`payee`/`theme` 等纯函数与 Issue #24 的帮助抽屉/授权确认页/已授权应用页/操作日志筛选、租户品牌应用/清理等；最新实测文件与用例数见 [QUALITY_SCORE.md](QUALITY_SCORE.md)）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
 - `frontend-mobile`：`pnpm install`、`pnpm type-check`、`pnpm build:h5`、`pnpm build:mp-weixin`。
 - 工具链版本：`frontend-admin` 使用 Vite 8.4.6 + Vitest 5.1.2 + vue-tsc 3.4.5（Node 需 `^22.12.0 || >=24.0.0`）；`frontend-mobile` 因 `@dcloudio/vite-plugin-uni` peer 精确要求保持 Vite 5.2.8，`vue-tsc` 使用 3.4.5。
 - 统一入口：根目录 `make verify-frontend` 依次执行两端检查、单测与构建；交付验收另须结合真实后端执行浏览器核心链路联调验证。
