@@ -36,6 +36,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -156,6 +157,7 @@ class TenantUserServiceTest {
         assertThat(inserted.getAccountType()).isEqualTo(AccountType.TENANT);
         assertThat(inserted.getUsername()).isEqualTo("alice");
         assertThat(inserted.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(inserted.getTokenVersion()).isEqualTo(1);
         assertThat(inserted.getMobileMasked()).isEqualTo("138****1234");
         assertThat(inserted.getMobileEncrypted()).startsWith("v1:").doesNotContain(RAW_MOBILE);
         assertThat(inserted.getMobileHash()).isEqualTo(piiCryptoService.hmacBlindIndex(RAW_MOBILE));
@@ -261,6 +263,7 @@ class TenantUserServiceTest {
         service.updateUserStatus(300L, UserStatus.DISABLED, OPERATOR_ID, "ip");
 
         verify(userMapper).update(any(), any());
+        verify(userMapper).incrementTokenVersion(TENANT_ID, 300L);
         assertThat(IamStpKit.TENANT.isLogin(300L)).isFalse();
         assertThat(auditAppender.list).hasSize(1);
         assertThat(auditAppender.list.get(0).getFormattedMessage())
@@ -275,6 +278,7 @@ class TenantUserServiceTest {
         service.updateUserStatus(300L, UserStatus.ACTIVE, OPERATOR_ID, "ip");
 
         verify(userMapper).update(any(), any());
+        verify(userMapper, never()).incrementTokenVersion(anyLong(), anyLong());
         assertThat(IamStpKit.TENANT.isLogin(300L)).isTrue();
         IamStpKit.TENANT.kickout(300L);
     }
@@ -304,6 +308,7 @@ class TenantUserServiceTest {
         service.softDeleteUser(300L, OPERATOR_ID, "ip");
 
         verify(userMapper).update(isNull(), any());
+        verify(userMapper).incrementTokenVersion(TENANT_ID, 300L);
         verify(userRoleMapper).delete(any());
         assertThat(IamStpKit.TENANT.isLogin(300L)).isFalse();
         assertThat(auditAppender.list).hasSize(1);
@@ -321,6 +326,7 @@ class TenantUserServiceTest {
         ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
         verify(userMapper).update(captor.capture(), any());
         assertThat(passwordService.matches("ResetPass!1", captor.getValue().getPasswordHash())).isTrue();
+        verify(userMapper).incrementTokenVersion(TENANT_ID, 300L);
         assertThat(IamStpKit.TENANT.isLogin(300L)).isFalse();
         assertThat(auditAppender.list).hasSize(1);
         assertThat(auditAppender.list.get(0).getFormattedMessage())

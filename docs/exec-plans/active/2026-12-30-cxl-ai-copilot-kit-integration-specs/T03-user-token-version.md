@@ -44,7 +44,15 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `UserEntity` 新增 `tokenVersion`（对应 `tnt_user.token_version`），创建租户账号与租户初始管理员时显式置 `1`；`TenantEntitiesMappingTest` 同步列映射断言。
+  - `UserMapper` 新增参数化 `@Update`：`incrementTokenVersion(tenantId, id)` 与 `incrementTenantTokenVersions(tenantId)`（仅 `account_type='TENANT'` 且未软删）。
+  - `TenantAuthService.changePassword` 自增当前用户 `token_version`；`TenantUserService` 在停用账号（`DISABLED`）、重置密码、软删除时自增目标用户 `token_version`（启用不自增）；`PlatformTenantService` 在重置租户管理员密码、停用租户（`SUSPENDED`）、强制踢出全员时自增对应租户运营账号 `token_version`。
+  - `TenantQueryFacade` 新增 `findTenantSummary(long)` 与 `findTenantUserSecurity(long, long)`，新增 `TenantSummaryView` 与 `TenantUserSecuritySnapshot`（权限集合复用 `StpInterfaceImpl` 实时 RBAC 计算结果）；保留单参构造以兼容 `dms-app` 既有回归测试装配。
+  - 补充/更新单元测试：`TenantQueryFacadeImplTest`、`TenantAuthServiceTest`、`TenantUserServiceTest`、`PlatformTenantServiceTest`、`TenantEntitiesMappingTest`。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-tenant-iam test` → BUILD SUCCESS，Tests run: 152, Failures: 0, Errors: 0, Skipped: 0（首次执行因本地 `~/.m2` 中 `dms-common-0.1.0-SNAPSHOT.jar` 为 22 字节空包失败，执行 `mvn -B -ntp -pl dms-common install -DskipTests` 修复本地仓库后通过）。
+  - `mvn -B -ntp -pl dms-app -am test-compile -DskipTests` → BUILD SUCCESS（全部 8 模块编译通过，未改动 `dms-app/`）。
+  - 静态自检：`grep -rn "com\.cxl" dms-tenant-iam` 无命中（零 `com.cxl.ai` 依赖）；`grep -rn '\${' dms-tenant-iam --include='*.java' --include='*.xml'` 仅命中既有 `PlatformBootstrapRunner` 的 Spring `@Value` 配置占位符，SQL 无 `${...}` 插值。
+- 剩余未完成项：无（`V1__init_schema.sql` 的 `token_version` 列由 T01 负责；本次未修改 `V1__init_schema.sql`、根 `pom.xml`、`dms-app/` 与其他 `docs/` 文档）。

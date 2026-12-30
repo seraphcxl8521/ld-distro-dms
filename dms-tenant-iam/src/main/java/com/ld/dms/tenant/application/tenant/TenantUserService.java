@@ -131,6 +131,7 @@ public class TenantUserService {
         user.setPasswordHash(passwordService.encode(cmd.password()));
         applyMobile(user, cmd.mobile());
         user.setStatus(UserStatus.ACTIVE);
+        user.setTokenVersion(1);
         user.setDeletedAt(null);
         user.setDeleteToken(0L);
         userMapper.insert(user);
@@ -208,6 +209,7 @@ public class TenantUserService {
                 .eq("id", userId)
                 .isNull("deleted_at"));
         if (status == UserStatus.DISABLED) {
+            userMapper.incrementTokenVersion(tenantId, userId);
             IamStpKit.TENANT.kickout(userId);
         }
         TenantAudit.log(tenantId, operatorId, ACTION_STATUS_UPDATE, TARGET_USER, String.valueOf(userId),
@@ -225,6 +227,7 @@ public class TenantUserService {
             assertAnotherEnabledTenantAdmin(tenantId, userId);
         }
 
+        userMapper.incrementTokenVersion(tenantId, userId);
         LocalDateTime now = LocalDateTime.now();
         userMapper.update(null, new UpdateWrapper<UserEntity>()
                 .eq("tenant_id", tenantId)
@@ -254,6 +257,7 @@ public class TenantUserService {
                 .eq("tenant_id", tenantId)
                 .eq("id", userId)
                 .isNull("deleted_at"));
+        userMapper.incrementTokenVersion(tenantId, userId);
         IamStpKit.TENANT.kickout(userId);
         TenantAudit.log(tenantId, operatorId, ACTION_RESET_PASSWORD, TARGET_USER, String.valueOf(userId),
                 TenantAudit.RESULT_SUCCESS, clientIp, null);

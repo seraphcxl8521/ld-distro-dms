@@ -14,4 +14,8 @@ public interface TenantQueryFacade {
     Optional<TenantSummary> findByCode(String tenantCode);
 
     TenantSettingSnapshot getTenantSetting(long tenantId);
+
+    Optional<TenantSummaryView> findTenantSummary(long tenantId);
+
+    Optional<TenantUserSecuritySnapshot> findTenantUserSecurity(long tenantId, long userId);
 }

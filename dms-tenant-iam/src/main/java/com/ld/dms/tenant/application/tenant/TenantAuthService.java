@@ -128,7 +128,10 @@ public class TenantAuthService {
         UserEntity update = new UserEntity();
         update.setId(userId);
         update.setPasswordHash(passwordService.encode(newPassword));
-        TenantContext.runInTenant(tenantId, () -> userMapper.updateById(update));
+        TenantContext.runInTenant(tenantId, () -> {
+            userMapper.updateById(update);
+            userMapper.incrementTokenVersion(tenantId, userId);
+        });
         IamStpKit.TENANT.kickout(userId);
         TenantAudit.log(tenantId, userId, ACTION_CHANGE_PASSWORD, TARGET_USER, String.valueOf(userId),
                 TenantAudit.RESULT_SUCCESS, clientIp, null);

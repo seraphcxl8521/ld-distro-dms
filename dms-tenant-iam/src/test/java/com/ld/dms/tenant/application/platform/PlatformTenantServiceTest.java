@@ -205,6 +205,7 @@ class PlatformTenantServiceTest {
         assertThat(admin.getUsername()).isEqualTo("admin");
         assertThat(admin.getPasswordHash()).isEqualTo("bcrypt-init");
         assertThat(admin.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(admin.getTokenVersion()).isEqualTo(1);
         assertThat(admin.getMobileEncrypted()).startsWith("v1:").doesNotContain("13912341234");
         assertThat(admin.getMobileHash()).isEqualTo(piiCryptoService.hmacBlindIndex("13912341234"));
         assertThat(admin.getMobileMasked()).isEqualTo("139****1234");
@@ -278,6 +279,18 @@ class PlatformTenantServiceTest {
 
         assertThat(view.status()).isEqualTo(TenantStatus.SUSPENDED);
         verify(tenantMapper).updateById(tenant);
+        verify(userMapper).incrementTenantTokenVersions(7L);
+        verify(tenantCacheService).evictTenant(7L, "T7");
+    }
+
+    @Test
+    void updateTenantStatusActiveDoesNotIncrementTokenVersions() {
+        TenantEntity tenant = tenant(7L, "T7", TenantStatus.SUSPENDED);
+        when(tenantMapper.selectOne(any())).thenReturn(tenant);
+
+        service.updateTenantStatus(7L, TenantStatus.ACTIVE, 1L, "1.2.3.4");
+
+        verify(userMapper, never()).incrementTenantTokenVersions(anyLong());
         verify(tenantCacheService).evictTenant(7L, "T7");
     }
 
@@ -355,6 +368,7 @@ class PlatformTenantServiceTest {
 
         assertThat(user.getPasswordHash()).isEqualTo("new-hash");
         verify(userMapper).updateById(user);
+        verify(userMapper).incrementTokenVersion(7L, 900L);
         assertThat(IamStpKit.TENANT.isLogin(900L)).isFalse();
     }
 
@@ -376,6 +390,7 @@ class PlatformTenantServiceTest {
         int kicked = service.forceKickoutTenant(7L, 1L, "1.2.3.4");
 
         assertThat(kicked).isEqualTo(2);
+        verify(userMapper).incrementTenantTokenVersions(7L);
         assertThat(IamStpKit.TENANT.isLogin(901L)).isFalse();
         assertThat(IamStpKit.TENANT.isLogin(902L)).isFalse();
         assertThat(IamStpKit.TENANT.isLogin(903L)).isTrue();
@@ -394,6 +409,7 @@ class PlatformTenantServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.NOT_FOUND);
         verify(userMapper, never()).selectList(any());
+        verify(userMapper, never()).incrementTenantTokenVersions(anyLong());
         verify(tenantCacheService, never()).evictTenant(anyLong(), anyString());
     }
 

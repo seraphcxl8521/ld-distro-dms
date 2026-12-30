@@ -169,6 +169,7 @@ public class PlatformTenantService {
             adminUser.setUsername(cmd.adminUsername().trim());
             adminUser.setPasswordHash(passwordService.encode(cmd.adminPassword()));
             adminUser.setStatus(UserStatus.ACTIVE);
+            adminUser.setTokenVersion(1);
             adminUser.setDeleteToken(0L);
             if (!isBlank(cmd.adminMobile())) {
                 String mobile = cmd.adminMobile().trim();
@@ -230,6 +231,9 @@ public class PlatformTenantService {
         TenantStatus previous = tenant.getStatus();
         tenant.setStatus(status);
         tenantMapper.updateById(tenant);
+        if (status == TenantStatus.SUSPENDED) {
+            TenantContext.runInTenant(tenantId, () -> userMapper.incrementTenantTokenVersions(tenantId));
+        }
         tenantCacheService.evictTenant(tenantId, tenant.getTenantCode());
         PlatformAudit.log(ACTION_STATUS_UPDATE, operatorId, "TENANT", String.valueOf(tenantId), "SUCCESS", clientIp,
                 "status=" + previous + "->" + status);
@@ -295,6 +299,7 @@ public class PlatformTenantService {
             }
             user.setPasswordHash(passwordService.encode(newPassword));
             userMapper.updateById(user);
+            userMapper.incrementTokenVersion(tenantId, userId);
         });
         IamStpKit.TENANT.kickout(userId);
         PlatformAudit.log(ACTION_ADMIN_PASSWORD_RESET, operatorId, "USER", String.valueOf(userId), "SUCCESS", clientIp,
@@ -303,10 +308,15 @@ public class PlatformTenantService {
 
     public int forceKickoutTenant(long tenantId, long operatorId, String clientIp) {
         requireTenant(tenantId);
-        List<UserEntity> users = TenantContext.runInTenant(tenantId, () ->
-                userMapper.selectList(new QueryWrapper<UserEntity>()
-                        .eq("tenant_id", tenantId)
-                        .isNull("deleted_at")));
+        List<UserEntity> users = TenantContext.runInTenant(tenantId, () -> {
+            List<UserEntity> list = userMapper.selectList(new QueryWrapper<UserEntity>()
+                    .eq("tenant_id", tenantId)
+                    .isNull("deleted_at"));
+            if (list != null && !list.isEmpty()) {
+                userMapper.incrementTenantTokenVersions(tenantId);
+            }
+            return list;
+        });
         int count = 0;
         if (users != null) {
             for (UserEntity user : users) {
