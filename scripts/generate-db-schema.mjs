@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 确定性解析 Flyway V1__init_schema.sql 并生成 docs/generated/db-schema.md。
+ * 确定性解析 dms-app/src/main/resources/db/migration 下全部 Flyway 迁移脚本并生成 docs/generated/db-schema.md。
  * 生成结果必须与迁移脚本保持一致；禁止手改 docs/generated/db-schema.md。
  */
 import fs from 'node:fs';
@@ -9,10 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const migrationPath = path.join(
-  repoRoot,
-  'dms-app/src/main/resources/db/migration/V1__init_schema.sql',
-);
+const migrationsDir = path.join(repoRoot, 'dms-app/src/main/resources/db/migration');
 const outputPath = path.join(repoRoot, 'docs/generated/db-schema.md');
 
 const MODULE_PREFIXES = {
@@ -201,13 +198,13 @@ function buildMarkdown(tables, sourceSql) {
   lines.push('# Database Schema');
   lines.push('');
   lines.push('> 生成物：由实际数据库 schema 或明确的生成命令自动生成，禁止手工修改。');
-  lines.push('> 本文件由 `scripts/generate-db-schema.mjs` 解析 `dms-app/src/main/resources/db/migration/V1__init_schema.sql` 生成。');
+  lines.push('> 本文件由 `scripts/generate-db-schema.mjs` 解析 `dms-app/src/main/resources/db/migration` 下全部迁移脚本生成。');
   lines.push('');
   lines.push('## 生成信息');
   lines.push('');
   lines.push('- 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）');
   lines.push('- 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）');
-  lines.push('- 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`');
+  lines.push(`- 迁移脚本：${sourceSql.migrationFiles.map((file) => `\`dms-app/src/main/resources/db/migration/${file}\``).join('、')}`);
   lines.push(`- 迁移脚本 SHA-256：\`${sourceSql.sha256}\``);
   lines.push(`- 核心表数量：${tables.length}`);
   lines.push('');
@@ -270,13 +267,18 @@ function buildMarkdown(tables, sourceSql) {
   return lines.join('\n');
 }
 
-const sql = fs.readFileSync(migrationPath, 'utf8');
+const migrationFiles = fs.readdirSync(migrationsDir)
+  .filter((name) => name.endsWith('.sql'))
+  .sort();
+const sql = migrationFiles
+  .map((name) => fs.readFileSync(path.join(migrationsDir, name), 'utf8'))
+  .join('\n');
 const tables = parseTables(sql);
-if (tables.length !== 26) {
-  throw new Error(`期望解析到 26 张核心表，实际为 ${tables.length} 张`);
+if (tables.length !== 27) {
+  throw new Error(`期望解析到 27 张核心表，实际为 ${tables.length} 张`);
 }
 const sha256 = (await import('node:crypto')).createHash('sha256').update(sql, 'utf8').digest('hex');
-const markdown = buildMarkdown(tables, { sha256 });
+const markdown = buildMarkdown(tables, { sha256, migrationFiles });
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, markdown, 'utf8');
 console.log(`Generated ${path.relative(repoRoot, outputPath)} with ${tables.length} tables (sha256=${sha256})`);

@@ -18,6 +18,7 @@ class TenantPermissionTest {
     private static final Set<String> EXPECTED_CODES = Set.of(
             "tenant:setting:read", "tenant:setting:write",
             "iam:user:read", "iam:user:write", "iam:role:read", "iam:role:write",
+            "audit:read",
             "distributor:read", "distributor:audit", "distributor:reparent",
             "distributor:tier:write", "distributor:status:write",
             "commission:rule:read", "commission:rule:write", "commission:record:read",
@@ -29,7 +30,7 @@ class TenantPermissionTest {
     void coversExactlyTheSpecifiedPermissionCodes() {
         assertThat(TenantPermission.allCodes())
                 .containsExactlyInAnyOrderElementsOf(EXPECTED_CODES)
-                .hasSize(20);
+                .hasSize(21);
         assertThat(TenantPermission.allCodes()).doesNotHaveDuplicates();
     }
 
@@ -46,7 +47,7 @@ class TenantPermissionTest {
                 .map(TenantPermission::group)
                 .collect(Collectors.toCollection(HashSet::new));
         assertThat(groups).containsExactlyInAnyOrder(
-                "租户设置", "账号与角色", "分销商管理", "分润规则", "订单与售后", "结算与提现", "敏感操作");
+                "租户设置", "账号与角色", "系统与集成", "分销商管理", "分润规则", "订单与售后", "结算与提现", "敏感操作");
     }
 
     @Test

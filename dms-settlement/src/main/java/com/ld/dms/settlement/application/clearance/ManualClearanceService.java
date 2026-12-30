@@ -1,6 +1,8 @@
 package com.ld.dms.settlement.application.clearance;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.ld.dms.common.audit.SecurityAuditEvent;
+import com.ld.dms.common.audit.SecurityAuditLogger;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
@@ -56,9 +58,16 @@ public class ManualClearanceService {
         if (distributorStatusFacade.findStatus(tenantId, distributorId).isEmpty()) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "分销商不存在");
         }
-        return accountLockHelper.executeWithAccountLock(tenantId, distributorId, () ->
+        ManualClearanceResult result = accountLockHelper.executeWithAccountLock(tenantId, distributorId, () ->
                 TenantContext.runInTenant(tenantId, () -> transactionTemplate.execute(status ->
                         doClearAccount(tenantId, distributorId, operatorId))));
+        SecurityAuditLogger.log(new SecurityAuditEvent(
+                null, "tenant", tenantId, operatorId, "SETTLEMENT_ACCOUNT_MANUAL_CLEARANCE",
+                "SETTLEMENT_ACCOUNT", String.valueOf(distributorId), "SUCCESS", null,
+                "clearedFrozenAmount=" + result.clearedFrozenAmount()
+                        + ",clearedWithdrawableAmount=" + result.clearedWithdrawableAmount()
+                        + ",clearedArrearsAmount=" + result.clearedArrearsAmount()));
+        return result;
     }
 
     private ManualClearanceResult doClearAccount(long tenantId, long distributorId, long operatorId) {

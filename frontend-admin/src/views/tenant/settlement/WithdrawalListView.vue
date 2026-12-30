@@ -11,11 +11,13 @@ import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PiiPlaintextButton from '@/components/PiiPlaintextButton.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { ApiError, type ExportQueryParams } from '@/api/http'
 import {
   listWithdrawals,
   formatDateTime,
+  getPayeePlaintext,
   PAYOUT_CHANNEL_LABELS,
   WITHDRAWAL_STATUS_META,
   type PayoutChannel,
@@ -26,6 +28,7 @@ import {
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { formatPayeePlaintext } from '@/utils/payee'
 import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
@@ -280,6 +283,10 @@ function openDetail(record: WithdrawalSummaryView) {
   drawerOpen.value = true
 }
 
+function revealPayee(row: WithdrawalSummaryView): Promise<string> {
+  return getPayeePlaintext(row.id).then(formatPayeePlaintext)
+}
+
 function openDistributorDetail(distributorId: EntityId) {
   selectedDistributorId.value = distributorId
   distributorDrawerOpen.value = true
@@ -411,9 +418,12 @@ onMounted(() => {
             {{ PAYOUT_CHANNEL_LABELS[row.payoutChannel as PayoutChannel] ?? row.payoutChannel }}
           </template>
         </el-table-column>
-        <el-table-column prop="payeeInfoMasked" label="收款信息（脱敏）" width="220" show-overflow-tooltip sortable="custom">
+        <el-table-column prop="payeeInfoMasked" label="收款信息（脱敏）" width="260" show-overflow-tooltip sortable="custom">
           <template #default="{ row }">
-            {{ row.payeeInfoMasked || '-' }}
+            <PiiPlaintextButton
+              :masked-value="row.payeeInfoMasked || '-'"
+              :fetcher="() => revealPayee(row as WithdrawalSummaryView)"
+            />
           </template>
         </el-table-column>
         <el-table-column prop="status" label="状态" width="100" sortable="custom">

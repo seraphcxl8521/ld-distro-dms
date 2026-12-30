@@ -7,6 +7,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.ld.dms.common.audit.SecurityAuditEvent;
+import com.ld.dms.common.audit.SecurityAuditLogger;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
@@ -123,7 +125,13 @@ public class PayoutExecutionService {
      * 对打款失败（PAY_FAILED）的提现单按原单递增 attempt_no 重试打款。
      */
     public PayoutExecutionResult retryFailedPayout(long tenantId, long withdrawalId, long operatorId) {
-        return executePayout(tenantId, withdrawalId, WithdrawalStatus.PAY_FAILED, operatorId);
+        PayoutExecutionResult result = executePayout(tenantId, withdrawalId, WithdrawalStatus.PAY_FAILED, operatorId);
+        SecurityAuditLogger.log(new SecurityAuditEvent(
+                null, "tenant", tenantId, operatorId, "PAYOUT_RETRY", "PAYOUT_ORDER",
+                String.valueOf(result.payoutOrderId()), "SUCCESS", null,
+                "withdrawalId=" + withdrawalId + ",payoutNo=" + result.payoutNo()
+                        + ",attemptNo=" + result.attemptNo() + ",payoutStatus=" + result.payoutStatus()));
+        return result;
     }
 
     /**

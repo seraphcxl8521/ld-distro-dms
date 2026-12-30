@@ -784,6 +784,57 @@ Unverified / failing:
 - 解密失败阻止发布、SKIP_DEMO_PII_REENCRYPT=1 跳过分支未在目标机实测
 ```
 
+```text
+Date: 2026-12-30
+Commit: working tree (withdrawal payee eye icon)
+Checks:
+- frontend-admin: pnpm type-check && pnpm test && pnpm build
+  -> vue-tsc --noEmit 通过；Vitest 13 files / 73 tests 通过；vite build 成功
+Result: 全部通过
+Scope:
+- 提现申请列表「收款信息」列与详情抽屉改用 PiiPlaintextButton iconOnly 眼睛图标按需查看明文；新增 utils/payee.ts 与 4 项单测
+Unverified / failing:
+- 192.168.0.200 部署验证（2026-12-30，Tag `19bc25b-payee-eye`，回滚 Tag `3329fbb-pii-step`，切换 10s）：`dms-app` / `dms-web` healthy，`/` 200、`/favicon.ico` 200、容器内 readiness `UP`，Demo 登录 `code=0`，`plain-mobile` 与 `payee-plaintext` 均 `code=0`，提现列表与详情抽屉构建产物包含 `PiiPlaintextButton`
+- 真实浏览器点击验证为 Not measured
+```
+
+```text
+Date: 2026-12-30
+Commit: working tree (PiiPlaintextButton always icon-only)
+Checks:
+- frontend-admin: pnpm type-check && pnpm test && pnpm build
+  -> vue-tsc --noEmit 通过；Vitest 13 files / 73 tests 通过；vite build 成功
+- rg "查看明文|隐藏明文" frontend-admin/src
+  -> 仅剩 PiiPlaintextButton 的 title/aria-label 与代码注释，无可见按钮文字
+Result: 全部通过
+Scope:
+- PiiPlaintextButton 移除 iconOnly 开关与文字按钮，所有使用处（分销商列表/详情、租户账号列表、提现列表/详情）统一为眼睛图标
+Unverified / failing:
+- 192.168.0.200 部署验证（2026-12-30，Tag `19bc25b-pii-icon`，回滚 Tag `19bc25b-payee-eye`，切换 10s）：`dms-app` / `dms-web` healthy，`/` 200、`/favicon.ico` 200、容器内 readiness `UP`，Demo 登录 `code=0`，`payee-plaintext` `code=0`，`PiiPlaintextButton` 构建产物仅保留 title/aria-label 两处「查看明文」
+- 真实浏览器点击验证为 Not measured
+```
+
+```text
+Date: 2026-12-30
+Commit: working tree (operation audit log page, Flyway merged into V1)
+Checks:
+- make verify
+  -> generate-db-schema: 27 tables (sha256=e195cf7361165444f9db85039339c4e16f73cee46d86a16063566f7bf4898693)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: dms-common 64 + dms-tenant-iam 147 + dms-distributor 111 + dms-order 131 + dms-commission 197 + dms-settlement 119 + dms-integration 74 + dms-app 402 = 1245/1245，0 failures/errors/skipped
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 13 files / 73 tests + vite build 通过；frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+- 真实 MySQL 8.0 + Redis 集成测试（本地演示库重建后执行，Flyway 仅 V1__init_schema.sql）：
+  -> AuditLogMysqlRedisIntegrationTest 1/1 通过（审计表、落库、租户隔离查询）
+  -> MysqlRuntimeIntegrationTest 3/3 通过（27 表校验）
+  -> make verify-integration 全量 43/43 通过（DemoSeedDataMysqlRedisIntegrationTest 4/4）
+Result: 全部通过（make verify 退出码 0；make verify-integration 43/43）
+Scope:
+- Flyway V2__audit_log.sql 合并入 V1__init_schema.sql（单一迁移文件，27 张核心表，含 cmn_audit_log）；SecurityAuditLogger 增加 SecurityAuditSink 持久化；新增 /api/tenant/v1/audit-logs 与租户后台「操作日志」页面；补充提现审批/驳回/终止、打款重试、账户止付/解冻/人工核销审计事件；修正演示种子 DEMO_BCRYPT 为匹配 demo1234 的哈希
+Unverified / failing:
+- 192.168.0.200 演示库重建并部署验证（2026-12-30，Tag `19bc25b-audit-log`，回滚 Tag `19bc25b-pii-icon`，切换 12s）：旧库已备份至 `/home/derek-chen/dms-prod/backup-before-db-rebuild-20261230133114.sql`；重建库后 Flyway V1 成功（28 表含 flyway history、27 核心表），导入 demo_seed.sql 并重加密 86 行 PII；`dms-app` / `dms-web` healthy，`/` 200、`/favicon.ico` 200、readiness `UP`；Demo 登录 `code=0` 且权限含 `audit:read`，`plain-mobile`、`payee-plaintext`、`audit-logs` 均 `code=0`（登录与 PII 解密写入 2 条审计日志）
+- 真实浏览器页面验证为 Not measured
+```
+
 ## 记录约定
 
 - 每个维度使用 `Passing` / `Baseline` / `Not measured` / `Failing` 标注，并附可复现的命令或证据。

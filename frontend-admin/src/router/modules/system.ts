@@ -36,6 +36,17 @@ export const systemRoutes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/tenant/system/audit-logs',
+    name: 'tenant-system-audit-logs',
+    component: () => import('@/views/tenant/system/AuditLogListView.vue'),
+    meta: {
+      channel: 'tenant',
+      title: '操作日志',
+      permission: 'audit:read',
+      menuGroup: '系统与集成',
+    },
+  },
+  {
     path: '/tenant/system/users',
     name: 'tenant-system-users',
     component: () => import('@/views/tenant/system/TenantUserListView.vue'),

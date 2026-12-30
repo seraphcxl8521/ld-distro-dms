@@ -4,12 +4,16 @@ import com.ld.dms.common.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SecurityAuditLoggerTest {
 
     @AfterEach
     void tearDown() {
+        SecurityAuditLogger.clearSink();
         TenantContext.clear();
     }
 
@@ -53,5 +57,26 @@ class SecurityAuditLoggerTest {
     @Test
     void usesDedicatedSecurityAuditLogger() {
         assertThat(SecurityAuditLogger.LOGGER_NAME).isEqualTo("SECURITY_AUDIT");
+    }
+
+    @Test
+    void notifiesSinkWithResolvedEventAndSwallowsSinkFailure() {
+        List<SecurityAuditEvent> captured = new ArrayList<>();
+        SecurityAuditLogger.setSink(captured::add);
+        TenantContext.setTenantId(12L);
+        SecurityAuditEvent event = new SecurityAuditEvent(
+                null, "tenant", null, 99L, "TENANT_LOGIN", "USER", "99",
+                "SUCCESS", "10.0.0.1", "tenantCode=DEMO_TENANT");
+
+        SecurityAuditLogger.log(event);
+
+        assertThat(captured).hasSize(1);
+        assertThat(captured.get(0).tenantId()).isEqualTo(12L);
+        assertThat(captured.get(0).action()).isEqualTo("TENANT_LOGIN");
+
+        SecurityAuditLogger.setSink(e -> {
+            throw new IllegalStateException("db down");
+        });
+        SecurityAuditLogger.log(event);
     }
 }

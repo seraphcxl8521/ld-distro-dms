@@ -9,7 +9,7 @@
 
 | 工程目录 | 技术栈与组件库 | 目标终端 | 目标角色与核心场景 |
 | --- | --- | --- | --- |
-| `frontend-admin` | Vue 3 + Vite + TypeScript + Element Plus（含 `@element-plus/icons-vue`）+ Pinia + Vue Router + Axios + Vitest | 桌面浏览器 | 平台超级管理员（租户管理、平台管理员）+ 租户运营后台（工作台、分销商与等级、正逆向订单与订单行、分润规则/试算/明细/冲正、结算账户/流水/提现/打款、业务配置/外部渠道/回调日志/IAM） |
+| `frontend-admin` | Vue 3 + Vite + TypeScript + Element Plus（含 `@element-plus/icons-vue`）+ Pinia + Vue Router + Axios + Vitest | 桌面浏览器 | 平台超级管理员（租户管理、平台管理员）+ 租户运营后台（工作台、分销商与等级、正逆向订单与订单行、分润规则/试算/明细/冲正、结算账户/流水/提现/打款、业务配置/外部渠道/回调日志/操作日志/IAM） |
 | `frontend-mobile` | uni-app（Vue 3 + Vite + TypeScript CLI 模式）+ Wot Design Uni + Pinia | H5 移动端（优先验收）+ 微信小程序（保持零编译报错） | 分销商工作台（工作台汇总、直推团队、订单与分润明细、资金流水与提现申请） |
 
 ## 目录与模块边界
@@ -49,8 +49,9 @@
   - 表格启用 `show-summary` + `utils/tableSummary.ts`，仅对配置的金额/数量列汇总当前页；结算账户列表也已接入同一套合计行、按需计数与分页。
   - 页面根使用 `document-page` 三段式布局（筛选固定、表格内部滚动、分页固定底部）。
   - 关联 ID / 单号点击下钻：逆向订单与订单行明细的分销商 ID 打开分销商明细；分销商列表上级 ID、结算账户分销商 ID 同样打开分销商明细；资金流水账户 ID 打开结算账户明细、业务单号按 `bizType` 打开对应分销订单 / 逆向订单 / 提现申请（`MANUAL_CLEARANCE` 打开结算账户明细）。
-  - 分销商列表手机号解密按钮使用 `PiiPlaintextButton` 的 `iconOnly` 模式（仅眼睛图标 + tooltip，不展示文字）。
+  - `PiiPlaintextButton` 统一为纯眼睛图标按钮（不展示「查看明文 / 隐藏明文」文字，仅保留悬停 title 与 aria-label），用于分销商手机号、租户账号手机号、提现收款信息等 PII 字段；提现收款明文格式化复用 `utils/payee.ts`。
   - 所有列表「操作」列右对齐（`align="right"`），多按钮容器使用 `justify-content: flex-end`。
+- **操作日志页面**：`/tenant/system/audit-logs`（`AuditLogListView.vue`，权限 `audit:read`）位于「系统与集成」分组，调用 `GET /api/tenant/v1/audit-logs`，支持操作人 ID、渠道（租户后台/分销商端）、动作、结果与时间范围筛选，展示操作时间、渠道、操作人 ID、动作、对象类型/ID、结果、客户端 IP、详情与 TraceId；列表遵循 `withTotal=false` + `DocumentCountHint` + `DocumentPager` 与 `document-page` 自适应布局。
 - **金额、比例与时间契约**：
   - 接口金额为整型分（`Long`），比例为整型万分比（`10000 = 100%`），前端统一通过 `utils/` 纯函数进行无浮点误差的展示与提交转换。
   - 单据查询时间范围遵循左闭右开 `[from, to)` 的 ISO-8601 `LocalDateTime` 格式，导出强制校验已选起止时间且跨度 ≤ 93 天。
@@ -62,7 +63,7 @@
 
 ## 构建与测试
 
-- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，当前 12 个测试文件 69 项，含 `rolePermission`/`distributorTrail`/`documentExport`/`tableSummary` 等纯函数单测）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
+- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，当前 13 个测试文件 73 项，含 `rolePermission`/`distributorTrail`/`documentExport`/`tableSummary`/`payee` 等纯函数单测）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
 - `frontend-mobile`：`pnpm install`、`pnpm type-check`、`pnpm build:h5`、`pnpm build:mp-weixin`。
 - 统一入口：根目录 `make verify-frontend` 依次执行两端检查、单测与构建；交付验收另须结合真实后端执行浏览器核心链路联调验证。
 

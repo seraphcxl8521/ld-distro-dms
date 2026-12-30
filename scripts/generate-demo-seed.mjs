@@ -20,7 +20,7 @@ const OUTPUT = path.join(REPO_ROOT, 'dms-app/src/main/resources/db/demo/demo_see
 
 const DEMO_PII_MASTER_KEY = 'replace_with_base64_encoded_32_byte_key';
 const DEMO_HMAC_SALT = 'replace_with_random_hmac_salt';
-const DEMO_BCRYPT = '$2a$10$NZDu/UjbwqJm3I1c2ruZaud88shY4oQVe6UjPMRJVeHu1nZf6.1hS';
+const DEMO_BCRYPT = '$2a$10$J8fPyHjC7plDCK/RUPm2VucbmFdKlQyl/3nnCxnEV8JQcAbjNES6K';
 
 // ---------------------------------------------------------------------------
 // 通用工具：随机、日期、金额取整
@@ -288,7 +288,7 @@ function emitSql() {
 
 const PERMISSIONS = {
   TENANT_ADMIN: ['tenant:setting:read', 'tenant:setting:write', 'iam:user:read', 'iam:user:write',
-    'iam:role:read', 'iam:role:write', 'distributor:read', 'distributor:audit', 'distributor:reparent',
+    'iam:role:read', 'iam:role:write', 'audit:read', 'distributor:read', 'distributor:audit', 'distributor:reparent',
     'distributor:tier:write', 'distributor:status:write', 'commission:rule:read', 'commission:rule:write',
     'commission:record:read', 'order:read', 'settlement:read', 'withdrawal:approve', 'payout:retry',
     'pii:decrypt', 'export:execute'],

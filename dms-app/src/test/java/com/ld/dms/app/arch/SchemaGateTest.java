@@ -7,20 +7,22 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Schema 门禁测试：解析 V1__init_schema.sql，校验数据库硬约束与生成快照无漂移。
+ * Schema 门禁测试：解析全部 Flyway 迁移脚本，校验数据库硬约束与生成快照无漂移。
  */
 class SchemaGateTest {
 
     private static final Path REPO_ROOT = locateRepoRoot();
-    private static final Path MIGRATION = REPO_ROOT.resolve(
-            "dms-app/src/main/resources/db/migration/V1__init_schema.sql");
+    private static final Path MIGRATIONS_DIR = REPO_ROOT.resolve(
+            "dms-app/src/main/resources/db/migration");
     private static final Path GENERATED = REPO_ROOT.resolve("docs/generated/db-schema.md");
     private static final Set<String> VALID_PREFIXES = Set.of("cmn_", "tnt_", "dst_", "ord_", "cms_", "stl_", "int_");
     private static final Pattern CHINESE = Pattern.compile("[\\u4e00-\\u9fa5]");
@@ -30,16 +32,30 @@ class SchemaGateTest {
 
     @BeforeAll
     static void load() throws IOException {
-        sql = Files.readString(MIGRATION, StandardCharsets.UTF_8);
+        List<Path> migrations;
+        try (var stream = Files.list(MIGRATIONS_DIR)) {
+            migrations = stream.filter(path -> path.getFileName().toString().endsWith(".sql"))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+                    .collect(Collectors.toList());
+        }
+        assertThat(migrations).isNotEmpty();
+        sql = migrations.stream().map(path -> {
+            try {
+                return Files.readString(path, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }).collect(Collectors.joining("\n"));
         tables = SqlSchemaParser.parse(sql);
     }
 
     @Test
-    void parsesExactly26CoreTables() {
-        assertThat(tables).hasSize(26);
+    void parsesExactly27CoreTables() {
+        assertThat(tables).hasSize(27);
         assertThat(tables.stream().map(SqlSchemaParser.TableDef::name))
-                .contains("cmn_outbox_event", "cmn_event_consume_log", "shedlock", "tnt_tenant", "dst_distributor",
-                        "ord_distribution_order", "cms_commission_record", "stl_account", "int_callback_log");
+                .contains("cmn_outbox_event", "cmn_event_consume_log", "cmn_audit_log", "shedlock", "tnt_tenant",
+                        "dst_distributor", "ord_distribution_order", "cms_commission_record", "stl_account",
+                        "int_callback_log");
     }
 
     @Test

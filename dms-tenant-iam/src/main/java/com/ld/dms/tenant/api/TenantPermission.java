@@ -24,6 +24,9 @@ public enum TenantPermission {
     IAM_ROLE_READ("iam:role:read", "查看角色", "账号与角色"),
     IAM_ROLE_WRITE("iam:role:write", "管理角色", "账号与角色"),
 
+    // 系统与集成
+    AUDIT_READ("audit:read", "查看操作日志", "系统与集成"),
+
     // 分销商管理
     DISTRIBUTOR_READ("distributor:read", "查看分销商", "分销商管理"),
     DISTRIBUTOR_AUDIT("distributor:audit", "审核分销商", "分销商管理"),
