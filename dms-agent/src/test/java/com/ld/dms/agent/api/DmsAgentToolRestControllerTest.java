@@ -9,6 +9,8 @@ import com.cxl.ai.copilot.mcp.autoconfigure.AgentMcpProperties;
 import com.cxl.ai.copilot.mcp.gateway.AgentToolExecutionService;
 import com.cxl.ai.copilot.mcp.gateway.ToolExecutionResult;
 import com.cxl.ai.copilot.mcp.security.AgentTokenAuthenticator;
+import com.ld.dms.common.error.BusinessException;
+import com.ld.dms.common.error.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -131,5 +134,16 @@ class DmsAgentToolRestControllerTest {
         ResponseEntity<?> invalid = controller.invoke("dms_search_orders", Map.of(),
                 request("Bearer bad-token"));
         assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void propagatesSuspendedTenantBusinessExceptionForGlobalExceptionHandler() {
+        when(tokenAuthenticator.authenticate("suspended-token"))
+                .thenThrow(new BusinessException(ErrorCode.TENANT_SUSPENDED));
+
+        assertThatThrownBy(() -> controller.listTools(request("Bearer suspended-token")))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.TENANT_SUSPENDED);
     }
 }

@@ -5,6 +5,8 @@ import com.cxl.ai.copilot.mcp.security.AgentTokenAuthenticator;
 import com.cxl.ai.copilot.oauth.model.OAuthGrant;
 import com.cxl.ai.copilot.oauth.security.AgentJwtTokenCodec;
 import com.cxl.ai.copilot.oauth.store.OAuthGrantStore;
+import com.ld.dms.common.error.BusinessException;
+import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantSummaryView;
@@ -20,7 +22,7 @@ import java.util.Set;
 
 /**
  * DMS 外部 Agent Token 秒级熔断鉴权器：
- * 验签/过期/act/scope → 租户 ACTIVE → 用户 ACTIVE 且 token_version 与 JWT tv 一致 →
+ * 验签/过期/act/scope → 租户 ACTIVE（停用抛 TENANT_SUSPENDED） → 用户 ACTIVE 且 token_version 与 JWT tv 一致 →
  * 授权 ACTIVE 未撤销未过期 → 实时注入用户当前 RBAC 权限与授权域。
  */
 @Component
@@ -49,34 +51,76 @@ public class DmsAgentTokenAuthenticator implements AgentTokenAuthenticator {
         }
         String token = bearerToken.trim();
         try {
-            AgentJwtTokenCodec.AgentTokenClaims claims = tokenCodec.parseAndVerify(token);
-            if (!AgentJwtTokenCodec.ACTOR_AGENT.equals(claims.act())
-                    || !claims.scopes().contains(REQUIRED_SCOPE)
-                    || !AUDIENCE_TENANT.equals(claims.audience())) {
+            VerifiedToken verified = verifyToken(token);
+            if (verified == null) {
                 return Optional.empty();
             }
-            long tenantId = Long.parseLong(claims.tenantId());
-            long userId = Long.parseLong(claims.userId());
-            if (tenantId <= 0 || userId <= 0) {
-                return Optional.empty();
-            }
-            Long tokenVersion = DmsAgentJwtTokenCodec.extractTokenVersion(token);
-            if (tokenVersion == null) {
-                return Optional.empty();
-            }
-            return TenantContext.runInTenant(tenantId, () ->
-                    authenticateInTenant(claims, tenantId, userId, tokenVersion));
+            return TenantContext.runInTenant(verified.tenantId(), () -> authenticateInTenant(
+                    verified.claims(), verified.tenantId(), verified.userId(), verified.tokenVersion()));
+        } catch (BusinessException ex) {
+            throw ex;
         } catch (RuntimeException ex) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * 宿主 MVC 拦截器使用：静态 claims 合法且租户已停用时抛 TENANT_SUSPENDED(403/40302)，
+     * 其余无效凭据不拦截，交由下游鉴权入口保持 401 invalid_token 语义。
+     */
+    public void rejectSuspendedTenant(String bearerToken) {
+        if (bearerToken == null || bearerToken.isBlank()) {
+            return;
+        }
+        VerifiedToken verified;
+        try {
+            verified = verifyToken(bearerToken.trim());
+        } catch (RuntimeException ex) {
+            return;
+        }
+        if (verified == null) {
+            return;
+        }
+        TenantSummaryView tenant;
+        try {
+            tenant = TenantContext.runInTenant(verified.tenantId(),
+                    () -> tenantQueryFacade.findTenantSummary(verified.tenantId()).orElse(null));
+        } catch (RuntimeException ex) {
+            return;
+        }
+        if (tenant != null && !tenant.active()) {
+            throw new BusinessException(ErrorCode.TENANT_SUSPENDED);
+        }
+    }
+
+    private VerifiedToken verifyToken(String token) {
+        AgentJwtTokenCodec.AgentTokenClaims claims = tokenCodec.parseAndVerify(token);
+        if (!AgentJwtTokenCodec.ACTOR_AGENT.equals(claims.act())
+                || !claims.scopes().contains(REQUIRED_SCOPE)
+                || !AUDIENCE_TENANT.equals(claims.audience())) {
+            return null;
+        }
+        long tenantId = Long.parseLong(claims.tenantId());
+        long userId = Long.parseLong(claims.userId());
+        if (tenantId <= 0 || userId <= 0) {
+            return null;
+        }
+        Long tokenVersion = DmsAgentJwtTokenCodec.extractTokenVersion(token);
+        if (tokenVersion == null) {
+            return null;
+        }
+        return new VerifiedToken(claims, tenantId, userId, tokenVersion);
     }
 
     private Optional<AuthenticatedAgent> authenticateInTenant(AgentJwtTokenCodec.AgentTokenClaims claims,
                                                               long tenantId, long userId,
                                                               long tokenVersion) {
         TenantSummaryView tenant = tenantQueryFacade.findTenantSummary(tenantId).orElse(null);
-        if (tenant == null || !tenant.active()) {
+        if (tenant == null) {
             return Optional.empty();
+        }
+        if (!tenant.active()) {
+            throw new BusinessException(ErrorCode.TENANT_SUSPENDED);
         }
         TenantUserSecuritySnapshot user = tenantQueryFacade.findTenantUserSecurity(tenantId, userId).orElse(null);
         if (user == null || !user.active() || user.tokenVersion() != tokenVersion) {
@@ -105,5 +149,9 @@ public class DmsAgentTokenAuthenticator implements AgentTokenAuthenticator {
                 PrincipalContext.ActorType.AGENT);
         return Optional.of(new AuthenticatedAgent(principal, claims.clientId(),
                 String.valueOf(claims.grantId())));
+    }
+
+    private record VerifiedToken(AgentJwtTokenCodec.AgentTokenClaims claims, long tenantId, long userId,
+                                 long tokenVersion) {
     }
 }

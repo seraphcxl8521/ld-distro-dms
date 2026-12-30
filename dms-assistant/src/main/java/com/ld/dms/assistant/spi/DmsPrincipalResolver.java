@@ -3,6 +3,8 @@ package com.ld.dms.assistant.spi;
 import cn.dev33.satoken.stp.StpLogic;
 import com.cxl.ai.copilot.core.principal.PrincipalContext;
 import com.cxl.ai.copilot.core.principal.PrincipalResolver;
+import com.ld.dms.common.error.BusinessException;
+import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantUserSecuritySnapshot;
 import com.ld.dms.tenant.infrastructure.security.IamStpKit;
@@ -15,7 +17,7 @@ import java.util.Set;
 /**
  * 将 DMS 三通道 Sa-Token 登录态桥接为 kit 通用 {@link PrincipalContext}。
  * 仅接受 TENANT 与 PLATFORM 通道；tenantId 只从 Token-Session 读取，绝不信任请求头 X-Tenant-Id；
- * DISTRIBUTOR 与未登录一律返回空（拒绝访问）。
+ * DISTRIBUTOR、停用账号与未登录返回空（kit 映射 401），停用租户抛出 TENANT_SUSPENDED（宿主映射 403/40302）。
  */
 public class DmsPrincipalResolver implements PrincipalResolver {
 
@@ -49,7 +51,7 @@ public class DmsPrincipalResolver implements PrincipalResolver {
             return Optional.empty();
         }
         if (!tenantQueryFacade.isTenantActive(tenantId)) {
-            return Optional.empty();
+            throw new BusinessException(ErrorCode.TENANT_SUSPENDED);
         }
         Optional<TenantUserSecuritySnapshot> security = tenantQueryFacade.findTenantUserSecurity(tenantId, userId);
         if (security.isEmpty() || !security.get().active()) {

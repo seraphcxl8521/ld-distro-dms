@@ -6,6 +6,8 @@ import com.cxl.ai.copilot.oauth.autoconfigure.AgentOAuthProperties;
 import com.cxl.ai.copilot.oauth.model.OAuthGrant;
 import com.cxl.ai.copilot.oauth.security.AgentJwtTokenCodec;
 import com.cxl.ai.copilot.oauth.store.InMemoryOAuthGrantStore;
+import com.ld.dms.common.error.BusinessException;
+import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantSummaryView;
@@ -21,6 +23,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -95,12 +98,33 @@ class DmsAgentTokenAuthenticatorTest {
     }
 
     @Test
-    void rejectsWhenTenantInactive() {
+    void rejectsSuspendedTenantWithTenantSuspendedError() {
         String token = issueToken();
         tenant.set(new TenantSummaryView(TENANT_ID, "t-acme", "Acme", false));
 
-        assertThat(authenticator.authenticate(token)).isEmpty();
+        assertThatThrownBy(() -> authenticator.authenticate(token))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.TENANT_SUSPENDED);
         assertThat(TenantContext.getTenantId()).isNull();
+    }
+
+    @Test
+    void rejectSuspendedTenantSignalsOnlyValidTokensOfSuspendedTenant() {
+        String token = issueToken();
+
+        authenticator.rejectSuspendedTenant(token);
+        authenticator.rejectSuspendedTenant("not-a-jwt");
+        authenticator.rejectSuspendedTenant(null);
+
+        tenant.set(null);
+        authenticator.rejectSuspendedTenant(token);
+
+        tenant.set(new TenantSummaryView(TENANT_ID, "t-acme", "Acme", false));
+        assertThatThrownBy(() -> authenticator.rejectSuspendedTenant(token))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.TENANT_SUSPENDED);
     }
 
     @Test

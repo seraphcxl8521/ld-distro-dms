@@ -40,9 +40,12 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex,
+                                                                     HttpServletRequest request) {
+        clearProducibleMediaTypes(request);
         ErrorCode errorCode = ex.getErrorCode();
-        return build(errorCode.httpStatus(), errorCode.code(), ex.getMessage());
+        return jsonResponse(errorCode.httpStatus())
+                .body(ApiResponse.failure(errorCode.code(), ex.getMessage(), traceId()));
     }
 
     @ExceptionHandler(ExportRateLimitException.class)

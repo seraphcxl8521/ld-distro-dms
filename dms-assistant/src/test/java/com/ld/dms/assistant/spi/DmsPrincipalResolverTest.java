@@ -10,6 +10,8 @@ import cn.dev33.satoken.context.mock.SaStorageForMock;
 import cn.dev33.satoken.dao.SaTokenDao;
 import cn.dev33.satoken.dao.SaTokenDaoDefaultImpl;
 import com.cxl.ai.copilot.core.principal.PrincipalContext;
+import com.ld.dms.common.error.BusinessException;
+import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.tenant.TenantContext;
 import com.ld.dms.tenant.api.TenantQueryFacade;
 import com.ld.dms.tenant.api.TenantUserSecuritySnapshot;
@@ -23,6 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -131,18 +134,19 @@ class DmsPrincipalResolverTest {
     }
 
     @Test
-    void rejectsDisabledTenant() {
+    void suspendedTenantSignalsForbiddenTenantSuspendedError() {
         when(tenantQueryFacade.isTenantActive(TENANT_ID)).thenReturn(false);
         String token = issueTenantToken();
 
-        Optional<PrincipalContext> principal = inContext("Bearer " + token, null, resolver::resolveCurrent);
-
-        assertThat(principal).isEmpty();
+        assertThatThrownBy(() -> inContext("Bearer " + token, null, resolver::resolveCurrent))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.TENANT_SUSPENDED);
         verify(tenantQueryFacade, never()).findTenantUserSecurity(anyLong(), anyLong());
     }
 
     @Test
-    void rejectsInactiveTenantUser() {
+    void disabledTenantUserStillReturnsEmptySoKitRejectsWithUnauthorized() {
         when(tenantQueryFacade.findTenantUserSecurity(TENANT_ID, USER_ID)).thenReturn(Optional.of(
                 new TenantUserSecuritySnapshot(USER_ID, "disabled_user", false, 2, Set.of())));
         String token = issueTenantToken();

@@ -34,6 +34,7 @@ import com.ld.dms.agent.config.DmsOAuthAuthorizationController;
 import com.ld.dms.agent.scope.DmsResourceScopeCatalogProvider;
 import com.ld.dms.agent.scope.DmsWorkspaceMetaProvider;
 import com.ld.dms.agent.security.DmsAgentJwtTokenCodec;
+import com.ld.dms.agent.security.DmsAgentTenantInterceptor;
 import com.ld.dms.agent.security.DmsAgentTokenAuthenticator;
 import com.ld.dms.agent.security.DmsAgentToolExecutionService;
 import com.ld.dms.agent.store.DmsOAuthClientStore;
@@ -258,6 +259,8 @@ class AgentMcpOAuthSecurityTest {
                 .setControllerAdvice(new GlobalExceptionHandler(), new AgentGatewayExceptionHandler())
                 .setMessageConverters(new StringHttpMessageConverter(StandardCharsets.UTF_8),
                         new MappingJackson2HttpMessageConverter(objectMapper))
+                .addMappedInterceptors(new String[]{"/mcp", "/mcp/**", "/api/agent/tools/**"},
+                        new DmsAgentTenantInterceptor(authenticator))
                 .addPlaceholderValue("cxl.ai.mcp.path", "/mcp")
                 .build();
     }
@@ -639,16 +642,34 @@ class AgentMcpOAuthSecurityTest {
         updateUser(TENANT_A_ID, TENANT_A_USER_ID, true, 1, ALL_TENANT_PERMISSIONS);
         assertThat(rpcJson(tokens.accessToken(), ping).path("result").isObject()).isTrue();
 
+        // 平台停用租户会同时递增该租户全部账号 token_version
         updateTenant(TENANT_A_ID, "Tenant A", false);
+        updateUser(TENANT_A_ID, TENANT_A_USER_ID, true, 2, ALL_TENANT_PERMISSIONS);
+        mockMvc.perform(mcpRequest(tokens.accessToken(), ping))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Content-Type", containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andExpect(jsonPath("$.code").value(40302))
+                .andExpect(jsonPath("$.message").value("租户已停用"));
+        mockMvc.perform(get("/api/agent/tools").header("Authorization", "Bearer " + tokens.accessToken()))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Content-Type", containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andExpect(jsonPath("$.code").value(40302))
+                .andExpect(jsonPath("$.message").value("租户已停用"));
+
+        updateTenant(TENANT_A_ID, "Tenant A", true);
         mockMvc.perform(mcpRequest(tokens.accessToken(), ping))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("invalid_token"));
         mockMvc.perform(get("/api/agent/tools").header("Authorization", "Bearer " + tokens.accessToken()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("invalid_token"));
-
-        updateTenant(TENANT_A_ID, "Tenant A", true);
-        assertThat(rpcJson(tokens.accessToken(), ping).path("result").isObject()).isTrue();
+        String refreshedAccessToken = tokenCodec.issueAccessToken(String.valueOf(TENANT_A_ID),
+                String.valueOf(TENANT_A_USER_ID), "TENANT", clientId, tokens.grantId(),
+                List.of(SCOPE), Map.of("domains", List.of("order")), 3600);
+        assertThat(rpcJson(refreshedAccessToken, ping).path("result").isObject()).isTrue();
+        mockMvc.perform(get("/api/agent/tools").header("Authorization", "Bearer " + refreshedAccessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
         assertThat(TenantContext.getTenantId()).isNull();
     }
 

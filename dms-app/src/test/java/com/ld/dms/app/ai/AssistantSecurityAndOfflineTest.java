@@ -210,6 +210,59 @@ class AssistantSecurityAndOfflineTest {
     }
 
     @Test
+    void suspendedTenantFailsClosedWith403JsonOnSuggestionsAndChatStream() throws Exception {
+        when(tenantQueryFacade.isTenantActive(TENANT_A_ID)).thenReturn(false);
+        String tenantToken = issueTenantToken(TENANT_A_USER_ID, TENANT_A_ID);
+
+        mockMvc.perform(get("/api/assistant/suggestions")
+                        .header("Authorization", "Bearer " + tenantToken))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Content-Type", containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andExpect(jsonPath("$.code").value(40302))
+                .andExpect(jsonPath("$.message").value("租户已停用"));
+
+        MvcResult streamError = mockMvc.perform(post("/api/assistant/chat/stream")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .accept(MediaType.TEXT_EVENT_STREAM)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"清退分销商前需要满足哪些前置条件？\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("Content-Type", containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andReturn();
+        String streamBody = streamError.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(streamBody).isNotBlank();
+        JsonNode streamJson = objectMapper.readTree(streamBody);
+        assertThat(streamJson.path("code").asInt()).isEqualTo(40302);
+        assertThat(streamJson.path("message").asText()).isEqualTo("租户已停用");
+
+        when(tenantQueryFacade.isTenantActive(TENANT_A_ID)).thenReturn(true);
+        mockMvc.perform(get("/api/assistant/suggestions")
+                        .header("Authorization", "Bearer " + tenantToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+    }
+
+    @Test
+    void disabledTenantUserStaysUnauthorizedOnAssistantSurfaces() throws Exception {
+        when(tenantQueryFacade.findTenantUserSecurity(TENANT_A_ID, TENANT_A_USER_ID))
+                .thenReturn(Optional.of(new TenantUserSecuritySnapshot(TENANT_A_USER_ID, "tenant_admin",
+                        false, 2, Set.of("distributor:read"))));
+        String tenantToken = issueTenantToken(TENANT_A_USER_ID, TENANT_A_ID);
+
+        mockMvc.perform(get("/api/assistant/suggestions")
+                        .header("Authorization", "Bearer " + tenantToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(40100));
+        mockMvc.perform(post("/api/assistant/chat/stream")
+                        .header("Authorization", "Bearer " + tenantToken)
+                        .accept(MediaType.TEXT_EVENT_STREAM)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"清退分销商前需要满足哪些前置条件？\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(40100));
+    }
+
+    @Test
     void distributorAndAnonymousRequestsAreRejected() throws Exception {
         String distributorToken = withServletContext(
                 () -> new DistributorAuthSessionFacadeImpl().issueToken(TENANT_A_ID, DISTRIBUTOR_ID));

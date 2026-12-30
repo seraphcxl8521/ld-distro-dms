@@ -59,9 +59,11 @@ class GlobalExceptionHandlerTest {
     @Test
     void businessExceptionUsesErrorCodeHttpStatusAndMessage() {
         ResponseEntity<ApiResponse<Void>> response =
-                handler.handleBusinessException(new BusinessException(ErrorCode.TENANT_CODE_EXISTS, "租户编码已存在: acme"));
+                handler.handleBusinessException(new BusinessException(ErrorCode.TENANT_CODE_EXISTS, "租户编码已存在: acme"),
+                        new MockHttpServletRequest());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
         assertThat(response.getBody()).isEqualTo(
                 new ApiResponse<>(ErrorCode.TENANT_CODE_EXISTS.code(), "租户编码已存在: acme", null, "trace-abc"));
     }
@@ -149,6 +151,14 @@ class GlobalExceptionHandlerTest {
                 .andExpect(MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("42900")))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(42900))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("调用过于频繁"));
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/__test/business-stream-error")
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(MockMvcResultMatchers.status().isForbidden())
+                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("40302")))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(40302))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("租户已停用"));
     }
 
     @RestController
@@ -162,6 +172,11 @@ class GlobalExceptionHandlerTest {
         @PostMapping(value = "/__test/ai-rate-limit", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
         public String aiRateLimit() {
             throw new AgentRateLimitException(5L, "调用过于频繁");
+        }
+
+        @PostMapping(value = "/__test/business-stream-error", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+        public String businessStreamError() {
+            throw new BusinessException(ErrorCode.TENANT_SUSPENDED);
         }
     }
 
