@@ -3,7 +3,7 @@
 - **状态**：Active（计划已确认并建档，尚未启动代码执行）
 - **创建日期**：2026-12-30
 - **关联 Issue**：[#24 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、构建期知识包与外部 Agent MCP / OAuth 2.1 网关）](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
-- **关联 Draft PR**：待创建（创建后回填）
+- **关联 Draft PR**：[#25 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、知识包与外部 Agent MCP / OAuth 2.1 网关） (#24)](https://github.com/seraphcxl8521/ld-distro-dms/pull/25)
 - **主工作树**：`/Volumes/Data_Mac/Workspace/orca/workspaces/ld-distro-dms/接入AI-copilot`
 - **主分支**：`seraphcxl8521/接入AI-copilot`（基于 `main` `3e3fb7f`）
 - **子任务 Spec 目录**：`docs/exec-plans/active/2026-12-30-cxl-ai-copilot-kit-integration-specs/`（26 份）
