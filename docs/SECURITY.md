@@ -27,6 +27,7 @@
   - 外部智能体 OAuth 2.1 委托授权与 `/mcp`、`/api/agent/tools/**` 仅面向**租户运营账号**；平台超级管理员与分销商不得进入授权确认或授权管理接口，平台端登录态不用于授权。Scope 固定 `dms:l1:read` 并叠加 5 个只读业务域 `resourceScopes.domains`（`distributor`/`order`/`commission`/`settlement`/`system`）裁剪，按用户实时 RBAC 权限过滤；PKCE 授权码流程、受控 DCR（分钟级限流与回调主机白名单，回调仅允许 HTTP/HTTPS）与授权撤销均受服务端校验。
   - 一期外部智能体仅开放 13 个 L1 只读 `AiTool`，不开放写操作（L2/L3）与高危动作（L4），物理级永不注册 `pii:decrypt`；工具执行强制分页 ≤ 50、`PiiSanitizer` 二次脱敏与 Redisson 限流；薄 REST `GET /api/agent/tools`、`POST /api/agent/tools/{name}` 复用同一鉴权与执行管线。
   - **秒级熔断**：Agent Access Token 携带 `tnt_user.token_version`（`tv` claim）；每次调用实时校验 JWT 验签/过期/`act`/Scope/`aud=TENANT` → 租户 `ACTIVE` → 用户 `ACTIVE` 且 `token_version == tv` → 授权 `ACTIVE`、未撤销、未过期 → 注入用户当前 RBAC 权限与授权业务域子集。修改密码、用户停用/删除、强制踢下线或租户停用后，既有未过期 Access Token 在下一次调用立即失效；权限调整因每次调用实时注入当前 RBAC 权限而在下一次调用立即按新权限裁剪。
+  - **停用租户 Fail-Closed 口径（F1）**：租户 `SUSPENDED` 时，应用内帮助助手 `/api/assistant/**` 与外部智能体 `/mcp`、`/api/agent/tools/**` 统一返回 HTTP `403` + `application/json` 非空错误体（`code=40302` / `租户已停用`，与 `/api/tenant/**` 一致）；无效、过期、已撤销授权、停用账号或 `token_version` 不匹配的凭据仍返回 `401`，不被提升为 `403`。
 
 ## 3. 数据分类、PII 加密与日志脱敏
 
