@@ -1,6 +1,6 @@
 # `cxl-ai-copilot-kit` 缺陷修复定向复测与大范围回归独立集成验收计划（Issue #24 / PR #25）
 
-- **状态**：Active（R0 隔离环境已就绪；R1–R5 第一波 5 并发复测已派发，2026-12-30 16:44）
+- **状态**：Completed（2026-12-30，R0–R9 全部执行；最终判定 **Passing**，424 断言 420 PASS / 4 FAIL 为 R5 Low 口径观察）
 - **创建日期**：2026-12-30
 - **关联 Issue**：[#24 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、构建期知识包与外部 Agent MCP / OAuth 2.1 网关）](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
 - **关联 Draft PR**：[#25 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、知识包与外部 Agent MCP / OAuth 2.1 网关） (#24)](https://github.com/seraphcxl8521/ld-distro-dms/pull/25)
@@ -76,7 +76,7 @@
 
 ### 阶段 2：汇总判定、质量登记与隔离环境彻底销毁（主任务独占，串行）
 
-- [ ] **R9**（主任务｜~3m）：汇总 `R1`–`R8` 断言与缺陷定级（判定 **Passing / Failing**）；按专属 PID 停止 `:18803`/`:18804`/`:18805`，销毁隔离 MySQL/Redis 容器与 `/private/tmp/dms-airetest`，核验端口 `18801`–`18805` 0 监听与容器 0 残留；登记实测证据至 `docs/QUALITY_SCORE.md` 与 `AGENTS.md`，归档本验收计划并评论 Draft PR `#25`。
+- [x] **R9**（主任务｜已完成 2026-12-30 17:09）：汇总 `R1`–`R8` 断言与缺陷定级（判定 **Passing / Failing**）；按专属 PID 停止 `:18803`/`:18804`/`:18805`，销毁隔离 MySQL/Redis 容器与 `/private/tmp/dms-airetest`，核验端口 `18801`–`18805` 0 监听与容器 0 残留；登记实测证据至 `docs/QUALITY_SCORE.md` 与 `AGENTS.md`，归档本验收计划并评论 Draft PR `#25`。
 
 ---
 
@@ -110,12 +110,14 @@
 | R6 | ctx_9d9ff93aacb9 / task_52b9e1a47050 | 三类真实 Redis 429（含 D1 Agent 429） | `codex`（2） | 2026-12-30 16:51 → 17:00 完成 | Passed | 44 PASS / 0 FAIL；`:18805`/Redis DB1 上 DCR 3×201→429、REST 工具 3×200→429 `code=42900`+`Retry-After: 60`、MCP tools/call 3×200→429、助手 SSE 3×200→429 JSON；19 位字符串 grant.id 撤销 200 REVOKED；DB1 限流键与 TTL 真实写入、DB0 0 污染；High D1/D1-A7-01 闭环；2 个 grant 已撤销、3 个会话删除，3 个 `retest-r6-*` DCR 客户端待 R9 销毁 |
 | R7 | ctx_7c489249fd14 / task_079e858c29f6 | 浏览器帮助助手 D-A8-01 平台隔离与 HIG | `codex`（3） | 2026-12-30 16:52 → 17:07 完成 | Passed | 79 PASS / 0 FAIL；独立无痕 Chrome 1440×900 平台/租户双端：平台提平台问题与 2 个租户业务问题均 0 条 `/tenant/*` 路由卡片、0 条 `/tenant/*` 正文链接、0 条 TENANT 文档引用，点击路由留在 `/platform/*` 不跳 `/tenant/login`（D-A8-01 闭环）；租户端仅 `/tenant/*` 路由、离线 SSE、反馈与历史恢复持久化、0 console.error/pageerror/5xx；3 个自建会话已软删除清理 |
 | R8 | ctx_25a6094d49d2 / task_977e3d53b229 | 浏览器授权页/19位 ID 撤销/1440px 列宽/审计 | `codex`（3） | 2026-12-30 16:54 → 17:06 完成 | Passed | 33 PASS / 0 FAIL；`/oauth/consent` 5 域中文标签与 `DmsAgentDomains` 一致（Low-1 闭环）、PKCE 换码 + MCP 工具调用审计；1440×900 表格 `scrollWidth=1145<=clientWidth=1145` 状态与操作列无遮挡（Low-2 闭环）；撤销请求 19 位 `grantId=2138199796315086850` 与库逐位一致、返回 200、旧 Token `/mcp` 401（D-A9-01 闭环）；操作日志 `agent` 筛选、`console.error`/`pageerror`/5xx 均 0；观察：管理员所属账号显示 `-`、OPERATOR 角色含 `iam:user:read` 致成员视角同为管理员布局、无 `iam:user:read` 的严格非管理员视角未单独观测、3 个 `retest-r8-*` DCR 客户端待 R9 销毁 |
+| R9 | 主任务 | 汇总判定/质量登记/环境销毁 | - | 2026-12-30 17:08 → 17:09 完成 | Done | 判定 **Passing**；424 断言 420 PASS / 4 FAIL（R5 Low 口径观察）；`QUALITY_SCORE.md`/`AGENTS.md`/`PLANS.md` 更新，计划与 8 份 Spec 归档，PR #25 评论；隔离环境销毁并核验 0 残留 |
 
 ### 巡检日志
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
 | 2026-12-30 16:43 | R0 环境验证 | R0 约 3 分钟 | MySQL `:18801`（`ld-distro-dms-airetest-mysql`）Flyway V1 31 表 + `demo_seed.sql` 1040 单 + 13 个 `retest_*` 账号与临时租户 `ACC_AI_RETEST_T5`(920)；Redis `:18802`（`ld-distro-dms-airetest-redis`）；主后端 `:18803` 与低限流 `:18805` 6 秒就绪；前端 `:18804` 200、`/.well-known/oauth-authorization-server` 200（issuer `http://127.0.0.1:18804`）；分销商 T1 登录 200、带 `Origin: http://127.0.0.1:18804` 登录 200（已配置 CORS 白名单）、经 `:18804` 登录 200；独立库 `mvn -B -ntp -pl dms-app -am test -Dgroups=integration` 43/43 BUILD SUCCESS | 挂下一轮 5 分钟计时 |
+| 2026-12-30 17:07 | 5 分钟计时巡检（R7/R8 回报） | R7 约 15 分钟（17:07 完成）、R8 约 13 分钟（17:06 完成） | R7 79 PASS / 0 FAIL、R8 33 PASS / 0 FAIL；全部 R1–R8 完成，无未修复 High/Medium；`:18803`/`:18804` 200；进入 R9 汇总 | 未满 25 分钟，无熔断；启动 R9 |
 | 2026-12-30 17:05 | 5 分钟计时巡检 | R7 约 13 分钟；R8 约 11 分钟 | R7/R8 均 live/working；R4/R6 已完成（108/44 PASS）；`:18803`/`:18804` 200；工作区仅 6 份 Spec 记录修改 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 16:59 | 5 分钟计时巡检 | R4 约 15 分钟；R6 约 8 分钟；R7 约 7 分钟；R8 约 5 分钟 | R4/R6/R7/R8 均 live/working；R5 已完成（37 PASS / 4 FAIL，Low 口径观察）；`:18803`/`:18805`/`:18804` 均 200；工作区仅验收 Spec/计划文档修改 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 16:54 | 5 分钟计时巡检 | R4/R5 约 10 分钟；R6 约 3 分钟；R7 约 2 分钟；R8 约 0 分钟 | R4–R8 均 live/working；R1–R3 已 Passed（18/58/43 PASS）；`:18803`/`:18805`/`:18804` 均 200 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
@@ -126,7 +128,25 @@
 
 ## 结果（完成时填写）
 
-- 实际结果：待执行。
-- 验证证据：待执行。
-- 与计划的偏差：待执行。
-- 遗留技术债：待执行。
+- **实际结果**：**Passing**。
+  - 断言统计：8 项独立复测合计 **424 条断言：420 PASS / 4 FAIL**。分项：R1 18 PASS / 0 FAIL（+1 Observation）；R2 43/0；R3 58/0；R4 108/0（+3 Observation）；R5 37 PASS / 4 FAIL（4 条均为「租户停用返回 401 vs R5 字面 403」，见下）；R6 44/0；R7 79/0；R8 33/0。
+  - 判定依据：按本计划判定标准，`0` Blocker / `0` High / `0` Medium 真实产品缺陷；首轮 **High D1、High D-A7-02 = D-A9-01、Medium D2 = D-A8-01** 与 **Low-1 / Low-2 / Low-4** 及大范围回归均在真实隔离环境验证闭环；隔离环境与临时数据销毁后 `0` 残留。R5 的 4 条字面 `403` 断言因实际返回语义化 `401`（首轮 `500` 已消除、非空 JSON、无 ERROR 堆栈、fail-closed、0 数据泄漏，且 Agent 路径 `401 invalid_token` 与仓内既定单测 `AgentMcpOAuthSecurityTest` 一致）经协调员裁决归为 **Low 口径观察**，不构成 Blocker/High/Medium，不阻塞 Passing；如实保留 4 FAIL 计数。
+- **验证证据**：
+  - **High D1（异常语义映射）**：R2（匿名/分销商/错误参数/不存在会话 400/401/403/404 非 500，`POST /api/assistant/chat/stream` 在 `Accept: text/event-stream` 下抛 `AiException` 返回非空 `application/json`，4xx 无 ERROR 堆栈）；R3（OAuth 发现/授权/授权管理异常 4xx 语义状态码 + 19 位字符串 `grant.id` 无损撤销）；R4（MCP `/mcp` 与薄 REST 越权/超限/参数错误 403/400/404，0 处 500）；R5（5 类秒级熔断，租户停用 suggestions 与 chat/stream 返回语义化 `401` JSON `code=40100`、无 500）；R6（Agent 工具第 4 次调用 `429 + Retry-After: 60` + `code=42900`，MCP `tools/call` 429，助手 SSE 429 JSON）；R8（浏览器 0 个 5xx）。
+  - **High D-A7-02 = D-A9-01（19 位 grant.id 精度）**：R3 `GET /api/agent/grants` 返回 `"id":"2138..."` 字符串并可精确撤销；R6 字符串 ID 撤销 `200 REVOKED`；R8 浏览器点击撤销 `grantId=2138199796315086850` 与 DB 逐位一致，`200` + UI 已撤销 + 旧 Token `/mcp` `401`。
+  - **Medium D2 = D-A8-01（平台端 audience 隔离）**：R2 平台 API 提租户问题返回 0 条 `/tenant/*` 路由、0 条 TENANT 文档；R7 浏览器平台端提问平台问题与 2 个租户业务问题均 0 条 `/tenant/*` 路由卡片/正文链接/TENANT 文档引用，点击路由留在 `/platform/*` 不跳 `/tenant/login`；租户端仅 `/tenant/*` 路由。
+  - **Low-1 / Low-2 / Low-4**：R8 `/oauth/consent` 5 个业务域中文标签与 `DmsAgentDomains` 完全一致；1440×900 已授权应用表格 `scrollWidth=1145 <= clientWidth=1145`，状态与操作列无遮挡；R1 `DistributorReadFacadeImpl` 全文 `.last(` 0 处、改用 `Page` + `selectPage`。
+  - **大范围回归**：R1 静态红线（kit 零脏改动、diff 29 文件 0 越界、Schema 31 表、知识包 chunks=98、B6 报告 31/31）；R2 助手双通道/SSE/持久化/反馈/软删除；R3 OAuth 2.1 发现/DCR/PKCE S256/轮换/跨租户拒绝；R4 MCP/REST 5 域 13 工具真数据、跨租户 0 泄漏、PII 脱敏、`cmn_audit_log`（`channel=agent`）；R6 三类 Redis 429 与 DB1 限流键、DB0 0 污染；R7/R8 真实浏览器 4 个新增交互面、0 console.error/pageerror/5xx；`mvn -pl dms-app -am test -Dgroups=integration` 43/43；R0 分销商 T1 登录 200、带 `Origin` 登录 200、`/.well-known/oauth-authorization-server` 200。
+- **与计划的偏差**：
+  - R5 Spec 字面要求停用租户 `403`，实际实现与既有单测为 `401`（`40100 Unauthenticated principal` / `401 invalid_token`），协调员裁决为 Low 口径观察并保留 4 FAIL 计数；建议后续统一 `/api/assistant/*` 与 `/api/tenant/**` 停用租户口径（`401` vs `403/40302`）。
+  - R1 发现 Spec 所写知识包路径 `dms-assistant/src/main/resources/knowledge/knowledge-bundle.json.gz` 实际位于 `dms-app/src/main/resources/knowledge-bundle/knowledge-bundle.json.gz`（文档笔误，非产品缺陷）。
+  - R7 使用 `codex` 独立无痕 Chrome 通过 Playwright；R8 观察项：`OPERATOR` 角色含 `iam:user:read` 致成员视角与管理員布局相同，未单独观测无 `iam:user:read` 的严格非管理员视角。
+  - 环境按计划显式配置 `MOBILE_HMAC_SALT` 对齐 demo 种子与 `DMS_CORS_ALLOWED_ORIGIN_PATTERNS=http://127.0.0.1:18804`，分销商登录与带 Origin 浏览器请求一次通过。
+- **遗留技术债 / 观察项（均非阻塞）**：
+  - Low：停用租户状态码口径（401 vs 403）统一（见上）。
+  - Observation（R4）：`pageSize` 参数被忽略；`AGENT_TOOL` 审计 detail 中 `grantId` 为空；DCR 客户端无删除 API。
+  - Observation（R8）：管理员视角「所属账号」列显示 `-`（kit 公共 DTO 未暴露 owner，非目标观察）；`OPERATOR` 角色含 `iam:user:read`；DCR 客户端无删除 API（`retest-r3/r5/r6/r8` 客户端行随环境销毁）。
+  - Observation（R1/R3）：R1 Spec 知识包路径笔误；R3 Spec 路径笔误。
+  - 未测边界：真实外网 LLM API/限流压测、非 Chromium 浏览器与无障碍专项、真实 `192.168.0.200` 生产机部署、13 工具次要参数笛卡尔积、60s 限流窗口滚动后配额恢复。
+- **隔离环境清理核验（2026-12-30 17:09）**：按 PID 停止 `:18803`/`:18805`/`:18804`/`:8080` 进程（`ps` 残留 0）；`docker rm -f ld-distro-dms-airetest-mysql ld-distro-dms-airetest-redis` 成功；删除 `/private/tmp/dms-airetest` 后目录不存在；`lsof` 核验端口 `18801`–`18805` 与 `8080` 监听数均为 0；`docker ps -a` 名称含 `aiacc`/`airetest` 的容器 0 个。
+- **证据说明**：过程证据（请求/响应 JSON、截图、日志）落盘于 `/private/tmp/dms-airetest/R*`，随 R9 销毁；关键结论、断言明细与复现命令已回写至 8 份 Spec 的「已完成记录」及 `docs/QUALITY_SCORE.md`。
