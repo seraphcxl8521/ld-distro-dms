@@ -47,7 +47,19 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - `dms-app/src/main/java/com/ld/dms/app/DmsApplication.java`：`@MapperScan` 补齐 `com.ld.dms.assistant.store`、`com.ld.dms.agent.store`（与既有 `com.ld.dms.*.infrastructure.mapper` 并行），组件扫描 `scanBasePackages = "com.ld.dms"` 已覆盖两个适配模块。
+  - 核验确认（无需改动）：`AuditLogQueryService` / `TenantAuditLogController` 对 `channel` 仅做非空 `eq` 过滤，无白名单限制，`channel = "agent"` 可正常筛选；`IamWebMvcConfig` 的 `CHANNEL_PATTERNS` 仅匹配 `/api/platform/**`、`/api/tenant/**`、`/api/distributor/**`，不拦截 `/api/assistant/**`、`/api/agent/**`、`/oauth/**`、`/.well-known/**`、`/mcp`；CORS 仍为 `CorsProperties` 显式白名单（生产缺省为空则拒绝全部来源，默认仅本地开发来源，不允许携带凭证）且映射仅 `/api/**`；过期助手会话清理由 Kit `AiAssistantAutoConfiguration` 的 `@Scheduled` 承担，宿主无重复定时任务。
+  - 工作树/分支核验：`git worktree list` 仅主仓 `main` 与当前工作树；`git branch -a` 无 `ai/*` 临时分支（仅当前分支与远端同名分支）。
+  - `dms-app/src/test/java/com/ld/dms/app/arch/SourceArchitectureGuardTest.java`：
+    - 扫描范围新增 `dms-assistant`、`dms-agent`（纳入 `${...}` 非参数化 SQL、原生 SQL 拼接与 `@Scheduled` 集中声明守卫）；
+    - 新增 `commonAndBusinessModulesDoNotReferenceAiKitOrAdapterModules`：`dms-common` 与 6 个业务模块零 `com.cxl.ai` import 且不依赖 `com.ld.dms.assistant` / `com.ld.dms.agent`；
+    - 新增 `assistantModuleDoesNotReferenceBusinessDomainsOrAgent`：`dms-assistant` 不引用 `distributor`/`order`/`commission`/`settlement`/`integration` 业务域及 `dms-agent`；
+    - 新增 `agentModuleDoesNotReferenceBusinessInfrastructureOrMappers`：`dms-agent` 不引用业务模块 `infrastructure` 或 `*Mapper`。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-app -Dtest=SourceArchitectureGuardTest,SchemaGateTest test` → `BUILD SUCCESS`；`Tests run: 17, Failures: 0, Errors: 0, Skipped: 0`（`SourceArchitectureGuardTest` 7 + `SchemaGateTest` 10）。
+  - `mvn -B -ntp -pl dms-app -Dtest=AuditLogQueryServiceTest,IamWebMvcConfigTest test` → `BUILD SUCCESS`；`Tests run: 10, Failures: 0, Errors: 0, Skipped: 0`。
+  - `make build-knowledge` → 成功：`chunks=98 helpDocs=7 specDocs=1 routes=23 glossary=33 unsupported=0 guards=0`，产物与仓库内一致无差异（`git status` 仅显示本次两个源码/测试文件改动）。
+  - `git worktree list` → 仅 `/.../ld-distro-dms`（`main`）与当前 `接入AI-copilot` 工作树；`git branch -a` → 无 `ai/*` 分支。
+- 剩余未完成项：无。

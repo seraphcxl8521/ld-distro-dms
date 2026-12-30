@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = "com.ld.dms")
-@MapperScan("com.ld.dms.*.infrastructure.mapper")
+@MapperScan({"com.ld.dms.*.infrastructure.mapper", "com.ld.dms.assistant.store", "com.ld.dms.agent.store"})
 @EnableScheduling
 public class DmsApplication {
 

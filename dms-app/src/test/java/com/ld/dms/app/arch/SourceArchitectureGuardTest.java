@@ -27,6 +27,7 @@ class SourceArchitectureGuardTest {
     private static final List<String> BUSINESS_MODULES = List.of(
             "dms-tenant-iam", "dms-distributor", "dms-order",
             "dms-commission", "dms-settlement", "dms-integration");
+    private static final List<String> AI_MODULES = List.of("dms-assistant", "dms-agent");
     private static final Pattern SQL_INTERPOLATION = Pattern.compile("\\$\\{[^}]*}");
     private static final Pattern RAW_SQL_CONCAT = Pattern.compile(
             "(?i)(createNativeQuery|createQuery\\s*\\(\\s*\"[^\"]*\"\\s*\\+|jdbcTemplate\\.(query|update|execute)\\s*\\(\\s*\"[^\"]*\"\\s*\\+|Statement\\s*\\(\\s*\"[^\"]*\"\\s*\\+|executeQuery\\s*\\(\\s*\"[^\"]*\"\\s*\\+)");
@@ -40,7 +41,9 @@ class SourceArchitectureGuardTest {
     static void collectFiles() throws IOException {
         javaFiles = new ArrayList<>();
         xmlFiles = new ArrayList<>();
-        for (String module : BUSINESS_MODULES) {
+        List<String> scannedModules = new ArrayList<>(BUSINESS_MODULES);
+        scannedModules.addAll(AI_MODULES);
+        for (String module : scannedModules) {
             Path src = REPO_ROOT.resolve(module).resolve("src");
             if (!Files.isDirectory(src)) {
                 continue;
@@ -147,6 +150,64 @@ class SourceArchitectureGuardTest {
             }
         }
         assertThat(violations).as("定时任务必须集中声明在 dms-app 并恢复/清理 TenantContext").isEmpty();
+    }
+
+    @Test
+    void commonAndBusinessModulesDoNotReferenceAiKitOrAdapterModules() throws IOException {
+        Pattern forbidden = Pattern.compile(
+                "import\\s+(?:static\\s+)?(?:com\\.cxl\\.ai|com\\.ld\\.dms\\.assistant|com\\.ld\\.dms\\.agent)\\b");
+        List<String> modules = new ArrayList<>(List.of("dms-common"));
+        modules.addAll(BUSINESS_MODULES);
+        List<String> violations = new ArrayList<>();
+        for (String module : modules) {
+            for (Path file : mainJavaFiles(module)) {
+                String content = Files.readString(file, StandardCharsets.UTF_8);
+                if (forbidden.matcher(content).find()) {
+                    violations.add(REPO_ROOT.relativize(file).toString());
+                }
+            }
+        }
+        assertThat(violations).as("dms-common 与业务模块禁止引用 AI Kit 或 assistant/agent 适配模块").isEmpty();
+    }
+
+    @Test
+    void assistantModuleDoesNotReferenceBusinessDomainsOrAgent() throws IOException {
+        Pattern forbidden = Pattern.compile(
+                "import\\s+(?:static\\s+)?com\\.ld\\.dms\\.(?:distributor|order|commission|settlement|integration|agent)\\b");
+        List<String> violations = new ArrayList<>();
+        for (Path file : mainJavaFiles("dms-assistant")) {
+            String content = Files.readString(file, StandardCharsets.UTF_8);
+            if (forbidden.matcher(content).find()) {
+                violations.add(REPO_ROOT.relativize(file).toString());
+            }
+        }
+        assertThat(violations).as("dms-assistant 禁止引用业务域与 dms-agent").isEmpty();
+    }
+
+    @Test
+    void agentModuleDoesNotReferenceBusinessInfrastructureOrMappers() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (Path file : mainJavaFiles("dms-agent")) {
+            String content = Files.readString(file, StandardCharsets.UTF_8);
+            for (String other : BUSINESS_MODULES) {
+                Pattern forbidden = Pattern.compile(
+                        "import\\s+(?:static\\s+)?" + Pattern.quote(packageOf(other)) + "\\.(?:infrastructure|.*Mapper)\\b");
+                if (forbidden.matcher(content).find()) {
+                    violations.add(REPO_ROOT.relativize(file) + " -> " + other);
+                }
+            }
+        }
+        assertThat(violations).as("dms-agent 禁止引用业务模块 infrastructure 或 Mapper").isEmpty();
+    }
+
+    private static List<Path> mainJavaFiles(String module) throws IOException {
+        Path src = REPO_ROOT.resolve(module).resolve("src/main/java");
+        if (!Files.isDirectory(src)) {
+            return List.of();
+        }
+        try (Stream<Path> stream = Files.walk(src)) {
+            return stream.filter(path -> path.toString().endsWith(".java")).toList();
+        }
     }
 
     private static String packageOf(String module) {
