@@ -43,7 +43,13 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `dms-agent/src/main/java/com/ld/dms/agent/tool/order/` 新增 `OrderToolSupport`（租户解析、`domains` 域校验、Facade 异常映射为 `AiException`、参数解析）、`DmsSearchOrdersTool`（`dms_search_orders`，要求 `order:read` 且 `domains` 含 `order`，按 `orderStatus`/`settlementHold`/`distributorId`/`from`/`to` 分页检索，默认 20 上限 50）、`DmsGetOrderDetailTool`（`dms_get_order_detail`，返回订单、订单行、固化归因快照、预计结算时间与关联逆向单）、`DmsSearchReverseOrdersTool`（`dms_search_reverse_orders`，检索逆向单及关联原单，并单独返回 `processingCount`/`processingBlockers`/`blockingNote` 突出 `PROCESSING` 结算挂起阻塞项）；全部 `L1_READ`、仅调用 `OrderQueryFacade`、`PiiSanitizer` 脱敏。
+  - `dms-agent/src/main/java/com/ld/dms/agent/tool/system/` 新增 `SystemToolSupport` 与 `DmsSearchSystemDiagnosticsTool`（`dms_search_system_diagnostics`，要求 `domains` 含 `system`，`L1_READ`）：`tenant_settings` 经 `TenantQueryFacade.getTenantSetting` 返回租户业务规则总配置且需 `tenant:setting:read`；`failed_callbacks` 经 `IntegrationQueryFacade.pageFailedCallbacks` 分页返回失败回调摘要且需 `tenant:setting:read`，仅暴露不含原文/结果摘要/密钥签名的 `CallbackLogItemView` 字段；`help_docs` 复用 `KnowledgeSearchService`，固定以 `TENANT` 受众、`superScope=false` 过滤知识包并返回命中与可用站内路由。
+  - 新增单元测试：`OrderToolsTest`（6 项：权限与域交集裁剪、分页上限 50 与异常、订单参数/结果、详情与 404 映射、逆向 `PROCESSING` 阻塞突出展示）与 `SystemDiagnosticsToolTest`（5 项：域裁剪、租户配置及权限/404、失败回调脱敏与无密钥字段、知识包 TENANT 受众过滤与内容脱敏、非法 mode 拒绝）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-agent test` → `Tests run: 47, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS（既有 36 + 新增 11）。
+  - `rg -n '\$\{' dms-agent/src/main/java/com/ld/dms/agent/tool` → 无命中（0 处 SQL 插值）。
+  - 未修改 `tool/workbench/**`、`tool/distributor/**`、`tool/commission/**`、`tool/settlement/**`、`store/**`、`security/**` 或任何业务模块。
+- 剩余未完成项：无（Spring 装配与 MCP 端到端链路留待 T19/T21）
