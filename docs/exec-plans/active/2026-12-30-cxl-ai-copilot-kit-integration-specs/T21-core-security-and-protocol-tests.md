@@ -48,7 +48,11 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 新增 `dms-app/src/test/java/com/ld/dms/app/ai/AssistantSecurityAndOfflineTest.java`（5 个用例）：通过真实 `DmsAssistantConfig` / `DmsPrincipalResolver` / `DmsAssistantChatService` / `KnowledgeSearchService` / SSE 异步链路验证 TENANT 与 PLATFORM 双通道 suggestions 与 chat/stream 的 audience 区分、未授权业务路由链接过滤（`/tenant/settlement/accounts` 不生成链接与 routes 项）、分销商与匿名请求 401、伪造 `X-Tenant-Id` 无法创建/读取/删除跨租户会话、未配置 API Key 走 `OFFLINE_SEARCH` 命中知识包章节、限流触发 `429 + Retry-After`，以及装配后 `assistant-tools` 强制为空、L1 工具不进入助手 `toolSpecsFor`（L0 只读边界）。
+  - 新增 `dms-app/src/test/java/com/ld/dms/app/ai/AgentMcpOAuthSecurityTest.java`（6 个用例）：使用真实 DMS 适配组件 + 内存 Mapper 桩打通 `/.well-known/*` 发现、受控 DCR（loopback 与白名单 `https://agent.example.com` 通过、非法回调 `https://evil.example.com` / 非 loopback `http` 拒绝）、`/oauth/authorize` 与 `/oauth/authorize/decision` 部分业务域（`order`/`settlement`）授权、PKCE S256 `/oauth/token`、`/mcp`（initialize / tools/list / tools/call）与 `/api/agent/tools`；覆盖跨租户工具上下文隔离与跨租户伪造 grantToken 拒绝、租户 B 无法撤销租户 A 授权、平台超管 403 与分销商 401 禁止进入 consent/decision/grants 端点；覆盖单应用撤销（另一客户端 Token 仍有效）、`token_version` 改密、账号停用、租户停用的秒级熔断；覆盖工具参数/输出/审计 detail 的 PII 脱敏与 `cmn_audit_log`（`channel='agent'`，含 `AGENT_TOOL_*` 与 `AGENT_GRANT_REVOKED`）记录断言。
+  - 说明：工具调用审计走 kit `AgentToolExecutionService` 提供的 metadata（clientId / result / 脱敏 args），其中不含 grantId；授权撤销审计由 `DmsAgentGrantController` 传入 grantId 并落为 `targetId`。未修改生产业务语义。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-app -Dtest=AssistantSecurityAndOfflineTest,AgentMcpOAuthSecurityTest test` → `BUILD SUCCESS`；`Tests run: 11, Failures: 0, Errors: 0, Skipped: 0`（`AssistantSecurityAndOfflineTest` 5 + `AgentMcpOAuthSecurityTest` 6）。
+- 剩余未完成项：无。
