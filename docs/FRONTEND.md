@@ -21,7 +21,7 @@
   - `layouts/`：Apple 风格浅色侧边栏 + 毛玻璃顶栏后台外壳。
   - `router/`：双通道独立路由树（`/platform/*`、`/tenant/*`）与认证/RBAC 守卫。
   - `stores/`：独立会话存储（`platformAuth`、`tenantAuth`）与 UI 状态（`app`）。
-  - `utils/`：纯函数工具（`format.ts` 分/元金额与万分比换算、`time.ts` ISO 时间范围与 93 天校验、`json.ts` 雪花 ID 保精度解析、`permission.ts` 权限判定、`rolePermission.ts` 权限分组与跨组勾选、`distributorTrail.ts` 分销商详情面包屑栈、`documentExport.ts` 筛选草稿与导出请求准备、`download.ts` 导出错误/文件名/`Retry-After` 解析与 Blob 下载副作用；CSV 请求由 `api/http.ts` 的 `exportCsvBlob` 发起）。
+  - `utils/`：纯函数工具（`format.ts` 分/元金额与万分比换算、`time.ts` ISO 时间范围与 93 天校验、`json.ts` 雪花 ID 保精度解析、`permission.ts` 权限判定、`rolePermission.ts` 权限分组与跨组勾选、`distributorTrail.ts` 分销商详情面包屑栈、`distributorTree.ts` 分销商树形组装（按 `parentId` 兼容字符串/数字 ID）、`documentExport.ts` 筛选草稿与导出请求准备、`download.ts` 导出错误/文件名/`Retry-After` 解析与 Blob 下载副作用；CSV 请求由 `api/http.ts` 的 `exportCsvBlob` 发起）。
   - `views/`：按 `auth/`、`platform/`、`tenant/`、`error/` 分域组织页面与抽屉组件。
 - `frontend-mobile/src/` 模块划分：
   - `api/`：对接 `/api/distributor/v1/**`，浏览器专属下载逻辑严格使用 `#ifdef H5` 条件编译，保证 `build:mp-weixin` 零报错。
@@ -43,6 +43,7 @@
   - CSV 导出 `HTTP 422 / code=42219`（超行数上限）与 `HTTP 429 / code=42900`（频次限流 + `Retry-After`）由导出器统一解析并反馈至 UI 倒计时与提示。
 - **无后端 Dashboard 汇总接口约定**：
   - 保持纯前端实现范围，不新增后端统计接口；平台端默认首页为「租户管理」，租户端首页为基于现有分页接口 `total` 拼装的轻量待办工作台，分销商端首页复用 `profile` / `upgrade-progress` / `commission/summary` / `settlement/account`。
+- **分销商列表树状视图**：`DistributorListView` 支持「列表 / 树状」切换；树状模式调用 `GET /api/tenant/v1/distributors/tree` 获取全量扁平列表，前端按 `parentId` 组装层级，支持展开全部/收起全部；筛选条件复用列表筛选参数，后端自动补齐命中节点的祖先节点以保持树结构。
 - **金额、比例与时间契约**：
   - 接口金额为整型分（`Long`），比例为整型万分比（`10000 = 100%`），前端统一通过 `utils/` 纯函数进行无浮点误差的展示与提交转换。
   - 单据查询时间范围遵循左闭右开 `[from, to)` 的 ISO-8601 `LocalDateTime` 格式，导出强制校验已选起止时间且跨度 ≤ 93 天。

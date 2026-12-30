@@ -36,8 +36,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 租户后台分销商管理服务：查询、明文手机号审计查看、审核、人工创建、冻结/解冻、人工调级、
@@ -101,19 +105,7 @@ public class TenantDistributorService {
         DistributorPageQuery q = query == null
                 ? new DistributorPageQuery(null, null, null, null, null, null, null) : query;
         PageQuery page = q.page().validate();
-        QueryWrapper<DistributorEntity> wrapper = new QueryWrapper<DistributorEntity>()
-                .eq("tenant_id", tenantId)
-                .isNull("deleted_at")
-                .eq(q.status() != null, "status", q.status())
-                .eq(q.tierId() != null, "tier_id", q.tierId())
-                .eq(notBlank(q.distributorNo()), "distributor_no", trim(q.distributorNo()))
-                .eq(notBlank(q.inviteCode()), "invite_code", trim(q.inviteCode()));
-        if (notBlank(q.mobile())) {
-            wrapper.eq("mobile_hash", piiCryptoService.hmacBlindIndex(q.mobile().trim()));
-        }
-        if (notBlank(q.keyword())) {
-            wrapper.like("nickname", q.keyword().trim());
-        }
+        QueryWrapper<DistributorEntity> wrapper = buildFilterWrapper(tenantId, q);
         wrapper.orderByDesc("created_at").orderByDesc("id");
 
         Long total = distributorMapper.selectCount(wrapper);
@@ -128,6 +120,96 @@ public class TenantDistributorService {
         List<DistributorSummaryView> items = rows == null ? List.of()
                 : rows.stream().map(TenantDistributorService::toSummary).toList();
         return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+    }
+
+    /**
+     * 分销商全量树查询（不分页）：返回当前租户存活分销商的扁平列表，前端按 parentId 组装层级。
+     * 存在筛选条件时，自动补齐命中节点的祖先节点，保证树形结构可展开查看。
+     */
+    public List<DistributorSummaryView> listDistributorTree(DistributorPageQuery query) {
+        long tenantId = TenantContext.requireTenantId();
+        DistributorPageQuery q = query == null
+                ? new DistributorPageQuery(null, null, null, null, null, null, null) : query;
+        QueryWrapper<DistributorEntity> wrapper = buildFilterWrapper(tenantId, q);
+        wrapper.orderByAsc("depth").orderByAsc("id");
+        List<DistributorEntity> matched = distributorMapper.selectList(wrapper);
+        if (matched == null || matched.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, DistributorEntity> byId = new LinkedHashMap<>();
+        for (DistributorEntity entity : matched) {
+            byId.put(entity.getId(), entity);
+        }
+        if (hasFilter(q)) {
+            Set<Long> ancestorIds = new LinkedHashSet<>();
+            for (DistributorEntity entity : matched) {
+                for (Long ancestorId : parseAncestorIds(entity.getAncestorPath())) {
+                    if (!byId.containsKey(ancestorId)) {
+                        ancestorIds.add(ancestorId);
+                    }
+                }
+            }
+            if (!ancestorIds.isEmpty()) {
+                List<DistributorEntity> ancestors = distributorMapper.selectList(new QueryWrapper<DistributorEntity>()
+                        .eq("tenant_id", tenantId)
+                        .isNull("deleted_at")
+                        .in("id", ancestorIds));
+                if (ancestors != null) {
+                    for (DistributorEntity ancestor : ancestors) {
+                        byId.put(ancestor.getId(), ancestor);
+                    }
+                }
+            }
+        }
+        return byId.values().stream()
+                .sorted(Comparator.comparingInt((DistributorEntity entity) ->
+                                entity.getDepth() == null ? 0 : entity.getDepth())
+                        .thenComparing(DistributorEntity::getId))
+                .map(TenantDistributorService::toSummary)
+                .toList();
+    }
+
+    private QueryWrapper<DistributorEntity> buildFilterWrapper(long tenantId, DistributorPageQuery q) {
+        QueryWrapper<DistributorEntity> wrapper = new QueryWrapper<DistributorEntity>()
+                .eq("tenant_id", tenantId)
+                .isNull("deleted_at")
+                .eq(q.status() != null, "status", q.status())
+                .eq(q.tierId() != null, "tier_id", q.tierId())
+                .eq(notBlank(q.distributorNo()), "distributor_no", trim(q.distributorNo()))
+                .eq(notBlank(q.inviteCode()), "invite_code", trim(q.inviteCode()));
+        if (notBlank(q.mobile())) {
+            wrapper.eq("mobile_hash", piiCryptoService.hmacBlindIndex(q.mobile().trim()));
+        }
+        if (notBlank(q.keyword())) {
+            wrapper.like("nickname", q.keyword().trim());
+        }
+        return wrapper;
+    }
+
+    private static boolean hasFilter(DistributorPageQuery q) {
+        return q.status() != null
+                || q.tierId() != null
+                || notBlank(q.distributorNo())
+                || notBlank(q.inviteCode())
+                || notBlank(q.mobile())
+                || notBlank(q.keyword());
+    }
+
+    private static List<Long> parseAncestorIds(String ancestorPath) {
+        if (ancestorPath == null || ancestorPath.isBlank()) {
+            return List.of();
+        }
+        List<Long> ids = new java.util.ArrayList<>();
+        for (String part : ancestorPath.split("/")) {
+            if (part.isBlank()) {
+                continue;
+            }
+            long id = Long.parseLong(part.trim());
+            if (id != 0L) {
+                ids.add(id);
+            }
+        }
+        return ids;
     }
 
     public DistributorDetailView getDistributor(long distributorId) {

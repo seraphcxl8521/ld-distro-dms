@@ -65,6 +65,19 @@ public class TenantDistributorController {
     }
 
     @SaCheckPermission(value = "distributor:read", type = IamStpKit.TYPE_TENANT)
+    @GetMapping("/tree")
+    public ApiResponse<List<DistributorSummaryView>> listDistributorTree(
+            @RequestParam(required = false) DistributorStatus status,
+            @RequestParam(required = false) Long tierId,
+            @RequestParam(required = false) String distributorNo,
+            @RequestParam(required = false) String inviteCode,
+            @RequestParam(required = false) String mobile,
+            @RequestParam(required = false) String keyword) {
+        return TenantControllerSupport.success(tenantDistributorService.listDistributorTree(
+                new DistributorPageQuery(null, status, tierId, distributorNo, inviteCode, mobile, keyword)));
+    }
+
+    @SaCheckPermission(value = "distributor:read", type = IamStpKit.TYPE_TENANT)
     @GetMapping("/{id}")
     public ApiResponse<DistributorDetailView> getDistributor(@PathVariable long id) {
         return TenantControllerSupport.success(tenantDistributorService.getDistributor(id));

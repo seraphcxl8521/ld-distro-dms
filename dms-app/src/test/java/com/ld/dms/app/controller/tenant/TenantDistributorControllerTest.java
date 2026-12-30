@@ -91,6 +91,29 @@ class TenantDistributorControllerTest {
     }
 
     @Test
+    void listDistributorTreeMapsQueryParams() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
+        DistributorSummaryView view = new DistributorSummaryView(2001L, "D2001", "INV2001",
+                "138****0001", "张三", 0L, 0, 1L, 1, DistributorStatus.ACTIVE, 0, now);
+        DistributorPageQuery expected = new DistributorPageQuery(null,
+                DistributorStatus.ACTIVE, 1L, "D2001", "INV2001", "13800000001", "张");
+        when(tenantDistributorService.listDistributorTree(expected)).thenReturn(List.of(view));
+
+        mockMvc.perform(get("/api/tenant/v1/distributors/tree")
+                        .param("status", "ACTIVE")
+                        .param("tierId", "1")
+                        .param("distributorNo", "D2001")
+                        .param("inviteCode", "INV2001")
+                        .param("mobile", "13800000001")
+                        .param("keyword", "张"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(2001))
+                .andExpect(jsonPath("$.data[0].parentId").value(0))
+                .andExpect(jsonPath("$.data[0].mobileMasked").value("138****0001"));
+        verify(tenantDistributorService).listDistributorTree(expected);
+    }
+
+    @Test
     void getDistributorReturnsMaskedDetail() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         DistributorDetailView view = new DistributorDetailView(2001L, "D2001", "INV2001",
@@ -297,6 +320,7 @@ class TenantDistributorControllerTest {
     @Test
     void securedMethodsDeclareExpectedTenantPermissions() throws Exception {
         assertPermission("listDistributors", "distributor:read");
+        assertPermission("listDistributorTree", "distributor:read");
         assertPermission("getDistributor", "distributor:read");
         assertPermission("revealPlainMobile", "distributor:read", "pii:decrypt");
         assertPermission("createDistributor", "distributor:status:write");

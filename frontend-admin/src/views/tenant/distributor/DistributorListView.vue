@@ -12,14 +12,17 @@ import {
   approveDistributor,
   listDistributors,
   listDistributorTiers,
+  listDistributorTree,
   revealDistributorPlainMobile,
   type DistributorActionType,
   type DistributorPageQuery,
   type DistributorStatus,
   type DistributorSummaryView,
+  type DistributorTreeQuery,
   type TierView,
 } from '@/api/distributor'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
+import { buildDistributorTree, type DistributorTreeNode } from '@/utils/distributorTree'
 import { hasPermission } from '@/utils/permission'
 import DistributorActionModals from './components/DistributorActionModals.vue'
 import DistributorCreateDrawer from './components/DistributorCreateDrawer.vue'
@@ -63,6 +66,13 @@ const tiers = ref<TierView[]>([])
 const loading = ref(false)
 const detailOpen = ref(false)
 const detailId = ref<EntityId | null>(null)
+
+type DistributorTreeRow = DistributorTreeNode<DistributorSummaryView>
+const viewMode = ref<'list' | 'tree'>('list')
+const treeRows = ref<DistributorTreeRow[]>([])
+const treeNodeCount = ref(0)
+const treeExpandAll = ref(true)
+const tableKey = ref(0)
 
 const createOpen = ref(false)
 const activeAction = ref<DistributorActionType | null>(null)
@@ -126,9 +136,54 @@ async function loadTiers() {
   }
 }
 
+function buildTreeQuery(): DistributorTreeQuery {
+  const query = buildQuery()
+  delete (query as Partial<DistributorPageQuery>).pageNo
+  delete (query as Partial<DistributorPageQuery>).pageSize
+  return query
+}
+
+async function loadTree() {
+  loading.value = true
+  try {
+    const list = await listDistributorTree(buildTreeQuery())
+    treeRows.value = buildDistributorTree(list)
+    treeNodeCount.value = list.length
+    tableKey.value += 1
+  } catch (error) {
+    treeRows.value = []
+    treeNodeCount.value = 0
+    ElMessage.error(error instanceof ApiError ? error.message : '加载分销商树失败，请稍后重试')
+  } finally {
+    loading.value = false
+  }
+}
+
+function refreshCurrent() {
+  if (viewMode.value === 'tree') {
+    void loadTree()
+  } else {
+    void loadDistributors()
+  }
+}
+
+function handleViewModeChange() {
+  if (viewMode.value === 'tree') {
+    treeExpandAll.value = true
+    void loadTree()
+  } else {
+    void loadDistributors()
+  }
+}
+
+function setTreeExpandAll(expand: boolean) {
+  treeExpandAll.value = expand
+  tableKey.value += 1
+}
+
 function handleSearch() {
   pagination.pageNo = 1
-  void loadDistributors()
+  refreshCurrent()
 }
 
 function handleReset() {
@@ -139,7 +194,7 @@ function handleReset() {
   filters.inviteCode = ''
   filters.mobile = ''
   pagination.pageNo = 1
-  void loadDistributors()
+  refreshCurrent()
 }
 
 function handlePageChange(page: number) {
@@ -168,12 +223,12 @@ function handleActionSuccess(action: DistributorActionType) {
     // 审核后条目可能不再匹配当前状态筛选，回到第一页重新加载
     pagination.pageNo = 1
   }
-  void loadDistributors()
+  refreshCurrent()
 }
 
 function handleCreated() {
   pagination.pageNo = 1
-  void loadDistributors()
+  refreshCurrent()
 }
 
 function statusMeta(status: DistributorStatus) {
@@ -219,7 +274,11 @@ onMounted(() => {
   <div class="distributor-list-page">
     <PageHeader title="分销商列表" subtitle="管理分销商建档、审核、状态治理、调级与移线清退">
       <template #extra>
-        <el-button :loading="loading" @click="loadDistributors">
+        <el-radio-group v-model="viewMode" size="small" @change="handleViewModeChange">
+          <el-radio-button value="list">列表</el-radio-button>
+          <el-radio-button value="tree">树状</el-radio-button>
+        </el-radio-group>
+        <el-button :loading="loading" @click="refreshCurrent">
           <el-icon><Refresh /></el-icon>
           刷新
         </el-button>
@@ -288,11 +347,27 @@ onMounted(() => {
     </div>
 
     <div class="apple-card table-card">
+      <div v-if="viewMode === 'tree'" class="tree-toolbar">
+        <span class="tree-summary">
+          共 {{ treeNodeCount }} 个节点{{ hasActiveFilters() ? '（含匹配路径上级）' : '' }}
+        </span>
+        <div class="tree-actions">
+          <el-button size="small" :disabled="treeExpandAll" @click="setTreeExpandAll(true)">
+            展开全部
+          </el-button>
+          <el-button size="small" :disabled="!treeExpandAll" @click="setTreeExpandAll(false)">
+            收起全部
+          </el-button>
+        </div>
+      </div>
       <el-table
+        :key="`${viewMode}-${tableKey}`"
         v-loading="loading"
         class="apple-table"
         row-key="id"
-        :data="rows"
+        :data="viewMode === 'tree' ? treeRows : rows"
+        :tree-props="{ children: 'children' }"
+        :default-expand-all="viewMode === 'tree' && treeExpandAll"
       >
         <el-table-column prop="distributorNo" label="分销商编号" width="150">
           <template #default="{ row }">
@@ -329,6 +404,11 @@ onMounted(() => {
         <el-table-column prop="depth" label="层级深度" width="100">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.depth }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="viewMode === 'tree'" label="下级节点" width="90">
+          <template #default="{ row }">
+            <span class="tabular-nums">{{ row.children?.length ?? 0 }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="directActiveCount" label="直推有效数" width="110">
@@ -400,7 +480,7 @@ onMounted(() => {
         </template>
       </el-table>
 
-      <div class="table-pagination">
+      <div v-if="viewMode === 'list'" class="table-pagination">
         <el-pagination
           v-model:current-page="pagination.pageNo"
           v-model:page-size="pagination.pageSize"
@@ -470,6 +550,24 @@ onMounted(() => {
 
 .table-card {
   padding: 8px 16px 16px;
+}
+
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.tree-summary {
+  color: #6e6e73;
+  font-size: 12px;
+}
+
+.tree-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .row-actions {
