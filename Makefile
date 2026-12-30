@@ -9,10 +9,16 @@ IMAGE_REGISTRY ?=
 IMAGE_NAMESPACE ?=
 IMAGE_ARCHIVE ?= dms-images-$(TAG).tar.gz
 
-.PHONY: generate-db-schema verify-backend verify-integration verify-frontend verify demo-up local-up local-down docker-build docker-push docker-save docker-load
+.PHONY: generate-db-schema generate-demo-seed verify-demo-seed verify-backend verify-integration verify-frontend verify demo-up local-up local-down docker-build docker-push docker-save docker-load
 
 generate-db-schema:
 	node scripts/generate-db-schema.mjs
+
+generate-demo-seed:
+	node scripts/generate-demo-seed.mjs
+
+verify-demo-seed:
+	node scripts/generate-demo-seed.mjs --check
 
 verify-backend:
 	$(MVN) test
@@ -25,7 +31,7 @@ verify-frontend:
 	cd frontend-admin && pnpm install && pnpm type-check && pnpm test && pnpm build
 	cd frontend-mobile && pnpm install && pnpm type-check && pnpm build:h5 && pnpm build:mp-weixin
 
-verify: generate-db-schema verify-backend verify-frontend
+verify: generate-db-schema verify-demo-seed verify-backend verify-frontend
 
 demo-up:
 	test -f .env || (echo "缺少 .env：请先复制 .env.example 为 .env 并填写本地占位值" && exit 1)
