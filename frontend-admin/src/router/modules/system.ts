@@ -58,6 +58,12 @@ export const systemRoutes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/tenant/profile/agent-grants',
+    name: 'tenant-profile-agent-grants',
+    component: () => import('@/views/tenant/profile/AgentGrantsView.vue'),
+    meta: { channel: 'tenant', title: '已授权 AI 应用', hidden: true },
+  },
+  {
     path: '/tenant/system/roles',
     name: 'tenant-system-roles',
     component: () => import('@/views/tenant/system/TenantRoleListView.vue'),
