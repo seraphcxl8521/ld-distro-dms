@@ -135,10 +135,11 @@
 | T09 | ctx_6c0c2cd0a041 / task_f62a910a789a | `ld-distro-dms-ai-t09` / `ai/t09-facades-comm-stl` | `claude`（3） | 2026-12-30 14:07 | Running | 5 并发池补位（T01+T02 合流后） |
 | T10 | ctx_de3824c862fa / task_16e32300a264 | `ld-distro-dms-ai-t10` / `ai/t10-assistant-store` | `claude`（3） | 2026-12-30 14:07 | Merged | 1188b72 → e35bda4，已清理临时工作树；MapperScan 留给 T19 |
 | T11 | ctx_eaa505b40a56 / task_500170426dcd | `ld-distro-dms-ai-t11` / `ai/t11-assistant-spi` | `claude`（3） | 2026-12-30 14:08 | Running | 5 并发池补位（T03 合流后） |
-| T12 | ctx_2960ea02ab16 / task_19aa34eb19a8 | `ld-distro-dms-ai-t12` / `ai/t12-agent-oauth-store` | `claude`（3） | 2026-12-30 14:09 | Running | 5 并发池补位（T08 合流后） |
+| T12 | ctx_2960ea02ab16 / task_19aa34eb19a8 | `ld-distro-dms-ai-t12` / `ai/t12-agent-oauth-store` | `claude`（3） | 2026-12-30 14:09 | Merged | fe29f24 → cea94f3，已清理临时工作树；MapperScan 留给 T19 |
 | T14 | ctx_bd5c4db0f15c / task_60c348820aaf | `ld-distro-dms-ai-t14` / `ai/t14-web-assistant` | `claude`（3） | 2026-12-30 14:11 | Merged | ad299ff → 7f29d41，已清理临时工作树 |
 | T15a | ctx_3797f39d5979 / task_3e05126925f8 | `ld-distro-dms-ai-t15a` / `ai/t15a-web-oauth-consent` | `claude`（3） | 2026-12-30 14:13 | Running | 5 并发池补位（T10 合流后） |
 | T13 | ctx_dd5f1ba5741e / task_903bebdf1c85 | `ld-distro-dms-ai-t13` / `ai/t13-agent-auth-audit` | `claude`（3） | 2026-12-30 14:15 | Running | 5 并发池补位（T14 合流后） |
+| T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Running | 5 并发池补位（T12 合流后） |
 
 ### 巡检日志
 
