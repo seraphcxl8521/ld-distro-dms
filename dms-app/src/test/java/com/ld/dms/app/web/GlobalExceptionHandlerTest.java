@@ -3,6 +3,8 @@ package com.ld.dms.app.web;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
+import com.cxl.ai.copilot.core.error.AiException;
+import com.cxl.ai.copilot.mcp.gateway.AgentRateLimitException;
 import com.ld.dms.app.export.ExportRateLimitException;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
@@ -16,8 +18,10 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
@@ -29,6 +33,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -91,6 +96,83 @@ class GlobalExceptionHandlerTest {
         public String exportRateLimit() {
             throw new ExportRateLimitException(12L);
         }
+    }
+
+    @Test
+    void aiExceptionMapsSemanticHttpStatusAndBusinessCode() {
+        assertAiException(400, HttpStatus.BAD_REQUEST, 40000, "请求参数错误");
+        assertAiException(401, HttpStatus.UNAUTHORIZED, 40100, "未认证");
+        assertAiException(403, HttpStatus.FORBIDDEN, 40300, "无权限");
+        assertAiException(404, HttpStatus.NOT_FOUND, 40400, "不存在");
+        assertAiException(429, HttpStatus.TOO_MANY_REQUESTS, 42900, "请求过于频繁");
+        assertAiException(500, HttpStatus.INTERNAL_SERVER_ERROR, 50000, "内部错误");
+    }
+
+    @Test
+    void aiExceptionOutOfRangeCodeFallsBackToInternalServerError() {
+        assertAiException(399, HttpStatus.INTERNAL_SERVER_ERROR, 50000, "越界低值");
+        assertAiException(600, HttpStatus.INTERNAL_SERVER_ERROR, 50000, "越界高值");
+        assertAiException(0, HttpStatus.INTERNAL_SERVER_ERROR, 50000, "越界零值");
+    }
+
+    @Test
+    void agentRateLimitExceptionReturnsTooManyRequestsWithJsonContentType() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleAgentRateLimit(
+                new AgentRateLimitException(7L, "调用过于频繁"), new MockHttpServletRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("7");
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThat(response.getBody()).isEqualTo(new ApiResponse<>(
+                ErrorCode.TOO_MANY_REQUESTS.code(), "调用过于频繁", null, "trace-abc"));
+    }
+
+    @Test
+    void aiExceptionOnEventStreamEndpointWithEventStreamAcceptStillReturnsJsonBody() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new EventStreamErrorController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/__test/ai-stream-error")
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(MockMvcResultMatchers.status().isForbidden())
+                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("40300")))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(40300))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("无权限"));
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/__test/ai-rate-limit")
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(MockMvcResultMatchers.status().isTooManyRequests())
+                .andExpect(MockMvcResultMatchers.header().string(HttpHeaders.RETRY_AFTER, "5"))
+                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("42900")))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(42900))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value("调用过于频繁"));
+    }
+
+    @RestController
+    static class EventStreamErrorController {
+
+        @PostMapping(value = "/__test/ai-stream-error", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+        public String aiStreamError() {
+            throw new AiException(403, "无权限");
+        }
+
+        @PostMapping(value = "/__test/ai-rate-limit", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+        public String aiRateLimit() {
+            throw new AgentRateLimitException(5L, "调用过于频繁");
+        }
+    }
+
+    private void assertAiException(int sourceCode, HttpStatus expectedStatus, int expectedBusinessCode, String message) {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleAiException(
+                new AiException(sourceCode, message), new MockHttpServletRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(expectedStatus);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+        assertThat(response.getBody()).isEqualTo(
+                new ApiResponse<>(expectedBusinessCode, message, null, "trace-abc"));
     }
 
     @Test
