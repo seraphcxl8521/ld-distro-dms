@@ -72,7 +72,7 @@
   - `/actuator/health/*`：Spring Boot Actuator 探针（`liveness`/`readiness` 由 `management.endpoint.health.probes.enabled` 开启），用于容器 `HEALTHCHECK`、`scripts/release-local.sh` 发布校验与告警巡检，访问入口为 `127.0.0.1:18080`；
   - `/internal/health/*`：业务内网探针（`HealthProbeController`），`liveness` 返回轻量存活，`readiness` 真实探测 MySQL 与 Redis，任一依赖异常返回 `503` 且不泄露连接串或异常堆栈；
   - Nginx `:10020` 显式对 `/actuator`、`/actuator/`、`/internal`、`/internal/` 返回 `404`，两类探针仅限宿主机/内网巡检访问。
-- **日志与追踪**：生产 profile 启用 Spring Boot 3.4 原生 JSON 结构化日志（`logging.structured.format.console: logstash`），`X-Trace-Id` 全链路透传并随 MDC 写入 JSON 字段（脱敏口径见 [SECURITY.md](SECURITY.md)）。
+- **日志与追踪**：生产 profile 启用 Spring Boot 3.5 原生 JSON 结构化日志（`logging.structured.format.console: logstash`），`X-Trace-Id` 全链路透传并随 MDC 写入 JSON 字段（脱敏口径见 [SECURITY.md](SECURITY.md)）。
 - **四类必备极简告警**：由 `deploy/prod/single-node/scripts/ops-alert.sh` 每 5 分钟 `cron` 巡检，存在异常时聚合为一条结构化中文告警，配置 `ALERT_WEBHOOK_URL`（`generic`/`feishu`/`dingtalk`/`wecom`）时推送 Webhook，未配置时写入本地日志文件并返回非零退出码：
   1. 服务存活与探针：`dms-web`、`dms-app`、`mysql`、`redis` 容器状态；`http://127.0.0.1:18080/actuator/health/readiness` 为 `"status":"UP"`；`http://127.0.0.1:${PUBLIC_PORT:-10020}/` 返回 `200`；MySQL ping 与 Redis `PONG`。
   2. 宿主机与磁盘水位：`/` 与 `${DATA_ROOT:-/data/dms}` 挂载点使用率 > 80%。

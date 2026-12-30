@@ -17,7 +17,7 @@
 
 ## 决策
 
-1. **后端核心与构建**：**Java 21 (LTS) + Spring Boot 3.4.x + Maven 多模块**（对应 8 个后端子模块）。
+1. **后端核心与构建**：**Java 21 (LTS) + Spring Boot 3.5.x + Maven 多模块**（对应 8 个后端子模块）。
 2. **存储、ORM 与迁移**：**MySQL 8.0 + MyBatis-Plus 3.5.x + Flyway**。
    - 使用 MyBatis-Plus `TenantLineInnerInterceptor` 强制注入 `tenant_id`，平台超管跨租户查询通过白名单注解显式放行。
    - 使用 Flyway 管理版本化 DDL 迁移脚本，作为生成 `docs/generated/db-schema.md` 的唯一源头。

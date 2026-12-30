@@ -81,7 +81,7 @@
 
 ### 6. 可观测性、日志与两类健康探针
 
-- **JSON 结构化日志**：生产 profile 启用 Spring Boot 3.4 原生结构化日志（`logging.structured.format.console: logstash`），MDC 中的 `traceId` 随 JSON 字段输出；安全审计日志由 `dms-common` 的 `SecurityAuditLogger` 输出单行 JSON（口径见 [SECURITY.md](../SECURITY.md)）。
+- **JSON 结构化日志**：生产 profile 启用 Spring Boot 3.5 原生结构化日志（`logging.structured.format.console: logstash`），MDC 中的 `traceId` 随 JSON 字段输出；安全审计日志由 `dms-common` 的 `SecurityAuditLogger` 输出单行 JSON（口径见 [SECURITY.md](../SECURITY.md)）。
 - **探针区分**：
   - `/actuator/health/*`：Spring Boot Actuator 探针（`liveness`/`readiness` 由 `management.endpoint.health.probes.enabled` 开启），供容器 `HEALTHCHECK`、`release-local.sh` 与告警巡检使用；
   - `/internal/health/*`：业务内网探针（`HealthProbeController`），`liveness` 返回轻量存活，`readiness` 真实探测 MySQL 与 Redis，异常返回 `503` 且不泄露连接串或异常堆栈；

@@ -1037,6 +1037,48 @@ Scope:
 Unverified / failing:
 - 真实浏览器点击验证（明暗切换、分组折叠/展开、标志图上传预览、暗色样式覆盖）为 Not measured
 - 未部署到 192.168.0.200；部署前需处理既有库 V1 校验和与 tnt_tenant 新增列（重建演示库或手工 ALTER + flyway repair）
+
+Commit: merged with main (Spring Boot 3.5.16 + MyBatis-Plus 3.5.19 + Redisson 3.52.0)
+Checks:
+- make verify
+  -> generate-db-schema: 31 tables (sha256=e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: 10 modules 合计 1437/1437，0 failures/errors/skipped
+     （dms-common 64、dms-tenant-iam 155、dms-distributor 118、dms-order 138、dms-commission 204、
+       dms-settlement 125、dms-integration 76、dms-assistant 33、dms-agent 89、dms-app 435）
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 21 files / 121 tests + vite build 通过；
+     frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+- 真实 MySQL 8.0 + Redis 集成测试（临时库 ld_distro_dms_upgrade_test，Flyway V1 + demo_seed.sql）：
+  -> 43/43 通过（DemoSeedData 4/4、MysqlRuntime 3/3、SettlementPayout 4/4）
+  -> 仅升级 Spring Boot 3.5.16 + MyBatis-Plus 3.5.19、保留 Redisson 3.45.0 时，
+     DistributorMysqlRedisIntegrationTest 2 项因 Spring Data Redis 3.5 与 redisson-spring-data-34 不兼容失败
+     （DefaultedRedisConnection.pExpire StackOverflowError）；升级 Redisson 3.52.0 后 43/43 通过
+Result: 全部通过（make verify 退出码 0；集成测试 43/43）
+Scope:
+- 根 pom.xml：spring-boot.version 3.4.13 -> 3.5.16，mybatis-plus.version 3.5.14 -> 3.5.19，
+  redisson.version 3.45.0 -> 3.52.0（redisson-spring-data-35 适配 Spring Data Redis 3.5）
+Unverified / failing:
+- 未在 192.168.0.200 部署验证；Flyway 仍保留 10.20.1（Boot 3.5 默认管理 11.7.2，实测 10.20.1 启动与迁移正常）
+```
+
+```text
+Date: 2026-12-30
+Commit: merged with main (frontend toolchain: Vite 8.4.6, Vitest 5.1.2, vue-tsc 3.4.5)
+Checks:
+- make verify-frontend 退出码 0
+  -> frontend-admin: vue-tsc 3.4.5 通过；Vitest 5.1.2 21 files / 121 tests 通过；vite 8.4.6 build 成功（built in 521ms）
+  -> frontend-mobile: vue-tsc 3.4.5 通过；build:h5 / build:mp-weixin 均 DONE Build complete
+- 依赖约束核对：
+  -> Vite 8.4.6 engines `^20.19.0 || >=22.12.0`；Vitest 5.1.2 engines `^22.12.0 || ^24.0.0 || >=26.0.0`；当前 Node 24.16.0 满足
+  -> @vitejs/plugin-vue 6.1.2 peer 支持 vite ^8.0.0；vue-tsc 3.4.5 peer typescript >=5.0.0；当前 TS 5.9.3 满足
+  -> @dcloudio/vite-plugin-uni 3.0.0-5030920261208003 peer 精确要求 vite 5.2.8，frontend-mobile 不升级 Vite
+Result: 全部通过
+Scope:
+- frontend-admin: vite 7.3.8 -> 8.4.6，vitest 3.2.4 -> 5.1.2，vue-tsc 2.2.12 -> 3.4.5
+- frontend-mobile: vue-tsc 2.2.12 -> 3.4.5；Vite 保持 5.2.8（uni-app peer 锁定）
+Unverified / failing:
+- 未在 192.168.0.200 部署验证；真实浏览器页面验证为 Not measured
+- Vite 8 构建仍有既有 chunk >500 kB 与 router 动态/静态混用提示（非阻塞）
 ```
 
 ## 记录约定

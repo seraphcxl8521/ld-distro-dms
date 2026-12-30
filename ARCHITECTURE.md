@@ -9,7 +9,7 @@
 | --- | --- |
 | 仓库名 | `ld-distro-dms`（多租户 B2B2C 多级分销商管理系统） |
 | 许可证 | Apache License 2.0 |
-| 后端技术栈 | Java 21 (LTS) + Spring Boot 3.4.x + Maven 多模块 + MySQL 8.0 + MyBatis-Plus 3.5.x + Flyway + Sa-Token + Redis (Redisson) + ShedLock，并接入通用 AI 基础库 `cxl-ai-copilot-kit`（详见 [004-tech-stack-and-infrastructure.md](docs/design-docs/004-tech-stack-and-infrastructure.md) 与 [015-cxl-ai-copilot-kit-integration.md](docs/design-docs/015-cxl-ai-copilot-kit-integration.md)） |
+| 后端技术栈 | Java 21 (LTS) + Spring Boot 3.5.x + Maven 多模块 + MySQL 8.0 + MyBatis-Plus 3.5.x + Flyway + Sa-Token + Redis (Redisson) + ShedLock，并接入通用 AI 基础库 `cxl-ai-copilot-kit`（详见 [004-tech-stack-and-infrastructure.md](docs/design-docs/004-tech-stack-and-infrastructure.md) 与 [015-cxl-ai-copilot-kit-integration.md](docs/design-docs/015-cxl-ai-copilot-kit-integration.md)） |
 | 前端技术栈 | Vue 3 + Vite + TypeScript + Pinia + pnpm（PC：`Element Plus` + `@cxl-ai/ai-assistant-core` / `@cxl-ai/ai-assistant-vue`；移动端：`uni-app CLI + Wot Design Uni`），详见 [docs/FRONTEND.md](docs/FRONTEND.md) |
 | 领域术语表 | [GLOSSARY.md](GLOSSARY.md) |
 | 源码 / 构建 | 后端 Maven 10 模块（`dms-common`、`dms-tenant-iam`、`dms-distributor`、`dms-order`、`dms-commission`、`dms-settlement`、`dms-integration`、`dms-assistant`、`dms-agent` 与 `dms-app`）与迁移脚本均已实现；`frontend-admin` 已全量对接（Element Plus + 应用内帮助助手 / 授权页），`frontend-mobile` 骨架就绪；统一验证入口 `make verify` |

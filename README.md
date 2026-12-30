@@ -15,7 +15,7 @@
 
 | 端 / 层级 | 技术选型 |
 | --- | --- |
-| **后端（模块化单体）** | Java 21 (LTS)、Spring Boot 3.4、Maven 多模块、MySQL 8.0、MyBatis-Plus 3.5、Flyway、Sa-Token、Redis (Redisson)、ShedLock、SpringDoc OpenAPI 3 |
+| **后端（模块化单体）** | Java 21 (LTS)、Spring Boot 3.5、Maven 多模块、MySQL 8.0、MyBatis-Plus 3.5、Flyway、Sa-Token、Redis (Redisson)、ShedLock、SpringDoc OpenAPI 3 |
 | **PC 管理端（`frontend-admin`）** | Vue 3、Vite、TypeScript、Element Plus、Pinia、Vue Router、Axios |
 | **移动端 / 小程序（`frontend-mobile`）** | uni-app（Vue 3 + Vite + TypeScript CLI）、Wot Design Uni、Pinia（支持 H5 与微信小程序编译） |
 
