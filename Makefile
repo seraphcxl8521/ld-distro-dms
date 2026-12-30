@@ -32,8 +32,18 @@ verify-integration:
 	set -a && . ./.env && set +a && $(MVN) -pl dms-app -am test -Dgroups=integration -Ddms.test.excludedGroups=none
 
 verify-frontend:
-	cd frontend-admin && pnpm install && pnpm type-check && pnpm test && pnpm build
-	cd frontend-mobile && pnpm install && pnpm type-check && pnpm build:h5 && pnpm build:mp-weixin
+	@set -e; \
+	kit_link="$(abspath ../cxl-ai-copilot-kit)"; \
+	cleanup=""; \
+	if [ ! -d "$$kit_link/packages" ]; then \
+		test -d "$(abspath $(CXL_AI_COPILOT_KIT_DIR))/packages" || (echo "Missing cxl-ai-copilot-kit; set CXL_AI_COPILOT_KIT_DIR" && exit 1); \
+		if [ -e "$$kit_link" ] || [ -L "$$kit_link" ]; then echo "Unexpected $$kit_link; remove or fix it" && exit 1; fi; \
+		ln -s "$(abspath $(CXL_AI_COPILOT_KIT_DIR))" "$$kit_link"; \
+		cleanup=1; \
+	fi; \
+	trap 'if [ -n "$$cleanup" ]; then rm -f "$$kit_link"; fi' EXIT; \
+	cd "$(CURDIR)/frontend-admin" && pnpm install && pnpm type-check && pnpm test && pnpm build; \
+	cd "$(CURDIR)/frontend-mobile" && pnpm install && pnpm type-check && pnpm build:h5 && pnpm build:mp-weixin
 
 verify: build-knowledge generate-db-schema verify-demo-seed verify-backend verify-frontend
 

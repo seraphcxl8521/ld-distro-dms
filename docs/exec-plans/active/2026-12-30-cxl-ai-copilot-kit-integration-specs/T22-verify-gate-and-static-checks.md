@@ -42,7 +42,21 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 修改 `Makefile` `verify-frontend`：在本工作树（嵌套于主仓目录下）中，`frontend-admin/package.json` 的 `file:../../cxl-ai-copilot-kit` 会多解析一级目录；目标在检测到同级 `../cxl-ai-copilot-kit` 缺失时，临时创建指向 `$(CXL_AI_COPILOT_KIT_DIR)` 的链接供 `pnpm install` 使用，退出时清理（同级布局不受影响）。未修改业务源码、测试断言、`docs/QUALITY_SCORE.md` 或计划归档。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `make verify` → 退出码 `0`：
+    - `build-knowledge`：`chunks=98 helpDocs=7 specDocs=1 routes=23 glossary=37 unsupported=0 guards=0`，`manifest.sha256=6c7e8bf53017d44d18f434616a0656f39c16057e54a6e3551e1ba138ba4678a2`。
+    - `generate-db-schema`：`Generated docs/generated/db-schema.md with 31 tables (sha256=244b985a17129e52e7cc35c95e87fa509a3e1a47cb01694f6bcbcba3adc961b2)`，无漂移。
+    - `verify-demo-seed`：`demo_seed.sql 与生成器输出一致`。
+    - `verify-backend`：`BUILD SUCCESS`；各模块 `Tests run` 均为 `Failures: 0, Errors: 0, Skipped: 0`：`dms-common` 64、`dms-tenant-iam` 152、`dms-distributor` 118、`dms-order` 138、`dms-commission` 204、`dms-settlement` 125、`dms-integration` 76、`dms-assistant` 31、`dms-agent` 86、`dms-app` 420（合计 1414）。
+    - `verify-frontend`：`frontend-admin` `vue-tsc --noEmit` 通过，Vitest `Test Files 20 passed (20)` / `Tests 105 passed (105)`，`vite build` `✓ built in 3.28s`；`frontend-mobile` `vue-tsc --noEmit` 通过，H5 与 `mp-weixin` 构建均输出 `DONE  Build complete.`。
+  - `docker compose -f deploy/local/docker-compose.yml config` → 退出码 `0`。
+  - `docker compose --env-file deploy/prod/single-node/.env.example -f deploy/prod/single-node/docker-compose.yml config` → 退出码 `0`。
+  - `docker build --check --build-context cxl_kit=/Volumes/Data_Mac/Workspace/orca/workspaces/cxl-ai-copilot-kit -f deploy/docker/backend.Dockerfile .` → 退出码 `0`，`Check complete, no warnings found.`；`web.Dockerfile` 同命令 → 退出码 `0`，`Check complete, no warnings found.`。
+  - 裸命令 `docker build --check -f deploy/docker/backend.Dockerfile .` 与 `web.Dockerfile` 均退出码 `1`（`cxl_kit: pull access denied`，BuildKit 将命名上下文当远端镜像解析；与 T06b 已记录的固有限制一致，需按 `Makefile docker-build` 显式传 `--build-context cxl_kit=...`）。
+  - Nginx 模板校验：将 `deploy/docker/nginx/default.conf.template` 按 `web.Dockerfile` 方式打入测试镜像后运行 `nginx -t` → 退出码 `0`，`syntax is ok` / `test is successful`；容器内 `curl` 验证 `/` 返回 `200`、`/oauth/consent` 返回本地 SPA `index.html` `200`（未反代）、`/oauth/token` 反代上游返回 `502`；模板中 `/oauth/*` 均为精确 `location =`（无 `/oauth/` 前缀反代）。
+  - 全仓相对 Markdown 链接校验（Node 脚本，排除 `node_modules`/`target`/`dist`/`.git` 等）→ `checked 203 docs, 555 relative links, dead=0`，退出码 `0`。
+  - `git status --short` 仅显示 `Makefile` 与本 Spec 两个改动文件，无预编译二进制产物入库；生成物（`knowledge-bundle/`、`demo_seed.sql`、`db-schema.md`）均已由门禁校验且无漂移。
+- 剩余未完成项：无（`docs/QUALITY_SCORE.md` 登记与计划归档由 T23 负责；裸 `docker build --check` 需按上述带 `--build-context cxl_kit=...` 方式执行）。
