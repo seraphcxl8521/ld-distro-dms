@@ -202,6 +202,23 @@ prepare_images() {
   esac
 }
 
+reencrypt_demo_pii() {
+  if [[ "${SKIP_DEMO_PII_REENCRYPT:-0}" == "1" ]]; then
+    echo "Skipping demo PII re-encryption (SKIP_DEMO_PII_REENCRYPT=1)" >&2
+    return 0
+  fi
+  local script="${ROOT_DIR}/scripts/reencrypt-demo-pii.py" mysql_container
+  [[ -f "${script}" ]] || fail "Missing ${script}"
+  command -v python3 >/dev/null 2>&1 || fail "Need python3 for demo PII re-encryption"
+  python3 -c 'import cryptography' >/dev/null 2>&1 \
+    || fail "Need python3 cryptography module for demo PII re-encryption"
+  mysql_container="$(compose ps -q mysql 2>/dev/null | head -n 1 || true)"
+  [[ -n "${mysql_container}" ]] || fail "MySQL container is not running; start mysql before release"
+  echo "Re-encrypting demo seed PII with current environment keys..." >&2
+  ENV_FILE="${ENV_FILE}" MYSQL_CONTAINER="${mysql_container}" COMPOSE_FILE="${COMPOSE_FILE}" \
+    python3 "${script}"
+}
+
 cleanup_old_images() {
   local service image repo
   for service in dms-app dms-web; do
@@ -245,6 +262,7 @@ check_prerequisites
 
 previous_tag="$(current_deployed_tag)"
 prepare_images
+reencrypt_demo_pii
 
 start_ts="$(date +%s)"
 set_env_tag "${TAG}"

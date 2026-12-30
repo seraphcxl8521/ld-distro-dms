@@ -182,11 +182,14 @@ class OrderQueryServiceTest {
     void getReverseOrderReturnsSummaryAndThrowsNotFoundWhenMissing() {
         ReverseOrderEntity reverse = reverse(REVERSE_ID, ORDER_ID, ReverseOrderStatus.REFUNDED);
         when(reverseOrderMapper.selectOne(any(Wrapper.class))).thenReturn(reverse);
+        when(distributionOrderMapper.selectOne(any(Wrapper.class)))
+                .thenReturn(order(ORDER_ID, MY_DISTRIBUTOR_ID, OrderStatus.SETTLED));
 
         ReverseOrderSummaryView view = tenantOrderQueryService.getReverseOrder(REVERSE_ID);
 
         assertThat(view.reverseOrderId()).isEqualTo(REVERSE_ID);
         assertThat(view.orderId()).isEqualTo(ORDER_ID);
+        assertThat(view.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
         assertThat(view.status()).isEqualTo(ReverseOrderStatus.REFUNDED);
 
         when(reverseOrderMapper.selectOne(any(Wrapper.class))).thenReturn(null);
@@ -256,6 +259,7 @@ class OrderQueryServiceTest {
                 .isEqualTo(new AttributionNodeView(9L, 1, null, 1, "FROZEN"));
         assertThat(detail.reverseOrders()).hasSize(1);
         assertThat(detail.reverseOrders().get(0).reverseOrderId()).isEqualTo(REVERSE_ID);
+        assertThat(detail.reverseOrders().get(0).distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
         assertThat(detail.reverseOrders().get(0).status()).isEqualTo(ReverseOrderStatus.REFUNDED);
     }
 
@@ -274,6 +278,8 @@ class OrderQueryServiceTest {
             pageArg.setTotal(1L);
             return pageArg;
         });
+        when(distributionOrderMapper.selectList(any(Wrapper.class)))
+                .thenReturn(List.of(order(ORDER_ID, MY_DISTRIBUTOR_ID, OrderStatus.SETTLED)));
 
         PageResult<ReverseOrderSummaryView> page = tenantOrderQueryService.listReverseOrders(
                 new TenantReverseOrderListQuery("REV", "EXT-REV", ORDER_ID,
@@ -284,6 +290,7 @@ class OrderQueryServiceTest {
         assertThat(view.reverseOrderId()).isEqualTo(REVERSE_ID);
         assertThat(view.reverseNo()).isEqualTo("REV-2001");
         assertThat(view.orderId()).isEqualTo(ORDER_ID);
+        assertThat(view.distributorId()).isEqualTo(MY_DISTRIBUTOR_ID);
         assertThat(view.reverseType()).isEqualTo(ReverseType.RETURN_REFUND);
         assertThat(view.status()).isEqualTo(ReverseOrderStatus.PROCESSING);
         assertThat(view.hasItemDetail()).isTrue();

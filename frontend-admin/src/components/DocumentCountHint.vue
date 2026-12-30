@@ -1,0 +1,55 @@
+<script setup lang="ts">
+const props = withDefaults(
+  defineProps<{
+    count: number | null
+    loading?: boolean
+  }>(),
+  { loading: false },
+)
+
+const emit = defineEmits<{
+  request: []
+}>()
+</script>
+
+<template>
+  <span class="document-count-hint">
+    共
+    <el-button
+      v-if="props.count === null"
+      link
+      type="primary"
+      size="small"
+      class="count-trigger"
+      :loading="props.loading"
+      title="点击查询总条数"
+      @click="emit('request')"
+    >
+      ?
+    </el-button>
+    <span v-else class="count-value tabular-nums">{{ props.count }}</span>
+    条
+  </span>
+</template>
+
+<style scoped>
+.document-count-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #6e6e73;
+  font-size: 13px;
+}
+
+.count-trigger {
+  padding: 0 2px;
+  min-width: 18px;
+  height: 20px;
+  font-weight: 600;
+}
+
+.count-value {
+  color: #1d1d1f;
+  font-weight: 500;
+}
+</style>

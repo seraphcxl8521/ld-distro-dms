@@ -12,11 +12,14 @@ import {
   type TenantOrderQuery,
 } from '@/api/order'
 import DocumentFilterBar, { type DocumentFilterQuery } from '@/components/DocumentFilterBar.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 import OrderDetailDrawer from './components/OrderDetailDrawer.vue'
 import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
@@ -89,9 +92,14 @@ const draftFilter = ref<DocumentFilterQuery>({
 })
 const loading = ref(false)
 const items = ref<OrderSummary[]>([])
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const pageNo = ref(1)
 const pageSize = ref(20)
+const hasNext = computed(() => items.value.length >= pageSize.value)
+const summaryMethod = createSummaryMethod({
+  moneyProps: ['totalPaidAmount', 'freightAmount', 'commissionableAmount', 'refundedAmount'],
+})
 let requestSeq = 0
 
 const detailOpen = ref(false)
@@ -148,14 +156,15 @@ async function loadOrders() {
       ...appliedQuery.value,
       pageNo: pageNo.value,
       pageSize: pageSize.value,
+      withTotal: false,
     })
     if (seq !== requestSeq) return
     items.value = result.items ?? []
-    total.value = result.total ?? 0
+    count.value = null
   } catch (error) {
     if (seq !== requestSeq) return
     items.value = []
-    total.value = 0
+    count.value = null
     ElMessage.error(error instanceof ApiError ? error.message : '分销订单加载失败，请稍后重试')
   } finally {
     if (seq === requestSeq) {
@@ -225,15 +234,45 @@ function handleResetAll() {
   void loadOrders()
 }
 
-function handlePageChange(page: number) {
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
+  void loadOrders()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
+  void loadOrders()
+}
+
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
+  void loadOrders()
+}
+
+function handleJumpPage(page: number) {
   pageNo.value = page
   void loadOrders()
 }
 
-function handlePageSizeChange(size: number) {
-  pageSize.value = size
-  pageNo.value = 1
-  void loadOrders()
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await listTenantOrders({
+      ...appliedQuery.value,
+      pageNo: 1,
+      pageSize: 1,
+      withTotal: true,
+    })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '查询总条数失败，请稍后重试')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 function openDetail(orderId: number) {
@@ -252,7 +291,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="order-list-page">
+  <div class="order-list-page document-page">
     <PageHeader title="分销订单" subtitle="查看分销订单主信息、金额、结算时间节点与归因快照，支持受控 CSV 导出">
       <template #extra>
         <ExportCsvButton url="/orders/export" :params="exportParams" channel="tenant" />
@@ -353,6 +392,8 @@ onMounted(() => {
           size="small"
           :default-sort="defaultSort"
           style="width: 100%"
+          show-summary
+          :summary-method="summaryMethod"
           @sort-change="handleSortChange"
         >
           <el-table-column prop="orderNo" label="系统订单号" width="180" fixed="left" sortable="custom">
@@ -461,23 +502,26 @@ onMounted(() => {
               <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="100" fixed="right">
+          <el-table-column label="操作" width="100" fixed="right" align="right">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openDetail(row.orderId)">查看详情</el-button>
             </template>
           </el-table-column>
         </el-table>
 
-        <el-pagination
-          class="table-pagination"
-          :current-page="pageNo"
-          :page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="handlePageChange"
-          @size-change="handlePageSizeChange"
-        />
+        <div class="table-footer">
+          <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+          <DocumentPager
+            :page-no="pageNo"
+            :has-next="hasNext"
+            :page-size="pageSize"
+            :loading="loading"
+            @prev="handlePrevPage"
+            @next="handleNextPage"
+            @size-change="handleSizeChange"
+            @jump="handleJumpPage"
+          />
+        </div>
       </template>
     </div>
 
@@ -529,9 +573,10 @@ onMounted(() => {
   padding: 12px 16px 16px;
 }
 
-.table-pagination {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 12px;
 }
 

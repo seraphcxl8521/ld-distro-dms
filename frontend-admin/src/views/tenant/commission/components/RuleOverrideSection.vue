@@ -568,7 +568,7 @@ function previewRowScaled(val: string): string {
         </template>
       </el-table-column>
 
-      <el-table-column v-if="props.canWrite" label="操作" width="130">
+      <el-table-column v-if="props.canWrite" label="操作" width="130" align="right">
         <template #default="{ row }">
           <el-space :size="4">
             <el-button link type="primary" size="small" :icon="Edit" @click="openEditDrawer(row)">

@@ -42,6 +42,12 @@ public class TenantSettlementQueryService {
     }
 
     public PageResult<SettlementAccountView> listAccounts(long tenantId, TenantAccountListQuery query) {
+        return listAccounts(tenantId, query, true);
+    }
+
+    public PageResult<SettlementAccountView> listAccounts(long tenantId,
+                                                          TenantAccountListQuery query,
+                                                          boolean searchCount) {
         TenantAccountListQuery q = query == null
                 ? new TenantAccountListQuery(null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
@@ -55,7 +61,7 @@ public class TenantSettlementQueryService {
                 .orderByDesc("updated_at")
                 .orderByDesc("id");
         Page<SettlementAccountEntity> pageResult = settlementAccountMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
+                new Page<>(page.pageNo(), page.pageSize(), searchCount), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<SettlementAccountEntity> rows = pageResult == null ? null : pageResult.getRecords();
         List<SettlementAccountView> items = rows == null ? List.of()
@@ -74,12 +80,16 @@ public class TenantSettlementQueryService {
     }
 
     public PageResult<LedgerEntryView> listLedger(long tenantId, TenantLedgerListQuery query) {
+        return listLedger(tenantId, query, true);
+    }
+
+    public PageResult<LedgerEntryView> listLedger(long tenantId, TenantLedgerListQuery query, boolean searchCount) {
         TenantLedgerListQuery q = query == null
                 ? new TenantLedgerListQuery(null, null, null, null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
         QueryWrapper<LedgerEntryEntity> wrapper = ledgerWrapper(tenantId, q);
         Page<LedgerEntryEntity> pageResult = ledgerEntryMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
+                new Page<>(page.pageNo(), page.pageSize(), searchCount), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<LedgerEntryEntity> rows = pageResult == null ? null : pageResult.getRecords();
         return new PageResult<>(SettlementViewConverter.toLedgerEntries(rows),
@@ -101,12 +111,18 @@ public class TenantSettlementQueryService {
 
     public PageResult<WithdrawalSummaryView> listWithdrawals(long tenantId,
                                                              TenantWithdrawalListQuery query) {
+        return listWithdrawals(tenantId, query, true);
+    }
+
+    public PageResult<WithdrawalSummaryView> listWithdrawals(long tenantId,
+                                                             TenantWithdrawalListQuery query,
+                                                             boolean searchCount) {
         TenantWithdrawalListQuery q = query == null
                 ? new TenantWithdrawalListQuery(null, null, null, null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
         QueryWrapper<WithdrawalRequestEntity> wrapper = withdrawalWrapper(tenantId, q);
         Page<WithdrawalRequestEntity> pageResult = withdrawalRequestMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
+                new Page<>(page.pageNo(), page.pageSize(), searchCount), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<WithdrawalRequestEntity> rows = pageResult == null ? null : pageResult.getRecords();
         return new PageResult<>(SettlementViewConverter.toWithdrawalSummaries(rows),
@@ -127,12 +143,16 @@ public class TenantSettlementQueryService {
     }
 
     public PageResult<PayoutOrderView> listPayouts(long tenantId, TenantPayoutListQuery query) {
+        return listPayouts(tenantId, query, true);
+    }
+
+    public PageResult<PayoutOrderView> listPayouts(long tenantId, TenantPayoutListQuery query, boolean searchCount) {
         TenantPayoutListQuery q = query == null
                 ? new TenantPayoutListQuery(null, null, null, null, null, null, null, null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
         QueryWrapper<PayoutOrderEntity> wrapper = payoutWrapper(tenantId, q);
         Page<PayoutOrderEntity> pageResult = payoutOrderMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
+                new Page<>(page.pageNo(), page.pageSize(), searchCount), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<PayoutOrderEntity> rows = pageResult == null ? null : pageResult.getRecords();
         return new PageResult<>(SettlementViewConverter.toPayoutOrders(rows),

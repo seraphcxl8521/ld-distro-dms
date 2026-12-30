@@ -97,6 +97,10 @@ public class CallbackLogTransactionService {
     }
 
     public PageResult<CallbackLogItemView> pageCallbacks(CallbackLogQuery query) {
+        return pageCallbacks(query, true);
+    }
+
+    public PageResult<CallbackLogItemView> pageCallbacks(CallbackLogQuery query, boolean searchCount) {
         long tenantId = TenantContext.requireTenantId();
         CallbackLogQuery q = query == null
                 ? new CallbackLogQuery(null, null, null, null, null, null, null, null, 1, 20) : query;
@@ -133,7 +137,7 @@ public class CallbackLogTransactionService {
             default -> wrapper.orderBy(true, asc, CallbackLogEntity::getId);
         }
         Page<CallbackLogEntity> pageResult = callbackLogMapper.selectPage(
-                new Page<>(page.pageNo(), page.pageSize()), wrapper);
+                new Page<>(page.pageNo(), page.pageSize(), searchCount), wrapper);
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<CallbackLogEntity> rows = pageResult == null ? null : pageResult.getRecords();
         List<CallbackLogItemView> items = rows == null ? List.of()

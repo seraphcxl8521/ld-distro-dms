@@ -147,7 +147,7 @@ onMounted(loadTiers)
             {{ formatDateTime(row.updatedAt) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="140">
+        <el-table-column label="操作" width="140" align="right">
           <template #default="{ row }">
             <el-space v-if="canWrite">
               <el-button link type="primary" size="small" @click="openEdit(row as TierView)">编辑</el-button>

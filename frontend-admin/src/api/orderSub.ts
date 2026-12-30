@@ -70,6 +70,7 @@ export interface ReverseOrderSummaryView {
   reverseNo: string
   externalReverseNo: string | null
   orderId: EntityId
+  distributorId: EntityId
   reverseType: ReverseType
   status: ReverseOrderStatus
   refundAmount: number

@@ -11,6 +11,7 @@ import com.ld.dms.order.infrastructure.mapper.OrderItemRowEntity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 订单实体到只读视图的转换，集中解析归因快照 chain_json。
@@ -123,19 +124,33 @@ final class OrderViewConverter {
                 entity.getCreatedAt());
     }
 
-    static List<ReverseOrderSummaryView> toReverseSummaries(List<ReverseOrderEntity> rows) {
+    static List<ReverseOrderSummaryView> toReverseSummaries(List<ReverseOrderEntity> rows,
+                                                            Map<Long, Long> distributorByOrderId) {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
-        return rows.stream().map(OrderViewConverter::toReverseSummary).toList();
+        return rows.stream()
+                .map(entity -> toReverseSummary(entity,
+                        distributorByOrderId == null
+                                ? 0L
+                                : distributorByOrderId.getOrDefault(entity.getOrderId(), 0L)))
+                .toList();
     }
 
-    static ReverseOrderSummaryView toReverseSummary(ReverseOrderEntity entity) {
+    static List<ReverseOrderSummaryView> toReverseSummaries(List<ReverseOrderEntity> rows, long distributorId) {
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        return rows.stream().map(entity -> toReverseSummary(entity, distributorId)).toList();
+    }
+
+    static ReverseOrderSummaryView toReverseSummary(ReverseOrderEntity entity, long distributorId) {
         return new ReverseOrderSummaryView(
                 longValue(entity.getId()),
                 entity.getReverseNo(),
                 entity.getExternalReverseNo(),
                 longValue(entity.getOrderId()),
+                distributorId,
                 entity.getReverseType(),
                 entity.getStatus(),
                 longValue(entity.getRefundAmount()),

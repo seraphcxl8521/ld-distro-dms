@@ -241,7 +241,8 @@ watch(
 <style scoped>
 .admin-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: var(--apple-bg-layout);
 }
 
@@ -308,6 +309,7 @@ watch(
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .glass-header {
@@ -361,7 +363,15 @@ watch(
 }
 
 .content {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-height: 0;
   padding: 20px 24px;
+  overflow: auto;
+}
+
+.content > :not(.document-page) {
+  flex-shrink: 0;
 }
 </style>

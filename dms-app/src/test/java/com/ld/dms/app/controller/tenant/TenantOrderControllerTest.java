@@ -149,7 +149,8 @@ class TenantOrderControllerTest {
     void getReverseOrderReturnsSummaryView() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         ReverseOrderSummaryView view = new ReverseOrderSummaryView(6001L, "REV6001", "EXTR6001",
-                3001L, ReverseType.RETURN_REFUND, ReverseOrderStatus.REFUNDED, 2000L, true, now, now);
+                3001L, 2001L, ReverseType.RETURN_REFUND, ReverseOrderStatus.REFUNDED, 2000L, true,
+                now, now, now, now);
         when(tenantOrderQueryService.getReverseOrder(6001L)).thenReturn(view);
 
         mockMvc.perform(get("/api/tenant/v1/reverse-orders/6001"))
@@ -157,6 +158,7 @@ class TenantOrderControllerTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.reverseOrderId").value(6001))
                 .andExpect(jsonPath("$.data.orderId").value(3001))
+                .andExpect(jsonPath("$.data.distributorId").value(2001))
                 .andExpect(jsonPath("$.data.status").value("REFUNDED"));
         verify(tenantOrderQueryService).getReverseOrder(6001L);
     }

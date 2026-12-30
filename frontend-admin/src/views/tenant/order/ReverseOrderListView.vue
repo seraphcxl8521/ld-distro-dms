@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, type TableInstance } from 'element-plus'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -16,8 +18,10 @@ import {
 } from '@/api/orderSub'
 import type { SortDir } from '@/api/types'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 import OrderDetailDrawer from './components/OrderDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
 import type { EntityId } from '@/api/types'
 
 interface DocumentFilterQuery {
@@ -92,14 +96,19 @@ const appliedQuery = ref<ReverseOrderQuery>(buildQuery(defaultQuery, 1, 20))
 // 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
 const draftFilter = ref<DocumentFilterQuery>({ ...defaultQuery })
 const rows = ref<ReverseOrderSummaryView[]>([])
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
+const hasNext = computed(() => rows.value.length >= pageSize.value)
+const summaryMethod = createSummaryMethod({ moneyProps: ['refundAmount'] })
 const filterResetKey = ref(0)
 const tableRef = ref<TableInstance>()
 const detailOpen = ref(false)
 const detailOrderId = ref<EntityId | null>(null)
+const distributorDetailOpen = ref(false)
+const distributorDetailId = ref<EntityId | null>(null)
 
 const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
   defaultSortBy: 'createdAt',
@@ -133,10 +142,12 @@ const exportParams = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const result = await fetchReverseOrders(appliedQuery.value)
+    const result = await fetchReverseOrders({ ...appliedQuery.value, withTotal: false })
     rows.value = result.items ?? []
-    total.value = result.total ?? 0
+    count.value = null
   } catch (error) {
+    rows.value = []
+    count.value = null
     ElMessage.error(error instanceof Error && error.message ? error.message : '逆向订单加载失败')
   } finally {
     loading.value = false
@@ -173,17 +184,49 @@ function handleResetAll() {
   void load()
 }
 
-function handlePageChange(page: number) {
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
+  appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: pageSize.value }
+  void load()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
+  appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: pageSize.value }
+  void load()
+}
+
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
+  appliedQuery.value = { ...appliedQuery.value, pageNo: 1, pageSize: size }
+  void load()
+}
+
+function handleJumpPage(page: number) {
   pageNo.value = page
   appliedQuery.value = { ...appliedQuery.value, pageNo: page, pageSize: pageSize.value }
   void load()
 }
 
-function handlePageSizeChange(size: number) {
-  pageNo.value = 1
-  pageSize.value = size
-  appliedQuery.value = { ...appliedQuery.value, pageNo: 1, pageSize: size }
-  void load()
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await fetchReverseOrders({
+      ...appliedQuery.value,
+      pageNo: 1,
+      pageSize: 1,
+      withTotal: true,
+    })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof Error && error.message ? error.message : '查询总条数失败')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 function statusLabel(status: ReverseOrderStatus): string {
@@ -230,13 +273,18 @@ function openOrderDetail(orderId: EntityId) {
   detailOpen.value = true
 }
 
+function openDistributorDetail(distributorId: EntityId) {
+  distributorDetailId.value = distributorId
+  distributorDetailOpen.value = true
+}
+
 onMounted(() => {
   void load()
 })
 </script>
 
 <template>
-  <div class="reverse-order-list-view">
+  <div class="reverse-order-list-view document-page">
     <PageHeader title="逆向订单" subtitle="按逆向售后单维度查询与受控导出，时间范围语义为左闭右开 [from, to)" />
 
     <DocumentFilterBar
@@ -307,7 +355,6 @@ onMounted(() => {
 
     <div class="apple-card table-card">
       <div class="table-toolbar">
-        <span class="table-summary">共 {{ total }} 条逆向订单</span>
         <ExportCsvButton :url="REVERSE_ORDER_ENDPOINTS.export" :params="exportParams" />
       </div>
 
@@ -335,6 +382,8 @@ onMounted(() => {
         size="small"
         :default-sort="defaultSort"
         style="width: 100%"
+        show-summary
+        :summary-method="summaryMethod"
         @sort-change="handleSortChange"
       >
         <el-table-column prop="reverseOrderId" label="逆向单ID" width="110" sortable="custom" />
@@ -347,6 +396,21 @@ onMounted(() => {
             <el-button link type="primary" size="small" class="id-link" @click="openOrderDetail(row.orderId)">
               {{ row.orderId }}
             </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column prop="distributorId" label="分销商ID" width="120">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.distributorId"
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openDistributorDetail(row.distributorId)"
+            >
+              {{ row.distributorId }}
+            </el-button>
+            <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column prop="reverseType" label="逆向类型" width="120" sortable="custom">
@@ -379,20 +443,27 @@ onMounted(() => {
         </el-table-column>
       </el-table>
 
-      <div class="table-pagination">
-        <el-pagination
-          :current-page="pageNo"
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pageNo"
+          :has-next="hasNext"
           :page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          @current-change="handlePageChange"
-          @size-change="handlePageSizeChange"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
+          @size-change="handleSizeChange"
+          @jump="handleJumpPage"
         />
       </div>
     </div>
 
     <OrderDetailDrawer v-model:open="detailOpen" :order-id="detailOrderId" />
+    <DistributorDetailDrawer
+      :open="distributorDetailOpen"
+      :distributor-id="distributorDetailId"
+      @close="distributorDetailOpen = false"
+    />
   </div>
 </template>
 
@@ -426,14 +497,10 @@ onMounted(() => {
 .table-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: 12px;
 }
 
-.table-summary {
-  color: #6e6e73;
-  font-size: 13px;
-}
 
 .empty-state {
   display: flex;
@@ -459,9 +526,10 @@ onMounted(() => {
   font-size: 12px;
 }
 
-.table-pagination {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 12px;
 }
 </style>

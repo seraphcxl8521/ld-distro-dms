@@ -41,11 +41,14 @@ public class TenantIntegrationCallbackController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(callbackLogTransactionService.pageCallbacks(
-                new CallbackLogQuery(channelCode, eventType, processStatus, eventId,
-                        from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
+        CallbackLogQuery query = new CallbackLogQuery(channelCode, eventType, processStatus, eventId,
+                from, to, sortBy, sortDir, page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? callbackLogTransactionService.pageCallbacks(query, false)
+                : callbackLogTransactionService.pageCallbacks(query));
     }
 
     @SaCheckPermission(value = "tenant:setting:read", type = IamStpKit.TYPE_TENANT)

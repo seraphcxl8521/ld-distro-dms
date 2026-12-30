@@ -82,11 +82,14 @@ public class TenantSettlementController {
             @RequestParam(required = false) SettlementAccountStatus status,
             @RequestParam(required = false) Boolean hasArrears,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantSettlementQueryService.listAccounts(
-                currentTenantId(), new TenantAccountListQuery(distributorId, status, hasArrears,
-                        page.pageNo(), page.pageSize())));
+        TenantAccountListQuery query = new TenantAccountListQuery(distributorId, status, hasArrears,
+                page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantSettlementQueryService.listAccounts(currentTenantId(), query, false)
+                : tenantSettlementQueryService.listAccounts(currentTenantId(), query));
     }
 
     @SaCheckPermission(value = "settlement:read", type = IamStpKit.TYPE_TENANT)
@@ -133,11 +136,14 @@ public class TenantSettlementController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantSettlementQueryService.listLedger(
-                currentTenantId(), new TenantLedgerListQuery(distributorId, bizType, bucket, bizNo,
-                        timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
+        TenantLedgerListQuery query = new TenantLedgerListQuery(distributorId, bizType, bucket, bizNo,
+                timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantSettlementQueryService.listLedger(currentTenantId(), query, false)
+                : tenantSettlementQueryService.listLedger(currentTenantId(), query));
     }
 
     @SaCheckPermission(value = "settlement:read", type = IamStpKit.TYPE_TENANT)
@@ -153,11 +159,14 @@ public class TenantSettlementController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantSettlementQueryService.listWithdrawals(
-                currentTenantId(), new TenantWithdrawalListQuery(distributorId, status, payoutChannel,
-                        withdrawNo, timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
+        TenantWithdrawalListQuery query = new TenantWithdrawalListQuery(distributorId, status, payoutChannel,
+                withdrawNo, timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantSettlementQueryService.listWithdrawals(currentTenantId(), query, false)
+                : tenantSettlementQueryService.listWithdrawals(currentTenantId(), query));
     }
 
     @SaCheckPermission(value = "settlement:read", type = IamStpKit.TYPE_TENANT)
@@ -174,11 +183,14 @@ public class TenantSettlementController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantSettlementQueryService.listPayouts(
-                currentTenantId(), new TenantPayoutListQuery(payoutNo, withdrawalId, payoutChannel, status,
-                        channelTradeNo, timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize())));
+        TenantPayoutListQuery query = new TenantPayoutListQuery(payoutNo, withdrawalId, payoutChannel, status,
+                channelTradeNo, timeField, from, to, sortBy, sortDir, page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantSettlementQueryService.listPayouts(currentTenantId(), query, false)
+                : tenantSettlementQueryService.listPayouts(currentTenantId(), query));
     }
 
     @SaCheckPermission(value = {"settlement:read", "export:execute"}, mode = SaMode.AND,
