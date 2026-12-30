@@ -47,7 +47,18 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `dms-assistant/src/main/java/com/ld/dms/assistant/spi/`：
+    - `DmsPrincipalResolver implements PrincipalResolver`：优先 `IamStpKit.TENANT.isLogin()`，从 Token-Session 读 `tenantId`（不读取请求头 `X-Tenant-Id`），经 `TenantQueryFacade.isTenantActive` 与 `findTenantUserSecurity` 实时校验租户及账号 `ACTIVE` 并加载 RBAC `permissionCodes`，返回 `PrincipalContext(tenantId, userId, "TENANT", permissions, Map.of(), false, HUMAN)`；其次 `IamStpKit.PLATFORM.isLogin()` 返回 `PrincipalContext("0", adminId, "PLATFORM", Set.of("PLATFORM_ADMIN"), Map.of(), true, HUMAN)`；`DISTRIBUTOR` 与未登录一律 `Optional.empty()`。
+    - `DmsIdGenerator implements IdGenerator`（复用 MyBatis-Plus `IdWorker.getId()` 雪花主键）。
+    - `DmsAiRateLimiter` / `DmsEphemeralStateStore`：有 `RedissonClient` 时委托 `ai-runtime-satoken` 的 `RedissonRateLimiter` / `RedissonEphemeralStateStore`，无 `RedissonClient`（单测/离线）时回退 `InMemoryRateLimiter` / `InMemoryEphemeralStateStore`。
+  - `dms-assistant/src/main/java/com/ld/dms/assistant/prompt/`：`DmsPromptTemplateProvider`（DMS 领域标准术语、禁用字段/表名/SQL/API 路径、L0 只读与 TENANT/PLATFORM 身份隔离提示）与 `DmsSuggestionProvider`（按 TENANT/PLATFORM 受众与当前路由返回高频业务推荐问题，最多 5 条）。
+  - `dms-assistant/src/main/java/com/ld/dms/assistant/config/`：`DmsAssistantConfig`（以 `@ConditionalOnMissingBean` 装配上述 SPI、提示词与推荐问题 Bean，配置 `assistantChatService` 时强制 `assistant-tools: []` 锁定 L0 边界）；`DmsAssistantChatService`（继承 kit `AssistantChatService`，在 SSE 异步工作线程按 `PrincipalContext` 绑定 `TenantContext`（PLATFORM 为 `0`，TENANT 为正租户 ID）并在 `finally` 无条件清理）。
+  - `dms-assistant/pom.xml`：新增 `org.redisson:redisson`（`${redisson.version}`）编译依赖以引用 `RedissonClient`（`ai-runtime-satoken` 将其声明为 optional）。
+  - 单元测试（`dms-assistant/src/test/java/com/ld/dms/assistant/`）：`DmsPrincipalResolverTest`（租户通道、平台通道、分销商被拒、匿名被拒、租户停用被拒、停用账号被拒、伪造 `X-Tenant-Id` 无效）、`DmsAiRateLimiterAndStateStoreTest`、`DmsIdGeneratorTest`、`DmsPromptAndSuggestionTest`、`DmsAssistantConfigTest`（SPI 类型装配与 L0 工具锁）、`DmsAssistantChatServiceTest`（TENANT/PLATFORM 异步流式工作线程 TenantContext 绑定）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-assistant test` → `Tests run: 16, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`（6 个测试类全部通过）。
+  - `mvn -B -ntp -pl dms-app -am test-compile -DskipTests` → `BUILD SUCCESS`（11/11 模块编译通过）。
+  - `mvn -B -ntp -pl dms-assistant dependency:tree` → 内部模块仅 `dms-common`、`dms-tenant-iam`，无业务域模块与 `dms-agent`；`rg '\$\{' dms-assistant/src` 无命中；无 `@Scheduled`。
+- 剩余未完成项：无（未修改 `dms-assistant/.../store/**`、`dms-agent/**` 与任何业务模块；`DmsAssistantConfig` 仅声明共用 SPI/提示词/聊天服务 Bean，Store Bean 由 T10 负责并在 `dms-app` 统一装配）。
