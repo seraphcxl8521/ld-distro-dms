@@ -24,7 +24,7 @@ import java.util.Set;
 @Configuration
 public class MyBatisPlusConfig {
 
-    static final Set<String> PLATFORM_TABLES = Set.of("tnt_tenant", "shedlock", "flyway_schema_history");
+    static final Set<String> PLATFORM_TABLES = Set.of("tnt_tenant", "shedlock", "flyway_schema_history", "agt_oauth_client");
 
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
