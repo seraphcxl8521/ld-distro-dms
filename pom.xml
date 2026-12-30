@@ -20,6 +20,8 @@
         <module>dms-commission</module>
         <module>dms-settlement</module>
         <module>dms-integration</module>
+        <module>dms-assistant</module>
+        <module>dms-agent</module>
         <module>dms-app</module>
     </modules>
 
@@ -39,6 +41,7 @@
         <junit.version>5.12.2</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <mockito.version>5.17.0</mockito.version>
+        <cxl-ai-copilot-kit.version>0.1.0-SNAPSHOT</cxl-ai-copilot-kit.version>
     </properties>
 
     <dependencyManagement>
@@ -136,6 +139,41 @@
                 <groupId>com.ld.dms</groupId>
                 <artifactId>dms-integration</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ld.dms</groupId>
+                <artifactId>dms-assistant</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.ld.dms</groupId>
+                <artifactId>dms-agent</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cxl.ai</groupId>
+                <artifactId>ai-runtime-core</artifactId>
+                <version>${cxl-ai-copilot-kit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cxl.ai</groupId>
+                <artifactId>ai-runtime-satoken</artifactId>
+                <version>${cxl-ai-copilot-kit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cxl.ai</groupId>
+                <artifactId>ai-assistant-spring-boot-starter</artifactId>
+                <version>${cxl-ai-copilot-kit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cxl.ai</groupId>
+                <artifactId>agent-mcp-spring-boot-starter</artifactId>
+                <version>${cxl-ai-copilot-kit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cxl.ai</groupId>
+                <artifactId>agent-oauth-spring-boot-starter</artifactId>
+                <version>${cxl-ai-copilot-kit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

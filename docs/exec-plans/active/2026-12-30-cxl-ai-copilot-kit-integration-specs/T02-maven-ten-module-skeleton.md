@@ -47,7 +47,14 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - 根 `pom.xml`：`<modules>` 追加 `dms-assistant`、`dms-agent`；新增 `cxl-ai-copilot-kit.version=0.1.0-SNAPSHOT`；`<dependencyManagement>` 增加 `com.ld.dms:dms-assistant`、`com.ld.dms:dms-agent` 与 5 个 `com.cxl.ai` 坐标。
+  - 新建 `dms-assistant/pom.xml` 与 `com.ld.dms.assistant` 占位 `package-info.java`：仅依赖 `dms-common`、`dms-tenant-iam`、`ai-assistant-spring-boot-starter`、`ai-runtime-satoken`、MyBatis-Plus 与测试依赖。
+  - 新建 `dms-agent/pom.xml` 与 `com.ld.dms.agent` 占位 `package-info.java`：单向依赖 `dms-common`、`dms-assistant`、6 个业务模块、`agent-mcp-spring-boot-starter`、`agent-oauth-spring-boot-starter`、MyBatis-Plus 与测试依赖。
+  - 修改 `dms-app/pom.xml`：引入 `dms-assistant` 与 `dms-agent`。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp test-compile`：BUILD SUCCESS（11/11 模块，含新增 `dms-assistant`、`dms-agent`）。
+  - `mvn -B -ntp -pl dms-common,dms-tenant-iam,dms-distributor,dms-order,dms-commission,dms-settlement,dms-integration dependency:tree`：exit 0，`com.cxl.ai` 匹配 0 行。
+  - `mvn -B -ntp -pl dms-assistant dependency:tree`：仅出现 `dms-common` 与 `dms-tenant-iam`，无禁止依赖。
+- 剩余未完成项：无。未修改 `dms-common` 与 6 个业务模块的 `pom.xml`。
