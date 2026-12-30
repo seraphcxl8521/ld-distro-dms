@@ -104,7 +104,7 @@ class DemoSeedSqlTest {
         assertThat(tenants).extracting(r -> r.get("tenant_code"))
                 .containsExactly("DEMO_TENANT", "DEMO_TENANT_B");
         assertThat(tenants).extracting(r -> r.get("tenant_name"))
-                .containsExactly("吉利领克示范4S店", "极氪领克旗舰4S店");
+                .containsExactly("领克汽车示范4S店", "极氪汽车旗舰4S店");
 
         Map<String, Map<String, String>> settingsByTenant = rows("tnt_tenant_setting").stream()
                 .collect(Collectors.toMap(r -> r.get("tenant_id"), r -> r));

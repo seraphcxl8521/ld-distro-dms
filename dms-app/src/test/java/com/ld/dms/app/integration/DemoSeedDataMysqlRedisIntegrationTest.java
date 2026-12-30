@@ -130,9 +130,9 @@ class DemoSeedDataMysqlRedisIntegrationTest {
     void demoSeedIsIdempotentAndCoversBothTenants() {
         assertThat(count("SELECT COUNT(*) FROM tnt_tenant WHERE id IN (1, 2)")).isEqualTo(2L);
         assertThat(jdbc.queryForObject("SELECT tenant_name FROM tnt_tenant WHERE id = 1", String.class))
-                .isEqualTo("吉利领克示范4S店");
+                .isEqualTo("领克汽车示范4S店");
         assertThat(jdbc.queryForObject("SELECT tenant_name FROM tnt_tenant WHERE id = 2", String.class))
-                .isEqualTo("极氪领克旗舰4S店");
+                .isEqualTo("极氪汽车旗舰4S店");
         assertThat(count("SELECT COUNT(*) FROM tnt_tenant_setting WHERE tenant_id = 1 AND max_commission_depth = 2"))
                 .isEqualTo(1L);
         assertThat(count("SELECT COUNT(*) FROM tnt_tenant_setting WHERE tenant_id = 2 AND max_commission_depth = 3"))
