@@ -44,7 +44,13 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 新增 `dms-agent/.../tool/workbench/DmsWorkbenchOverviewTool`（`dms_workbench_overview`）：按 `RBAC 权限 ∩ resourceScopes.domains` 逐域汇总待审分销商、处理中逆向单、结算挂起订单、欠款账户、待审提现、失败/滞留打款单计数，仅调用 `DistributorReadFacade`、`OrderQueryFacade`、`SettlementQueryFacade`，未授权域的分项自动省略且不调用对应 Facade。
+  - 新增 `dms-agent/.../tool/distributor/`：`DistributorToolSupport`（权限与业务域双重校验、租户提取与参数解析）、`DmsSearchDistributorsTool`（默认 20、上限 50，超限 400）、`DmsGetDistributorDetailTool`（脱敏详情 + 等级变更日志 + 移线历史）、`DmsGetDistributorTreeTool`（上级归因链 + 下级子树），均要求 `distributor:read` 且 `domains` 含 `distributor`，`riskLevel = L1_READ`，输出统一经 `PiiSanitizer` 二次脱敏。
+  - 新增单元测试 `DmsDistributorToolsTest`（6 例）与 `DmsWorkbenchOverviewToolTest`（3 例），覆盖可见性双重裁剪、无权调用拒绝、分页默认值与上限 400、脱敏输出与按域省略分项。
 - 验证命令与结果：
-- 剩余未完成项：
+  - 先刷新本地快照：`mvn -B -ntp -pl dms-common,dms-assistant,dms-tenant-iam,dms-distributor,dms-order,dms-commission,dms-settlement,dms-integration -am -DskipTests install` → BUILD SUCCESS。
+  - `mvn -B -ntp -pl dms-agent test` → BUILD SUCCESS，Tests run: 45, Failures: 0, Errors: 0, Skipped: 0（含新增 9 例）。
+  - 静态自检：新增 `tool/` 目录 0 处 `${...}` SQL 插值、0 处跨模块 `infrastructure`/`*Mapper` 引用；仅调用 T08/T09 只读 Facade，物理级无 PII 解密字段。
+- 剩余未完成项：无（未改动禁止范围文件）。
