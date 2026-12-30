@@ -19,6 +19,7 @@ public class UserEntity extends BaseEntity {
     private String mobileHash;
     private String mobileMasked;
     private UserStatus status;
+    private Integer tokenVersion;
     private LocalDateTime deletedAt;
     private Long deleteToken;
 
@@ -84,6 +85,14 @@ public class UserEntity extends BaseEntity {
 
     public void setStatus(UserStatus status) {
         this.status = status;
+    }
+
+    public Integer getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(Integer tokenVersion) {
+        this.tokenVersion = tokenVersion;
     }
 
     public LocalDateTime getDeletedAt() {

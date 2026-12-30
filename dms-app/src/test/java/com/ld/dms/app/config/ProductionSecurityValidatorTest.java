@@ -78,13 +78,64 @@ class ProductionSecurityValidatorTest {
         assertThatNoException().isThrownBy(validator::afterPropertiesSet);
     }
 
+    @Test
+    void failsFastWhenOAuthEnabledAndJwtSecretMissing() {
+        ProductionSecurityValidator validator = new ProductionSecurityValidator(
+                validEnvironment().withProperty("cxl.ai.oauth.jwt-secret", ""));
+
+        assertThatThrownBy(validator::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cxl.ai.oauth.jwt-secret");
+    }
+
+    @Test
+    void failsFastWhenOAuthEnabledAndJwtSecretIsDevPlaceholderOrTooShort() {
+        ProductionSecurityValidator placeholderValidator = new ProductionSecurityValidator(
+                validEnvironment().withProperty("cxl.ai.oauth.jwt-secret",
+                        "dev-only-oauth-jwt-secret-change-me-0123456789abcdef"));
+        ProductionSecurityValidator shortValidator = new ProductionSecurityValidator(
+                validEnvironment().withProperty("cxl.ai.oauth.jwt-secret", "short-secret"));
+
+        assertThatThrownBy(placeholderValidator::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cxl.ai.oauth.jwt-secret")
+                .hasMessageNotContaining("dev-only-oauth-jwt-secret-change-me-0123456789abcdef");
+        assertThatThrownBy(shortValidator::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cxl.ai.oauth.jwt-secret")
+                .hasMessageNotContaining("short-secret");
+    }
+
+    @Test
+    void failsFastWhenOAuthEnabledAndIssuerMissing() {
+        ProductionSecurityValidator validator = new ProductionSecurityValidator(
+                validEnvironment().withProperty("cxl.ai.oauth.issuer", ""));
+
+        assertThatThrownBy(validator::afterPropertiesSet)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cxl.ai.oauth.issuer");
+    }
+
+    @Test
+    void passesWhenOAuthDisabledWithoutOAuthSecrets() {
+        MockEnvironment env = validEnvironment()
+                .withProperty("cxl.ai.oauth.enabled", "false")
+                .withProperty("cxl.ai.oauth.jwt-secret", "unit-test-oauth-jwt-secret-0123456789abcdef0123456789abcdef")
+                .withProperty("cxl.ai.oauth.issuer", "");
+        ProductionSecurityValidator validator = new ProductionSecurityValidator(env);
+
+        assertThatNoException().isThrownBy(validator::afterPropertiesSet);
+    }
+
     private static MockEnvironment validEnvironment() {
         return new MockEnvironment()
                 .withProperty("dms.security.sa-token-secret", "external-sa-token-secret")
                 .withProperty("dms.security.pii-aes-gcm-master-key", "external-pii-key")
                 .withProperty("dms.security.mobile-hmac-salt", "external-hmac-salt")
                 .withProperty("dms.open-api.app-key", "external-app-key")
-                .withProperty("dms.open-api.hmac-secret", "external-hmac-secret");
+                .withProperty("dms.open-api.hmac-secret", "external-hmac-secret")
+                .withProperty("cxl.ai.oauth.jwt-secret", "unit-test-only-oauth-jwt-secret-0123456789abcdef")
+                .withProperty("cxl.ai.oauth.issuer", "https://dms.example.com");
     }
 
     @Test

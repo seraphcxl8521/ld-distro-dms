@@ -8,15 +8,15 @@
 - 数据库与版本：MySQL 8.0（InnoDB / utf8mb4 / utf8mb4_0900_ai_ci）
 - 生成命令：`make generate-db-schema`（等价于 `node scripts/generate-db-schema.mjs`）
 - 迁移脚本：`dms-app/src/main/resources/db/migration/V1__init_schema.sql`
-- 迁移脚本 SHA-256：`e195cf7361165444f9db85039339c4e16f73cee46d86a16063566f7bf4898693`
-- 核心表数量：27
+- 迁移脚本 SHA-256：`244b985a17129e52e7cc35c95e87fa509a3e1a47cb01694f6bcbcba3adc961b2`
+- 核心表数量：31
 
 ## 物理约束复核
 
 - 存储引擎与字符集：全部表为 InnoDB / utf8mb4 / utf8mb4_0900_ai_ci。
 - 物理外键数量：0
 - 自增主键数量：0
-- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 26 张表均具备两列与 `extra_json`。
+- `shedlock` 为第三方框架表，豁免非空 `created_at`/`updated_at` 与 `extra_json` 约束；其余 30 张表均具备两列与 `extra_json`。
 
 ## 表概览
 
@@ -28,7 +28,7 @@
 | 4 | `shedlock` | dms-common（ShedLock 框架表） | ShedLock 分布式定时任务锁表（第三方框架表，豁免时间戳与扩展列约束） | 4 |
 | 5 | `tnt_tenant` | dms-tenant-iam | 平台租户主表（平台元表，无 tenant_id，支持软删除） | 12 |
 | 6 | `tnt_tenant_setting` | dms-tenant-iam | 租户业务规则总配置表（与租户 1:1，支持软删除） | 14 |
-| 7 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 14 |
+| 7 | `tnt_user` | dms-tenant-iam | 平台超管与租户运营账号表（支持软删除） | 15 |
 | 8 | `tnt_role` | dms-tenant-iam | RBAC 角色表（支持软删除） | 10 |
 | 9 | `tnt_user_role` | dms-tenant-iam | 账号与角色关联表（不可变关联记录） | 7 |
 | 10 | `dst_tier` | dms-distributor | 分销商等级与晋升规则表（支持软删除） | 11 |
@@ -49,6 +49,10 @@
 | 25 | `stl_payout_order` | dms-settlement | 打款执行单表（支持失败重试，不设软删除） | 17 |
 | 26 | `int_channel_config` | dms-integration | 外部商城与打款通道配置表（支持软删除） | 13 |
 | 27 | `int_callback_log` | dms-integration | 外部回调原始日志与防重表（只追加，不设软删除） | 11 |
+| 28 | `ai_assistant_session` | dms-assistant | AI 帮助助手会话表（支持软删除） | 12 |
+| 29 | `ai_assistant_message` | dms-assistant | AI 帮助助手消息表（不设软删除） | 19 |
+| 30 | `agt_oauth_client` | dms-agent | 外部 Agent OAuth 客户端表（支持全局客户端） | 11 |
+| 31 | `agt_oauth_grant` | dms-agent | 外部 Agent OAuth 授权记录表 | 14 |
 
 ## 表结构明细
 
@@ -222,6 +226,7 @@
 | `mobile_hash` | CHAR(64) | 否 | - | - | 手机号盲索引（带盐 HMAC-SHA256） |
 | `mobile_masked` | VARCHAR(32) | 否 | - | - | 手机号（脱敏展示，如 138****1234） |
 | `status` | VARCHAR(16) | 是 | 'ACTIVE' | - | 账号状态：ACTIVE=启用，DISABLED=禁用 |
+| `token_version` | INT | 是 | 1 | - | 令牌版本号（改密、停用或踢下线时自增，用于外部 Agent JWT 秒级失效） |
 | `deleted_at` | DATETIME(3) | 否 | - | - | 软删除时间（NULL 表示未删除） |
 | `delete_token` | BIGINT | 是 | 0 | - | 软删除令牌（未删为 0，软删时置为该行 ID） |
 | `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
@@ -827,6 +832,119 @@
 
 - `uk_tenant_event`：UNIQUE KEY uk_tenant_event (tenant_id, channel_code, event_id)
 - `idx_status_time`：KEY idx_status_time (process_status, created_at)
+
+### `ai_assistant_session`
+
+- 归属模块：dms-assistant
+- 表注释：AI 帮助助手会话表（支持软删除）
+- 引擎/字符集/排序规则：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
+- 主键：id
+
+| 列名 | 类型 | 非空 | 默认值 | 额外 | 注释 |
+| --- | --- | --- | --- | --- | --- |
+| `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
+| `tenant_id` | BIGINT | 是 | - | - | 租户 ID |
+| `user_id` | BIGINT | 是 | - | - | 用户 ID |
+| `audience` | VARCHAR(32) | 是 | 'DEFAULT' | - | 通道/受众标识 |
+| `title` | VARCHAR(128) | 是 | - | - | 会话标题 |
+| `last_page_path` | VARCHAR(256) | 否 | - | - | 最近页面路径 |
+| `message_count` | INT | 是 | 0 | - | 消息总数 |
+| `deleted_at` | DATETIME(3) | 否 | - | - | 软删除时间（NULL 表示未删除） |
+| `delete_token` | BIGINT | 是 | 0 | - | 软删除令牌（未删为 0，软删时置为该行 ID） |
+| `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
+| `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+| `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
+
+索引与约束：
+
+- `idx_ai_session_owner`：KEY idx_ai_session_owner (tenant_id, user_id, audience, delete_token, updated_at)
+
+### `ai_assistant_message`
+
+- 归属模块：dms-assistant
+- 表注释：AI 帮助助手消息表（不设软删除）
+- 引擎/字符集/排序规则：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
+- 主键：id
+
+| 列名 | 类型 | 非空 | 默认值 | 额外 | 注释 |
+| --- | --- | --- | --- | --- | --- |
+| `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
+| `tenant_id` | BIGINT | 是 | - | - | 租户 ID |
+| `session_id` | BIGINT | 是 | - | - | 会话 ID |
+| `user_id` | BIGINT | 是 | - | - | 归属用户 ID |
+| `role` | VARCHAR(16) | 是 | - | - | 消息角色：USER/ASSISTANT |
+| `content` | MEDIUMTEXT | 是 | - | - | 消息正文 |
+| `page_path` | VARCHAR(256) | 否 | - | - | 提问所在页面路径 |
+| `references_json` | JSON | 否 | - | - | 命中知识引用 JSON |
+| `routes_json` | JSON | 否 | - | - | 授权站内路由 JSON |
+| `model` | VARCHAR(128) | 否 | - | - | 模型名称 |
+| `prompt_tokens` | INT | 是 | 0 | - | 输入 Token 数 |
+| `completion_tokens` | INT | 是 | 0 | - | 输出 Token 数 |
+| `latency_ms` | INT | 是 | 0 | - | 响应耗时（毫秒） |
+| `fallback_mode` | VARCHAR(32) | 是 | 'LLM' | - | 模式：LLM/OFFLINE_SEARCH/LLM_ERROR |
+| `feedback` | VARCHAR(16) | 否 | - | - | 反馈：UP/DOWN |
+| `feedback_reason` | VARCHAR(256) | 否 | - | - | 点踩原因 |
+| `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
+| `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+| `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
+
+索引与约束：
+
+- `idx_ai_msg_session`：KEY idx_ai_msg_session (tenant_id, session_id, id)
+
+### `agt_oauth_client`
+
+- 归属模块：dms-agent
+- 表注释：外部 Agent OAuth 客户端表（支持全局客户端）
+- 引擎/字符集/排序规则：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
+- 主键：id
+
+| 列名 | 类型 | 非空 | 默认值 | 额外 | 注释 |
+| --- | --- | --- | --- | --- | --- |
+| `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
+| `tenant_id` | BIGINT | 否 | - | - | 租户 ID（NULL 表示全局客户端） |
+| `client_id` | VARCHAR(128) | 是 | - | - | OAuth 客户端 ID |
+| `client_name` | VARCHAR(128) | 是 | - | - | 客户端名称 |
+| `redirect_uris_json` | JSON | 是 | - | - | 允许回调 URI 列表 |
+| `allowed_scopes_json` | JSON | 是 | - | - | 允许申请的 Scope 列表 |
+| `dcr_registered` | TINYINT(1) | 是 | 0 | - | 是否 DCR 动态注册：0=否，1=是 |
+| `status` | VARCHAR(32) | 是 | 'ACTIVE' | - | 状态：ACTIVE=启用，DISABLED=停用 |
+| `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
+| `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+| `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
+
+索引与约束：
+
+- `uk_agt_oauth_client_id`：UNIQUE KEY uk_agt_oauth_client_id (client_id)
+
+### `agt_oauth_grant`
+
+- 归属模块：dms-agent
+- 表注释：外部 Agent OAuth 授权记录表
+- 引擎/字符集/排序规则：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci
+- 主键：id
+
+| 列名 | 类型 | 非空 | 默认值 | 额外 | 注释 |
+| --- | --- | --- | --- | --- | --- |
+| `id` | BIGINT | 是 | - | - | 主键 ID（雪花算法生成） |
+| `tenant_id` | BIGINT | 是 | - | - | 租户 ID |
+| `user_id` | BIGINT | 是 | - | - | 授权用户 ID |
+| `client_id` | VARCHAR(128) | 是 | - | - | OAuth 客户端 ID |
+| `scopes_json` | JSON | 是 | - | - | 已授权 Scope 列表 |
+| `resource_scopes_json` | JSON | 否 | - | - | 委托资源子集 JSON（如 shop/warehouse/store） |
+| `refresh_token_hash` | VARCHAR(128) | 是 | - | - | Refresh Token 哈希（SHA-256，严禁明文存储） |
+| `status` | VARCHAR(32) | 是 | 'ACTIVE' | - | 状态：ACTIVE=有效，REVOKED=已撤销 |
+| `expires_at` | DATETIME(3) | 是 | - | - | 过期时间 |
+| `last_used_at` | DATETIME(3) | 否 | - | - | 最近使用时间 |
+| `revoked_at` | DATETIME(3) | 否 | - | - | 撤销时间 |
+| `created_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | - | 创建时间 |
+| `updated_at` | DATETIME(3) | 是 | CURRENT_TIMESTAMP(3) | ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+| `extra_json` | JSON | 否 | - | - | 预留扩展字段 JSON |
+
+索引与约束：
+
+- `uk_agt_grant_refresh_hash`：UNIQUE KEY uk_agt_grant_refresh_hash (refresh_token_hash)
+- `idx_agt_grant_owner`：KEY idx_agt_grant_owner (tenant_id, user_id, status)
 
 ## 生成规则
 

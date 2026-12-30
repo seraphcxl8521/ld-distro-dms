@@ -21,6 +21,16 @@ dms:
     app-key: ${OPEN_API_APP_KEY}
     hmac-secret: ${OPEN_API_HMAC_SECRET}
 
+cxl:
+  ai:
+    assistant:
+      # DMS_AI_API_KEY 允许留空，此时自动降级为离线知识检索
+      api-key: ${DMS_AI_API_KEY:}
+    oauth:
+      # 生产环境不使用开发默认值，启用时由 ProductionSecurityValidator 校验非空与长度
+      issuer: ${DMS_AGENT_OAUTH_ISSUER:}
+      jwt-secret: ${DMS_AGENT_OAUTH_JWT_SECRET:}
+
 spring:
   lifecycle:
     timeout-per-shutdown-phase: 15s

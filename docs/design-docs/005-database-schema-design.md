@@ -1,8 +1,10 @@
 # 005 MySQL 数据库表结构与索引设计
 
 - **状态**：Accepted
-- **最近更新**：2026-12-28
-- **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[GLOSSARY.md](../../GLOSSARY.md)、[core-business-flows.md](../product-specs/core-business-flows.md)、[SECURITY.md](../SECURITY.md)、[RELIABILITY.md](../RELIABILITY.md)、[002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md)、[003-order-item-commission-and-negative-balance-reversal.md](003-order-item-commission-and-negative-balance-reversal.md)、[004-tech-stack-and-infrastructure.md](004-tech-stack-and-infrastructure.md)、[013-document-query-time-fields-and-controlled-export.md](013-document-query-time-fields-and-controlled-export.md)
+- **最近更新**：2026-12-30
+- **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[GLOSSARY.md](../../GLOSSARY.md)、[core-business-flows.md](../product-specs/core-business-flows.md)、[SECURITY.md](../SECURITY.md)、[RELIABILITY.md](../RELIABILITY.md)、[002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md)、[003-order-item-commission-and-negative-balance-reversal.md](003-order-item-commission-and-negative-balance-reversal.md)、[004-tech-stack-and-infrastructure.md](004-tech-stack-and-infrastructure.md)、[013-document-query-time-fields-and-controlled-export.md](013-document-query-time-fields-and-controlled-export.md)、[015-cxl-ai-copilot-kit-integration.md](015-cxl-ai-copilot-kit-integration.md)
+
+> 后续变更（2026-12-30）：Issue #24 已将 `V1__init_schema.sql` 压平扩展为 31 张核心表（新增 4 张 AI 表 `ai_assistant_session`/`ai_assistant_message`/`agt_oauth_client`/`agt_oauth_grant` 与 `tnt_user.token_version`），实际结构以 [docs/generated/db-schema.md](../generated/db-schema.md) 与 [015](015-cxl-ai-copilot-kit-integration.md) 为准；本文件保留原 26 张核心表设计基线。
 
 > 说明：本文档是数据库模型设计依据，后续由 Flyway 迁移脚本落地执行；实际数据库结构快照将通过脚本自动生成至 [docs/generated/db-schema.md](../generated/db-schema.md)（严禁手工修改生成物）。
 

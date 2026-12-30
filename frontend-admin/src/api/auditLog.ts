@@ -24,6 +24,24 @@ export interface AuditLogItemView {
   createdAt: string
 }
 
+export const AUDIT_CHANNEL_OPTIONS = [
+  { label: '租户后台', value: 'tenant' },
+  { label: '分销商端', value: 'distributor' },
+  { label: '外部智能体', value: 'agent' },
+]
+
+export const AUDIT_CHANNEL_LABELS: Record<string, string> = {
+  tenant: '租户后台',
+  distributor: '分销商端',
+  platform: '平台端',
+  open: '开放接口',
+  agent: '外部智能体',
+}
+
+export function auditChannelLabel(channel: string): string {
+  return AUDIT_CHANNEL_LABELS[channel] ?? channel
+}
+
 /** 租户端：操作日志分页查询 */
 export function listAuditLogs(query: AuditLogQuery): Promise<PageResult<AuditLogItemView>> {
   return tenantRequest<PageResult<AuditLogItemView>>({

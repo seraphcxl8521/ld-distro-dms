@@ -59,9 +59,11 @@ server {
         proxy_set_header X-Forwarded-Proto https;
         proxy_set_header Connection "";
         proxy_connect_timeout 5s;
-        proxy_read_timeout 120s;
+        # Long-lived streams: /api/assistant/chat/stream (SSE) and /mcp (Streamable HTTP).
+        proxy_read_timeout 180s;
         proxy_send_timeout 120s;
-        # Preserve streaming behavior for controlled CSV export responses.
+        # Preserve streaming behavior for SSE, MCP Streamable HTTP and CSV export.
+        # Exact OAuth 2.1/MCP routes are dispatched in the inner Docker Nginx template.
         proxy_buffering off;
         proxy_cache off;
     }

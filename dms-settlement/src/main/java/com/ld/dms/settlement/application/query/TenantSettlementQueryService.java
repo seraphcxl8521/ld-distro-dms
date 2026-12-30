@@ -52,12 +52,7 @@ public class TenantSettlementQueryService {
                 ? new TenantAccountListQuery(null, null, null, 1, 20) : query;
         PageQuery page = new PageQuery(q.pageNo(), q.pageSize()).validate();
 
-        QueryWrapper<SettlementAccountEntity> wrapper = new QueryWrapper<SettlementAccountEntity>()
-                .eq("tenant_id", tenantId)
-                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
-                .eq(q.status() != null, "status", q.status())
-                .gt(Boolean.TRUE.equals(q.hasArrears()), "arrears_amount", 0)
-                .eq(Boolean.FALSE.equals(q.hasArrears()), "arrears_amount", 0)
+        QueryWrapper<SettlementAccountEntity> wrapper = accountWrapper(tenantId, q)
                 .orderByDesc("updated_at")
                 .orderByDesc("id");
         Page<SettlementAccountEntity> pageResult = settlementAccountMapper.selectPage(
@@ -67,6 +62,13 @@ public class TenantSettlementQueryService {
         List<SettlementAccountView> items = rows == null ? List.of()
                 : rows.stream().map(SettlementViewConverter::toAccount).toList();
         return new PageResult<>(items, totalCount, page.pageNo(), page.pageSize());
+    }
+
+    public long countAccounts(long tenantId, TenantAccountListQuery query) {
+        TenantAccountListQuery q = query == null
+                ? new TenantAccountListQuery(null, null, null, 1, 20) : query;
+        Long total = settlementAccountMapper.selectCount(accountWrapper(tenantId, q));
+        return total == null ? 0L : total;
     }
 
     public SettlementAccountView getAccount(long tenantId, long distributorId) {
@@ -189,6 +191,15 @@ public class TenantSettlementQueryService {
         return new WithdrawalDetailView(
                 SettlementViewConverter.toWithdrawalSummary(withdrawal),
                 SettlementViewConverter.toPayoutOrders(attempts));
+    }
+
+    private static QueryWrapper<SettlementAccountEntity> accountWrapper(long tenantId, TenantAccountListQuery q) {
+        return new QueryWrapper<SettlementAccountEntity>()
+                .eq("tenant_id", tenantId)
+                .eq(q.distributorId() != null, "distributor_id", q.distributorId())
+                .eq(q.status() != null, "status", q.status())
+                .gt(Boolean.TRUE.equals(q.hasArrears()), "arrears_amount", 0)
+                .eq(Boolean.FALSE.equals(q.hasArrears()), "arrears_amount", 0);
     }
 
     private static QueryWrapper<LedgerEntryEntity> ledgerWrapper(long tenantId, TenantLedgerListQuery q) {

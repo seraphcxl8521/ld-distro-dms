@@ -20,6 +20,8 @@ const MODULE_PREFIXES = {
   cms_: 'dms-commission',
   stl_: 'dms-settlement',
   int_: 'dms-integration',
+  ai_: 'dms-assistant',
+  agt_: 'dms-agent',
 };
 
 function moduleOf(tableName) {
@@ -274,8 +276,8 @@ const sql = migrationFiles
   .map((name) => fs.readFileSync(path.join(migrationsDir, name), 'utf8'))
   .join('\n');
 const tables = parseTables(sql);
-if (tables.length !== 27) {
-  throw new Error(`期望解析到 27 张核心表，实际为 ${tables.length} 张`);
+if (tables.length !== 31) {
+  throw new Error(`期望解析到 31 张核心表，实际为 ${tables.length} 张`);
 }
 const sha256 = (await import('node:crypto')).createHash('sha256').update(sql, 'utf8').digest('hex');
 const markdown = buildMarkdown(tables, { sha256, migrationFiles });

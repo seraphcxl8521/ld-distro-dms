@@ -84,6 +84,7 @@ class MyBatisPlusConfigTest {
             assertThat(handler.ignoreTable("TNT_TENANT")).isTrue();
             assertThat(handler.ignoreTable("ShedLock")).isTrue();
             assertThat(handler.ignoreTable("flyway_schema_history")).isTrue();
+            assertThat(handler.ignoreTable("agt_oauth_client")).isTrue();
             assertThat(handler.ignoreTable("ord_order")).isFalse();
             assertThat(handler.ignoreTable(null)).isFalse();
         });

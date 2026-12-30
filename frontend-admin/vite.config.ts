@@ -16,6 +16,30 @@ export default defineConfig({
         target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       },
+      '/.well-known': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/oauth/authorize': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/oauth/token': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/oauth/register': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/oauth/revoke': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
+      '/mcp': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+      },
     },
   },
 })
