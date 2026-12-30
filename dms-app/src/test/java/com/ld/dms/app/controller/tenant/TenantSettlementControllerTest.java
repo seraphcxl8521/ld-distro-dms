@@ -145,6 +145,20 @@ class TenantSettlementControllerTest {
     }
 
     @Test
+    void listAccountsSkipsTotalWhenWithTotalFalse() throws Exception {
+        TenantAccountListQuery expected = new TenantAccountListQuery(null, null, null, 1, 20);
+        when(queryService.listAccounts(TENANT_ID, expected, false))
+                .thenReturn(new PageResult<>(List.of(), 0L, 1, 20));
+
+        withTenantLogin(() -> mockMvc.perform(get("/api/tenant/v1/settlement/accounts")
+                        .param("withTotal", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.total").value(0)));
+        verify(queryService).listAccounts(TENANT_ID, expected, false);
+    }
+
+    @Test
     void getAccountDelegates() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         when(queryService.getAccount(TENANT_ID, 2001L)).thenReturn(new SettlementAccountView(

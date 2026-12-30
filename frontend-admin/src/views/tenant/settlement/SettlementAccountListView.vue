@@ -4,11 +4,15 @@ import { ElMessage } from 'element-plus'
 import PageHeader from '@/components/PageHeader.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import DangerConfirmModal, {
   type DangerConfirmPayload,
   type DangerSummaryItem,
 } from '@/components/DangerConfirmModal.vue'
 import SettlementAccountDetailDrawer from './components/SettlementAccountDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import {
   freezeSettlementAccount,
   listSettlementAccounts,
@@ -39,15 +43,22 @@ const filters = reactive<{
 })
 
 const rows = ref<SettlementAccountView[]>([])
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
 const searched = ref(false)
+const hasNext = computed(() => rows.value.length >= pageSize.value)
+const summaryMethod = createSummaryMethod({
+  moneyProps: ['frozenAmount', 'withdrawableAmount', 'pendingWithdrawAmount', 'arrearsAmount'],
+})
 
 const drawerOpen = ref(false)
 const drawerDistributorId = ref<EntityId | null>(null)
 const drawerRefreshKey = ref(0)
+const distributorDetailOpen = ref(false)
+const distributorDetailId = ref<EntityId | null>(null)
 
 const dangerOpen = ref(false)
 const dangerAction = ref<WriteAction>('freeze')
@@ -73,13 +84,28 @@ async function load() {
   }
   loading.value = true
   try {
-    const result = await listSettlementAccounts(buildQuery())
+    const result = await listSettlementAccounts({ ...buildQuery(), withTotal: false })
     rows.value = result.items ?? []
-    total.value = result.total ?? 0
+    count.value = null
   } catch (error) {
+    rows.value = []
+    count.value = null
     ElMessage.error(error instanceof Error && error.message ? error.message : '加载结算账户失败')
   } finally {
     loading.value = false
+  }
+}
+
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await listSettlementAccounts({ ...buildQuery(), pageNo: 1, pageSize: 1, withTotal: true })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof Error && error.message ? error.message : '查询总条数失败')
+  } finally {
+    countLoading.value = false
   }
 }
 
@@ -98,15 +124,37 @@ function handleReset() {
   void load()
 }
 
-function handlePageChange(nextPage: number, nextSize: number) {
-  pageNo.value = nextPage
-  pageSize.value = nextSize
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
+  void load()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
+  void load()
+}
+
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
+  void load()
+}
+
+function handleJumpPage(page: number) {
+  pageNo.value = page
   void load()
 }
 
 function openDetail(record: SettlementAccountView) {
   drawerDistributorId.value = record.distributorId
   drawerOpen.value = true
+}
+
+function openDistributorDetail(distributorId: EntityId) {
+  distributorDetailId.value = distributorId
+  distributorDetailOpen.value = true
 }
 
 function openWrite(action: WriteAction, record: SettlementAccountView) {
@@ -234,7 +282,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="settlement-account-page">
+  <div class="settlement-account-page document-page">
     <PageHeader title="结算账户" subtitle="按分销商查看四桶余额，执行账户止付、解除止付与不可逆人工核销">
       <template #extra>
         <el-button :loading="loading" @click="load">刷新</el-button>
@@ -274,39 +322,49 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="apple-card apple-table">
+    <div class="apple-card apple-table table-card">
       <el-table
         v-loading="loading"
         row-key="distributorId"
         :data="rows"
         :style="{ width: '100%' }"
+        show-summary
+        :summary-method="summaryMethod"
       >
-        <el-table-column label="分销商 ID" width="130">
+        <el-table-column prop="distributorId" label="分销商 ID" width="130">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.distributorId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openDistributorDetail(row.distributorId)"
+            >
+              {{ row.distributorId }}
+            </el-button>
           </template>
         </el-table-column>
-        <el-table-column label="账户 ID" width="150">
+        <el-table-column prop="accountId" label="账户 ID" width="150">
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.accountId }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="冻结余额" width="130" align="right">
+        <el-table-column prop="frozenAmount" label="冻结余额" width="130" align="right">
           <template #default="{ row }">
             <MoneyText :cents="row.frozenAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column label="可提现余额" width="130" align="right">
+        <el-table-column prop="withdrawableAmount" label="可提现余额" width="130" align="right">
           <template #default="{ row }">
             <MoneyText :cents="row.withdrawableAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column label="提现中金额" width="130" align="right">
+        <el-table-column prop="pendingWithdrawAmount" label="提现中金额" width="130" align="right">
           <template #default="{ row }">
             <MoneyText :cents="row.pendingWithdrawAmount" :colorize="false" />
           </template>
         </el-table-column>
-        <el-table-column label="待抵扣欠款" width="130" align="right">
+        <el-table-column prop="arrearsAmount" label="待抵扣欠款" width="130" align="right">
           <template #default="{ row }">
             <MoneyText
               :cents="row.arrearsAmount"
@@ -328,7 +386,7 @@ onMounted(() => {
             <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="260" fixed="right">
+        <el-table-column label="操作" width="260" fixed="right" align="right">
           <template #default="{ row }">
             <el-space :size="4">
               <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
@@ -360,14 +418,17 @@ onMounted(() => {
         </template>
       </el-table>
 
-      <div class="pagination-bar">
-        <el-pagination
-          v-model:current-page="pageNo"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @change="handlePageChange"
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pageNo"
+          :has-next="hasNext"
+          :page-size="pageSize"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
+          @size-change="handleSizeChange"
+          @jump="handleJumpPage"
         />
       </div>
     </div>
@@ -376,6 +437,12 @@ onMounted(() => {
       v-model:open="drawerOpen"
       :distributor-id="drawerDistributorId"
       :refresh-key="drawerRefreshKey"
+    />
+
+    <DistributorDetailDrawer
+      :open="distributorDetailOpen"
+      :distributor-id="distributorDetailId"
+      @close="distributorDetailOpen = false"
     />
 
     <DangerConfirmModal
@@ -402,6 +469,7 @@ onMounted(() => {
 <style scoped>
 .filter-bar {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
@@ -449,9 +517,19 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.pagination-bar {
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-card {
+  padding: 12px 16px 16px;
+}
+
+.table-footer {
   display: flex;
-  justify-content: flex-end;
-  padding-top: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
 }
 </style>

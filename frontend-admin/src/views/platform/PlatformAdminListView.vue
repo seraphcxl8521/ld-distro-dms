@@ -240,7 +240,7 @@ onMounted(loadList)
             <span class="tabular-nums muted">{{ formatTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180">
+        <el-table-column label="操作" width="180" align="right">
           <template #default="{ row }">
             <el-button
               link

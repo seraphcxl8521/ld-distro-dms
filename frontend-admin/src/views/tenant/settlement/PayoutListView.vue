@@ -11,12 +11,15 @@ import {
   type PayoutOrderView,
 } from '@/api/payout'
 import DocumentFilterBar, { type DocumentFilterQuery, type FilterOption } from '@/components/DocumentFilterBar.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { SortDir } from '@/api/types'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
 import type { EntityId } from '@/api/types'
@@ -65,9 +68,12 @@ const loading = ref(false)
 const withdrawalDrawerOpen = ref(false)
 const selectedWithdrawalId = ref<EntityId | null>(null)
 const items = ref<PayoutOrderView[]>([])
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const pageNo = ref(1)
 const pageSize = ref(20)
+const hasNext = computed(() => items.value.length >= pageSize.value)
+const summaryMethod = createSummaryMethod({ moneyProps: ['amount'] })
 const appliedQuery = ref<PayoutListQuery>({
   timeField: 'createdAt',
   sortBy: 'createdAt',
@@ -154,15 +160,15 @@ async function loadPayouts() {
   const seq = ++requestSeq
   loading.value = true
   try {
-    const result = await fetchTenantPayouts(appliedQuery.value)
+    const result = await fetchTenantPayouts({ ...appliedQuery.value, withTotal: false })
     if (seq !== requestSeq) return
     items.value = result.items ?? []
-    total.value = result.total ?? 0
+    count.value = null
   } catch (error) {
     if (seq !== requestSeq) return
     ElMessage.error(error instanceof ApiError ? error.message : '打款执行单加载失败，请稍后重试')
     items.value = []
-    total.value = 0
+    count.value = null
   } finally {
     if (seq === requestSeq) {
       loading.value = false
@@ -204,8 +210,16 @@ function handleReset(doc: { timeField: string; from?: string; to?: string; sortB
   void loadPayouts()
 }
 
-function handleCurrentChange(page: number) {
-  pageNo.value = page
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
+  appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: pageSize.value }
+  void loadPayouts()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
   appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: pageSize.value }
   void loadPayouts()
 }
@@ -213,8 +227,32 @@ function handleCurrentChange(page: number) {
 function handleSizeChange(size: number) {
   pageSize.value = size
   pageNo.value = 1
-  appliedQuery.value = { ...appliedQuery.value, pageNo: pageNo.value, pageSize: size }
+  appliedQuery.value = { ...appliedQuery.value, pageNo: 1, pageSize: size }
   void loadPayouts()
+}
+
+function handleJumpPage(page: number) {
+  pageNo.value = page
+  appliedQuery.value = { ...appliedQuery.value, pageNo: page, pageSize: pageSize.value }
+  void loadPayouts()
+}
+
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await fetchTenantPayouts({
+      ...appliedQuery.value,
+      pageNo: 1,
+      pageSize: 1,
+      withTotal: true,
+    })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '查询总条数失败，请稍后重试')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 const exportParams = computed<ExportQueryParams>(() => {
@@ -263,7 +301,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="payout-list-view">
+  <div class="payout-list-view document-page">
     <PageHeader title="打款执行单" subtitle="查看提现申请对应的每次打款执行尝试、通道流水与时间节点">
       <template #extra>
         <ExportCsvButton url="/settlement/payouts/export" :params="exportParams" />
@@ -344,6 +382,8 @@ onMounted(() => {
         v-loading="loading"
         :default-sort="defaultSort"
         style="width: 100%"
+        show-summary
+        :summary-method="summaryMethod"
         @sort-change="handleSortChange"
       >
         <el-table-column prop="payoutNo" label="打款单号" width="180" fixed="left" sortable="custom">
@@ -417,16 +457,19 @@ onMounted(() => {
         </el-table-column>
       </el-table>
 
-      <el-pagination
-        class="table-pagination"
-        :current-page="pageNo"
-        :page-size="pageSize"
-        :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next"
-        @current-change="handleCurrentChange"
-        @size-change="handleSizeChange"
-      />
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pageNo"
+          :has-next="hasNext"
+          :page-size="pageSize"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
+          @size-change="handleSizeChange"
+          @jump="handleJumpPage"
+        />
+      </div>
     </div>
 
     <WithdrawalDetailDrawer
@@ -468,9 +511,10 @@ onMounted(() => {
   padding: 12px 16px 16px;
 }
 
-.table-pagination {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 12px;
 }
 

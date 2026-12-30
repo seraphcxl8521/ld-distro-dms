@@ -6,6 +6,8 @@ import DocumentFilterBar, {
   type DocumentFilterQuery,
   type FilterOption,
 } from '@/components/DocumentFilterBar.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -24,6 +26,7 @@ import {
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
 import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
@@ -96,9 +99,14 @@ const draftFilter = ref<DocumentFilterQuery>({
 
 const pageNo = ref(1)
 const pageSize = ref(20)
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const items = ref<WithdrawalSummaryView[]>([])
 const loading = ref(false)
+const hasNext = computed(() => items.value.length >= pageSize.value)
+const summaryMethod = createSummaryMethod({
+  moneyProps: ['applyAmount', 'feeAmount', 'actualAmount'],
+})
 
 const drawerOpen = ref(false)
 const selectedId = ref<EntityId | null>(null)
@@ -171,14 +179,14 @@ async function loadList() {
   const seq = ++listSeq
   loading.value = true
   try {
-    const result = await listWithdrawals(buildListParams())
+    const result = await listWithdrawals({ ...buildListParams(), withTotal: false })
     if (seq !== listSeq) return
     items.value = result.items ?? []
-    total.value = result.total ?? 0
+    count.value = null
   } catch (error) {
     if (seq !== listSeq) return
     items.value = []
-    total.value = 0
+    count.value = null
     notifyError(error, '加载提现申请失败')
   } finally {
     if (seq === listSeq) loading.value = false
@@ -226,8 +234,15 @@ function handleReset(query: DocumentFilterQuery) {
   void loadList()
 }
 
-function handleCurrentChange(page: number) {
-  pageNo.value = page
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
+  void loadList()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
   void loadList()
 }
 
@@ -235,6 +250,29 @@ function handleSizeChange(size: number) {
   pageSize.value = size
   pageNo.value = 1
   void loadList()
+}
+
+function handleJumpPage(page: number) {
+  pageNo.value = page
+  void loadList()
+}
+
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await listWithdrawals({
+      ...buildListParams(),
+      pageNo: 1,
+      pageSize: 1,
+      withTotal: true,
+    })
+    count.value = result.total ?? 0
+  } catch (error) {
+    notifyError(error, '查询总条数失败')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 function openDetail(record: WithdrawalSummaryView) {
@@ -253,7 +291,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="withdrawal-list-page">
+  <div class="withdrawal-list-page document-page">
     <PageHeader title="提现申请" subtitle="审核分销商提现申请，审批通过触发打款，支持拒绝、终止、原单重试与受控导出">
       <template #extra>
         <ExportCsvButton
@@ -337,6 +375,8 @@ onMounted(() => {
         v-loading="loading"
         :default-sort="defaultSort"
         style="width: 100%"
+        show-summary
+        :summary-method="summaryMethod"
         @sort-change="handleSortChange"
       >
         <el-table-column prop="withdrawNo" label="提现单号" width="180" fixed="left" sortable="custom">
@@ -399,7 +439,7 @@ onMounted(() => {
             <span class="tabular-nums">{{ formatDateTime(row.paidAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="90" fixed="right">
+        <el-table-column label="操作" width="90" fixed="right" align="right">
           <template #default="{ row }">
             <el-button link size="small" @click="openDetail(row as WithdrawalSummaryView)">详情</el-button>
           </template>
@@ -410,16 +450,19 @@ onMounted(() => {
         </template>
       </el-table>
 
-      <el-pagination
-        class="table-pagination"
-        :current-page="pageNo"
-        :page-size="pageSize"
-        :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="handleCurrentChange"
-        @size-change="handleSizeChange"
-      />
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pageNo"
+          :has-next="hasNext"
+          :page-size="pageSize"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
+          @size-change="handleSizeChange"
+          @jump="handleJumpPage"
+        />
+      </div>
     </div>
 
     <WithdrawalDetailDrawer v-model:open="drawerOpen" :withdrawal-id="selectedId" @changed="loadList" />
@@ -463,9 +506,10 @@ onMounted(() => {
   overflow: hidden;
 }
 
-.table-pagination {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   padding: 12px 16px;
 }
 </style>

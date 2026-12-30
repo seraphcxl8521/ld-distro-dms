@@ -56,11 +56,16 @@ public class CommissionQueryService {
     }
 
     public PageResult<CommissionRecordView> pageRecords(CommissionRecordQuery query) {
+        return pageRecords(query, true);
+    }
+
+    public PageResult<CommissionRecordView> pageRecords(CommissionRecordQuery query, boolean searchCount) {
         long tenantId = TenantContext.requireTenantId();
         CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
         RecordPlan plan = planRecordQuery(q);
-        return pageRecords(tenantId, q.beneficiaryDistributorId(), q, plan, page.pageNo(), page.pageSize());
+        return pageRecords(tenantId, q.beneficiaryDistributorId(), q, plan, page.pageNo(), page.pageSize(),
+                searchCount);
     }
 
     public CommissionRecordDetailView getRecordDetail(long recordId) {
@@ -84,11 +89,16 @@ public class CommissionQueryService {
     }
 
     public PageResult<CommissionReversalView> pageReversals(CommissionReversalQuery query) {
+        return pageReversals(query, true);
+    }
+
+    public PageResult<CommissionReversalView> pageReversals(CommissionReversalQuery query, boolean searchCount) {
         long tenantId = TenantContext.requireTenantId();
         CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
         ReversalPlan plan = planReversalQuery(q);
-        return pageReversals(tenantId, q.beneficiaryDistributorId(), q, plan, page.pageNo(), page.pageSize());
+        return pageReversals(tenantId, q.beneficiaryDistributorId(), q, plan, page.pageNo(), page.pageSize(),
+                searchCount);
     }
 
     public PageResult<CommissionRecordView> pageDistributorRecords(long distributorId,
@@ -97,7 +107,7 @@ public class CommissionQueryService {
         CommissionRecordQuery q = query == null ? EMPTY_RECORD_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
         RecordPlan plan = planRecordQuery(q);
-        return pageRecords(tenantId, distributorId, q, plan, page.pageNo(), page.pageSize());
+        return pageRecords(tenantId, distributorId, q, plan, page.pageNo(), page.pageSize(), true);
     }
 
     public PageResult<CommissionReversalView> pageDistributorReversals(long distributorId,
@@ -106,7 +116,7 @@ public class CommissionQueryService {
         CommissionReversalQuery q = query == null ? EMPTY_REVERSAL_QUERY : query;
         PageQuery page = PageQuery.of(q.pageNo(), q.pageSize()).validate();
         ReversalPlan plan = planReversalQuery(q);
-        return pageReversals(tenantId, distributorId, q, plan, page.pageNo(), page.pageSize());
+        return pageReversals(tenantId, distributorId, q, plan, page.pageNo(), page.pageSize(), true);
     }
 
     /**
@@ -227,9 +237,10 @@ public class CommissionQueryService {
                                                          CommissionRecordQuery q,
                                                          RecordPlan plan,
                                                          int pageNo,
-                                                         int pageSize) {
+                                                         int pageSize,
+                                                         boolean searchCount) {
         Page<CommissionRecordEntity> pageResult = commissionRecordMapper.selectPage(
-                new Page<>(pageNo, pageSize),
+                new Page<>(pageNo, pageSize, searchCount),
                 recordWrapper(tenantId, beneficiaryDistributorId, q, plan));
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<CommissionRecordEntity> rows = pageResult == null ? null : pageResult.getRecords();
@@ -241,9 +252,10 @@ public class CommissionQueryService {
                                                              CommissionReversalQuery q,
                                                              ReversalPlan plan,
                                                              int pageNo,
-                                                             int pageSize) {
+                                                             int pageSize,
+                                                             boolean searchCount) {
         Page<CommissionReversalEntity> pageResult = commissionReversalMapper.selectPage(
-                new Page<>(pageNo, pageSize),
+                new Page<>(pageNo, pageSize, searchCount),
                 reversalWrapper(tenantId, beneficiaryDistributorId, q, plan));
         long totalCount = pageResult == null ? 0L : pageResult.getTotal();
         List<CommissionReversalEntity> rows = pageResult == null ? null : pageResult.getRecords();

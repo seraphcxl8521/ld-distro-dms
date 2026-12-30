@@ -24,6 +24,8 @@ import {
 } from '@/api/commissionRuleEditor'
 import type { EntityId, SortDir } from '@/api/types'
 import DocumentFilterBar, { type DocumentFilterQuery } from '@/components/DocumentFilterBar.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -39,6 +41,7 @@ import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 
 interface FilterQuery {
@@ -90,7 +93,12 @@ const filters = reactive<{
 const pagination = reactive({
   current: 1,
   pageSize: 20,
-  total: 0,
+})
+const count = ref<number | null>(null)
+const countLoading = ref(false)
+const hasNext = computed(() => records.value.length >= pagination.pageSize)
+const summaryMethod = createSummaryMethod({
+  moneyProps: ['commissionableAmount', 'commissionAmount', 'reversedAmount'],
 })
 
 const appliedQuery = ref<CommissionRecordQuery>({ ...DEFAULTS })
@@ -282,14 +290,15 @@ async function fetchRecords() {
       ...appliedQuery.value,
       pageNo: pagination.current,
       pageSize: pagination.pageSize,
+      withTotal: false,
     })
     if (seq !== requestSeq) return
     records.value = result.items
-    pagination.total = result.total
+    count.value = null
   } catch (error) {
     if (seq !== requestSeq) return
     records.value = []
-    pagination.total = 0
+    count.value = null
     errorMessage.value = error instanceof ApiError ? error.message : '加载分润明细失败'
     ElMessage.error(errorMessage.value)
   } finally {
@@ -332,8 +341,15 @@ function handleReset(query: FilterQuery) {
   void fetchRecords()
 }
 
-function handleCurrentChange(page: number) {
-  pagination.current = page
+function handlePrevPage() {
+  if (pagination.current <= 1) return
+  pagination.current -= 1
+  void fetchRecords()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pagination.current += 1
   void fetchRecords()
 }
 
@@ -341,6 +357,29 @@ function handleSizeChange(size: number) {
   pagination.pageSize = size
   pagination.current = 1
   void fetchRecords()
+}
+
+function handleJumpPage(page: number) {
+  pagination.current = page
+  void fetchRecords()
+}
+
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await listCommissionRecords({
+      ...appliedQuery.value,
+      pageNo: 1,
+      pageSize: 1,
+      withTotal: true,
+    })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '查询总条数失败，请稍后重试')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 function openDetail(recordId: number) {
@@ -380,7 +419,7 @@ void loadRuleContexts()
 </script>
 
 <template>
-  <div class="commission-record-page">
+  <div class="commission-record-page document-page">
     <PageHeader title="分润明细" subtitle="只读查询正向分润明细，支持统一时间筛选与受控 CSV 导出">
       <template #extra>
         <ExportCsvButton
@@ -456,7 +495,7 @@ void loadRuleContexts()
       </div>
     </DocumentFilterBar>
 
-    <div class="apple-card">
+    <div class="apple-card table-card">
       <el-alert
         v-if="errorMessage"
         class="page-alert"
@@ -472,6 +511,8 @@ void loadRuleContexts()
         :data="records"
         row-key="id"
         :default-sort="defaultSort"
+        show-summary
+        :summary-method="summaryMethod"
         @sort-change="handleSortChange"
       >
         <el-table-column prop="id" label="明细 ID" width="130" sortable="custom">
@@ -587,7 +628,7 @@ void loadRuleContexts()
             <span class="tabular-nums">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right">
+        <el-table-column label="操作" width="100" fixed="right" align="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openDetail(row.id)">查看详情</el-button>
           </template>
@@ -597,15 +638,17 @@ void loadRuleContexts()
         </template>
       </el-table>
 
-      <div class="table-pagination">
-        <el-pagination
-          layout="total, sizes, prev, pager, next"
-          :current-page="pagination.current"
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pagination.current"
+          :has-next="hasNext"
           :page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          :total="pagination.total"
-          @current-change="handleCurrentChange"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
           @size-change="handleSizeChange"
+          @jump="handleJumpPage"
         />
       </div>
     </div>
@@ -671,9 +714,10 @@ void loadRuleContexts()
   font-size: 12px;
 }
 
-.table-pagination {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 12px;
 }
 </style>

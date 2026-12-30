@@ -188,11 +188,14 @@ public class TenantCommissionController {
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String sortDir) {
+            @RequestParam(required = false) String sortDir,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(commissionQueryService.pageRecords(
-                new CommissionRecordQuery(orderId, beneficiaryDistributorId, status, commissionType,
-                        timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir)));
+        CommissionRecordQuery query = new CommissionRecordQuery(orderId, beneficiaryDistributorId, status,
+                commissionType, timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir);
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? commissionQueryService.pageRecords(query, false)
+                : commissionQueryService.pageRecords(query));
     }
 
     @SaCheckPermission(value = "commission:record:read", type = IamStpKit.TYPE_TENANT)
@@ -214,11 +217,15 @@ public class TenantCommissionController {
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(required = false) String sortDir) {
+            @RequestParam(required = false) String sortDir,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(commissionQueryService.pageReversals(
-                new CommissionReversalQuery(orderId, reverseOrderId, beneficiaryDistributorId, sourceStatus,
-                        timeField, from, to, page.pageNo(), page.pageSize(), sortBy, sortDir)));
+        CommissionReversalQuery query = new CommissionReversalQuery(orderId, reverseOrderId,
+                beneficiaryDistributorId, sourceStatus, timeField, from, to, page.pageNo(), page.pageSize(),
+                sortBy, sortDir);
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? commissionQueryService.pageReversals(query, false)
+                : commissionQueryService.pageReversals(query));
     }
 
     @SaCheckPermission(value = {"commission:record:read", "export:execute"}, mode = SaMode.AND,

@@ -18,6 +18,8 @@ export interface PageResult<T> {
 export interface PageQuery {
   pageNo?: number
   pageSize?: number
+  /** 是否随列表返回 total（缺省 true；前端正常翻页传 false，点击 ? 时传 true） */
+  withTotal?: boolean
 }
 
 /** 后端 Long 实体 ID：雪花 ID 超出 JS 安全整数，HTTP 层解析后可能为字符串 */

@@ -8,8 +8,11 @@ import DocumentFilterBar, {
   type DocumentFilterQuery,
   type FilterOption,
 } from '@/components/DocumentFilterBar.vue'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import { buildDocumentExportParams } from '@/utils/documentExport'
+import { createSummaryMethod } from '@/utils/tableSummary'
 import { useTableSort } from '@/composables/useTableSort'
 import {
   listSettlementLedger,
@@ -18,6 +21,15 @@ import {
   type SettlementBucket,
   type SettlementLedgerListQuery,
 } from '@/api/settlementAccount'
+import { listTenantOrders } from '@/api/order'
+import { fetchReverseOrders } from '@/api/orderSub'
+import { listWithdrawals } from '@/api/withdrawal'
+import OrderDetailDrawer from '../order/components/OrderDetailDrawer.vue'
+import ReverseOrderDetailDrawer from '../order/components/ReverseOrderDetailDrawer.vue'
+import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
+import SettlementAccountDetailDrawer from './components/SettlementAccountDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 const TIME_FIELD_OPTIONS: FilterOption[] = [
   { label: '记账时间', value: 'createdAt' },
@@ -83,12 +95,27 @@ const appliedQuery = ref<DocumentFilterQuery>({
 const draftFilter = ref<DocumentFilterQuery>({ ...appliedQuery.value })
 
 const rows = ref<LedgerEntryView[]>([])
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
 const searched = ref(false)
+const hasNext = computed(() => rows.value.length >= pageSize.value)
+const summaryMethod = createSummaryMethod({ moneyProps: ['deltaAmount'] })
 const tableRef = ref<TableInstance>()
+
+const orderDetailOpen = ref(false)
+const orderDetailId = ref<EntityId | null>(null)
+const reverseDetailOpen = ref(false)
+const reverseDetailId = ref<EntityId | null>(null)
+const withdrawalDetailOpen = ref(false)
+const withdrawalDetailId = ref<EntityId | null>(null)
+const accountDetailOpen = ref(false)
+const accountDetailDistributorId = ref<EntityId | null>(null)
+const distributorDetailOpen = ref(false)
+const distributorDetailId = ref<EntityId | null>(null)
+const bizLoadingId = ref<EntityId | null>(null)
 
 const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
   defaultSortBy: 'createdAt',
@@ -143,10 +170,12 @@ async function load() {
   }
   loading.value = true
   try {
-    const result = await listSettlementLedger(buildQuery())
+    const result = await listSettlementLedger({ ...buildQuery(), withTotal: false })
     rows.value = result.items ?? []
-    total.value = result.total ?? 0
+    count.value = null
   } catch (error) {
+    rows.value = []
+    count.value = null
     ElMessage.error(error instanceof Error && error.message ? error.message : '加载资金流水失败')
   } finally {
     loading.value = false
@@ -179,10 +208,40 @@ function handleReset(query: DocumentFilterQuery) {
   handleSearch(next)
 }
 
-function handlePageChange(nextPage: number, nextSize: number) {
-  pageNo.value = nextPage
-  pageSize.value = nextSize
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
   void load()
+}
+
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
+  void load()
+}
+
+function handleSizeChange(size: number) {
+  pageSize.value = size
+  pageNo.value = 1
+  void load()
+}
+
+function handleJumpPage(page: number) {
+  pageNo.value = page
+  void load()
+}
+
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const result = await listSettlementLedger({ ...buildQuery(), pageNo: 1, pageSize: 1, withTotal: true })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof Error && error.message ? error.message : '查询总条数失败')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 const exportParams = computed(() =>
@@ -204,6 +263,99 @@ function formatDateTime(value: string | null | undefined): string {
   return value.replace('T', ' ').slice(0, 19)
 }
 
+function openAccountDetail(distributorId: EntityId) {
+  accountDetailDistributorId.value = distributorId
+  accountDetailOpen.value = true
+}
+
+function openDistributorDetail(distributorId: EntityId) {
+  distributorDetailId.value = distributorId
+  distributorDetailOpen.value = true
+}
+
+function openOrderDetail(orderId: EntityId) {
+  orderDetailId.value = orderId
+  orderDetailOpen.value = true
+}
+
+function openReverseDetail(reverseOrderId: EntityId) {
+  reverseDetailId.value = reverseOrderId
+  reverseDetailOpen.value = true
+}
+
+function openWithdrawalDetail(withdrawalId: EntityId) {
+  withdrawalDetailId.value = withdrawalId
+  withdrawalDetailOpen.value = true
+}
+
+async function withBizLoading(row: LedgerEntryView, action: () => Promise<void>) {
+  if (bizLoadingId.value !== null) return
+  bizLoadingId.value = row.id
+  try {
+    await action()
+  } catch (error) {
+    ElMessage.error(error instanceof Error && error.message ? error.message : '加载业务单据明细失败')
+  } finally {
+    bizLoadingId.value = null
+  }
+}
+
+function openBizDetail(row: LedgerEntryView) {
+  if (!row.bizNo || bizLoadingId.value !== null) return
+  if (row.bizType === 'MANUAL_CLEARANCE') {
+    openAccountDetail(row.distributorId)
+    return
+  }
+  void withBizLoading(row, async () => {
+    if (row.bizType === 'COMM_FREEZE' || row.bizType === 'COMM_SETTLE' || row.bizType === 'ARREARS_OFFSET') {
+      const result = await listTenantOrders({
+        orderNo: row.bizNo,
+        pageNo: 1,
+        pageSize: 10,
+        withTotal: false,
+      })
+      const match = (result.items ?? []).find((item) => item.orderNo === row.bizNo) ?? result.items?.[0]
+      if (!match) {
+        ElMessage.warning('未找到对应分销订单')
+        return
+      }
+      openOrderDetail(match.orderId)
+      return
+    }
+    if (
+      row.bizType === 'REV_DEDUCT_FROZEN' ||
+      row.bizType === 'REV_DEDUCT_WITHDRAWABLE' ||
+      row.bizType === 'REV_TO_ARREARS'
+    ) {
+      const result = await fetchReverseOrders({
+        reverseNo: row.bizNo,
+        pageNo: 1,
+        pageSize: 10,
+        withTotal: false,
+      })
+      const match = (result.items ?? []).find((item) => item.reverseNo === row.bizNo) ?? result.items?.[0]
+      if (!match) {
+        ElMessage.warning('未找到对应逆向订单')
+        return
+      }
+      openReverseDetail(match.reverseOrderId)
+      return
+    }
+    const result = await listWithdrawals({
+      withdrawNo: row.bizNo,
+      pageNo: 1,
+      pageSize: 10,
+      withTotal: false,
+    })
+    const match = (result.items ?? []).find((item) => item.withdrawNo === row.bizNo) ?? result.items?.[0]
+    if (!match) {
+      ElMessage.warning('未找到对应提现申请')
+      return
+    }
+    openWithdrawalDetail(match.id)
+  })
+}
+
 const columns = [
   { title: '流水 ID', key: 'id', width: 150 },
   { title: '账户 ID', key: 'accountId', width: 140 },
@@ -223,7 +375,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="settlement-ledger-page">
+  <div class="settlement-ledger-page document-page">
     <PageHeader title="资金流水" subtitle="Append-Only 结算账本流水，支持按记账时间、业务类型与资金桶筛选及受控 CSV 导出">
       <template #extra>
         <ExportCsvButton
@@ -277,7 +429,7 @@ onMounted(() => {
       </div>
     </DocumentFilterBar>
 
-    <div class="apple-card apple-table">
+    <div class="apple-card apple-table table-card">
       <el-table
         ref="tableRef"
         v-loading="loading"
@@ -285,6 +437,8 @@ onMounted(() => {
         :data="rows"
         :default-sort="defaultSort"
         :style="{ width: '100%' }"
+        show-summary
+        :summary-method="summaryMethod"
         @sort-change="handleSortChange"
       >
         <el-table-column prop="id" label="流水 ID" width="150" sortable="custom">
@@ -294,12 +448,28 @@ onMounted(() => {
         </el-table-column>
         <el-table-column prop="accountId" label="账户 ID" width="140" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.accountId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openAccountDetail(row.distributorId)"
+            >
+              {{ row.accountId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="distributorId" label="分销商 ID" width="120" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.distributorId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openDistributorDetail(row.distributorId)"
+            >
+              {{ row.distributorId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="bizType" label="业务类型" width="150" sortable="custom">
@@ -309,7 +479,18 @@ onMounted(() => {
         </el-table-column>
         <el-table-column prop="bizNo" label="业务单号" width="180" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.bizNo || '-' }}</span>
+            <el-button
+              v-if="row.bizNo"
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              :loading="bizLoadingId === row.id"
+              @click="openBizDetail(row as LedgerEntryView)"
+            >
+              {{ row.bizNo }}
+            </el-button>
+            <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column prop="bucket" label="资金桶" width="120" sortable="custom">
@@ -348,21 +529,48 @@ onMounted(() => {
         </template>
       </el-table>
 
-      <div class="pagination-bar">
-        <el-pagination
-          v-model:current-page="pageNo"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @change="handlePageChange"
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pageNo"
+          :has-next="hasNext"
+          :page-size="pageSize"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
+          @size-change="handleSizeChange"
+          @jump="handleJumpPage"
         />
       </div>
     </div>
+
+    <OrderDetailDrawer v-model:open="orderDetailOpen" :order-id="orderDetailId" />
+    <ReverseOrderDetailDrawer
+      v-model:open="reverseDetailOpen"
+      :reverse-order-id="reverseDetailId"
+    />
+    <WithdrawalDetailDrawer
+      v-model:open="withdrawalDetailOpen"
+      :withdrawal-id="withdrawalDetailId"
+    />
+    <SettlementAccountDetailDrawer
+      v-model:open="accountDetailOpen"
+      :distributor-id="accountDetailDistributorId"
+    />
+    <DistributorDetailDrawer
+      :open="distributorDetailOpen"
+      :distributor-id="distributorDetailId"
+      @close="distributorDetailOpen = false"
+    />
   </div>
 </template>
 
 <style scoped>
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .filter-item {
   display: flex;
   flex-direction: column;
@@ -384,9 +592,10 @@ onMounted(() => {
   width: 148px;
 }
 
-.pagination-bar {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   padding-top: 12px;
 }
 </style>

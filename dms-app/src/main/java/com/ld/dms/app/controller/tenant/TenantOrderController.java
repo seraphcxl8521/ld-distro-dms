@@ -75,11 +75,14 @@ public class TenantOrderController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantOrderQueryService.listOrders(
-                new TenantOrderListQuery(orderNo, externalOrderNo, distributorId, orderStatus,
-                        settlementHold, from, to, timeField, sortBy, sortDir, page.pageNo(), page.pageSize())));
+        TenantOrderListQuery query = new TenantOrderListQuery(orderNo, externalOrderNo, distributorId, orderStatus,
+                settlementHold, from, to, timeField, sortBy, sortDir, page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantOrderQueryService.listOrders(query, false)
+                : tenantOrderQueryService.listOrders(query));
     }
 
     @SaCheckPermission(value = {"order:read", "export:execute"}, mode = SaMode.AND, type = IamStpKit.TYPE_TENANT)
@@ -129,12 +132,15 @@ public class TenantOrderController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantOrderQueryService.listOrderItems(
-                new TenantOrderItemListQuery(orderNo, externalOrderNo, distributorId, orderStatus,
-                        settlementHold, externalSkuId, externalCategoryId, from, to, timeField, sortBy, sortDir,
-                        page.pageNo(), page.pageSize())));
+        TenantOrderItemListQuery query = new TenantOrderItemListQuery(orderNo, externalOrderNo, distributorId,
+                orderStatus, settlementHold, externalSkuId, externalCategoryId, from, to, timeField, sortBy, sortDir,
+                page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantOrderQueryService.listOrderItems(query, false)
+                : tenantOrderQueryService.listOrderItems(query));
     }
 
     @SaCheckPermission(value = {"order:read", "export:execute"}, mode = SaMode.AND, type = IamStpKit.TYPE_TENANT)
@@ -204,11 +210,14 @@ public class TenantOrderController {
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false) Integer pageNo,
-            @RequestParam(required = false) Integer pageSize) {
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Boolean withTotal) {
         PageQuery page = PageQuery.of(pageNo, pageSize);
-        return TenantControllerSupport.success(tenantOrderQueryService.listReverseOrders(
-                new TenantReverseOrderListQuery(reverseNo, externalReverseNo, orderId, status,
-                        reverseType, from, to, timeField, sortBy, sortDir, page.pageNo(), page.pageSize())));
+        TenantReverseOrderListQuery query = new TenantReverseOrderListQuery(reverseNo, externalReverseNo, orderId,
+                status, reverseType, from, to, timeField, sortBy, sortDir, page.pageNo(), page.pageSize());
+        return TenantControllerSupport.success(Boolean.FALSE.equals(withTotal)
+                ? tenantOrderQueryService.listReverseOrders(query, false)
+                : tenantOrderQueryService.listReverseOrders(query));
     }
 
     @SaCheckPermission(value = {"order:read", "export:execute"}, mode = SaMode.AND, type = IamStpKit.TYPE_TENANT)

@@ -213,9 +213,13 @@ function openAction(type: DistributorActionType, row: DistributorSummaryView) {
   activeAction.value = type
 }
 
-function handleViewDetail(row: DistributorSummaryView) {
-  detailId.value = row.id
+function openDetailById(id: EntityId) {
+  detailId.value = id
   detailOpen.value = true
+}
+
+function handleViewDetail(row: DistributorSummaryView) {
+  openDetailById(row.id)
 }
 
 function handleActionSuccess(action: DistributorActionType) {
@@ -376,7 +380,11 @@ onMounted(() => {
         </el-table-column>
         <el-table-column label="手机号" width="190">
           <template #default="{ row }">
-            <PiiPlaintextButton :masked-value="row.mobileMasked" :fetcher="() => revealMobile(row)" />
+            <PiiPlaintextButton
+              icon-only
+              :masked-value="row.mobileMasked"
+              :fetcher="() => revealMobile(row)"
+            />
           </template>
         </el-table-column>
         <el-table-column prop="nickname" label="昵称" width="120">
@@ -398,7 +406,17 @@ onMounted(() => {
         </el-table-column>
         <el-table-column label="上级分销商 ID" width="120">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ Number(row.parentId) === 0 ? '根节点' : row.parentId }}</span>
+            <el-button
+              v-if="Number(row.parentId) !== 0"
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openDetailById(row.parentId)"
+            >
+              {{ row.parentId }}
+            </el-button>
+            <span v-else>根节点</span>
           </template>
         </el-table-column>
         <el-table-column prop="depth" label="层级深度" width="100">
@@ -426,7 +444,7 @@ onMounted(() => {
             <span class="tabular-nums">{{ String(row.createdAt ?? '').replace('T', ' ') }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" width="420">
+        <el-table-column label="操作" fixed="right" width="420" align="right">
           <template #default="{ row }">
             <div class="row-actions">
               <el-button link type="primary" size="small" @click="handleViewDetail(row)">
@@ -574,12 +592,18 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0;
 }
 
 .row-actions :deep(.el-button.is-link) {
   padding: 0 4px;
   height: 24px;
+}
+
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .table-pagination {

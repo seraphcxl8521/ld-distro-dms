@@ -303,7 +303,7 @@ onMounted(() => {
             <span class="tabular-nums">{{ formatTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="300" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right" align="right">
           <template #default="{ row }">
             <div class="row-actions">
               <el-button link size="small" @click="openDetail(row)">详情</el-button>
@@ -423,6 +423,7 @@ onMounted(() => {
 .row-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 2px;
 }
 

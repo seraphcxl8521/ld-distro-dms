@@ -44,6 +44,13 @@
 - **无后端 Dashboard 汇总接口约定**：
   - 保持纯前端实现范围，不新增后端统计接口；平台端默认首页为「租户管理」，租户端首页为基于现有分页接口 `total` 拼装的轻量待办工作台，分销商端首页复用 `profile` / `upgrade-progress` / `commission/summary` / `settlement/account`。
 - **分销商列表树状视图**：`DistributorListView` 支持「列表 / 树状」切换；树状模式调用 `GET /api/tenant/v1/distributors/tree` 获取全量扁平列表，前端按 `parentId` 组装层级，支持展开全部/收起全部；筛选条件复用列表筛选参数，后端自动补齐命中节点的祖先节点以保持树结构。
+- **单据查询列表统一约定**：
+  - 列表默认传 `withTotal=false` 跳过 count；左下 `DocumentCountHint` 显示 `共 ? 条`，点击 `?` 复用同一列表接口传 `withTotal=true&pageNo=1&pageSize=1` 取 `total`；`DocumentPager` 提供上一页/下一页、每页条数（10/20/50/100）与跳页，下一页可用性按当前页是否满页判断。
+  - 表格启用 `show-summary` + `utils/tableSummary.ts`，仅对配置的金额/数量列汇总当前页；结算账户列表也已接入同一套合计行、按需计数与分页。
+  - 页面根使用 `document-page` 三段式布局（筛选固定、表格内部滚动、分页固定底部）。
+  - 关联 ID / 单号点击下钻：逆向订单与订单行明细的分销商 ID 打开分销商明细；分销商列表上级 ID、结算账户分销商 ID 同样打开分销商明细；资金流水账户 ID 打开结算账户明细、业务单号按 `bizType` 打开对应分销订单 / 逆向订单 / 提现申请（`MANUAL_CLEARANCE` 打开结算账户明细）。
+  - 分销商列表手机号解密按钮使用 `PiiPlaintextButton` 的 `iconOnly` 模式（仅眼睛图标 + tooltip，不展示文字）。
+  - 所有列表「操作」列右对齐（`align="right"`），多按钮容器使用 `justify-content: flex-end`。
 - **金额、比例与时间契约**：
   - 接口金额为整型分（`Long`），比例为整型万分比（`10000 = 100%`），前端统一通过 `utils/` 纯函数进行无浮点误差的展示与提交转换。
   - 单据查询时间范围遵循左闭右开 `[from, to)` 的 ISO-8601 `LocalDateTime` 格式，导出强制校验已选起止时间且跨度 ≤ 93 天。
@@ -55,7 +62,7 @@
 
 ## 构建与测试
 
-- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，当前 9 个测试文件 55 项，含 `rolePermission`/`distributorTrail`/`documentExport` 3 个纯函数单测文件共 16 项）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
+- `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，当前 12 个测试文件 69 项，含 `rolePermission`/`distributorTrail`/`documentExport`/`tableSummary` 等纯函数单测）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
 - `frontend-mobile`：`pnpm install`、`pnpm type-check`、`pnpm build:h5`、`pnpm build:mp-weixin`。
 - 统一入口：根目录 `make verify-frontend` 依次执行两端检查、单测与构建；交付验收另须结合真实后端执行浏览器核心链路联调验证。
 

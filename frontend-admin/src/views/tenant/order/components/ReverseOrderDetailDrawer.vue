@@ -126,6 +126,9 @@ watch(
             <el-descriptions-item label="关联订单 ID">
               <span class="tabular-nums">{{ detail.orderId }}</span>
             </el-descriptions-item>
+            <el-descriptions-item label="分销商 ID">
+              <span class="tabular-nums">{{ detail.distributorId || '-' }}</span>
+            </el-descriptions-item>
             <el-descriptions-item label="逆向类型">
               {{ typeLabel(detail.reverseType) }}
             </el-descriptions-item>

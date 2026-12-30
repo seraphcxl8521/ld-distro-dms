@@ -11,6 +11,8 @@ import {
   type CallbackSortBy,
 } from '@/api/callbackLog'
 import type { SortDir, EntityId} from '@/api/types'
+import DocumentCountHint from '@/components/DocumentCountHint.vue'
+import DocumentPager from '@/components/DocumentPager.vue'
 import DocumentFilterBar from '@/components/DocumentFilterBar.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -82,10 +84,12 @@ const defaultSort = { prop: 'id', order: 'descending' as const }
 const tableRef = ref<TableInstance>()
 
 const items = ref<CallbackLogItemView[]>([])
-const total = ref(0)
+const count = ref<number | null>(null)
+const countLoading = ref(false)
 const pageNo = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
+const hasNext = computed(() => items.value.length >= pageSize.value)
 
 const drawerOpen = ref(false)
 const selectedLogId = ref<EntityId | null>(null)
@@ -144,23 +148,52 @@ function handleSortChange({ prop, order }: { prop: string | null; order: 'ascend
   void loadCallbacks()
 }
 
-function handleTableChange(next: { current?: number; pageSize?: number }) {
-  const nextPageSize = next.pageSize ?? pageSize.value
-  if (nextPageSize !== pageSize.value) {
-    pageSize.value = nextPageSize
-    pageNo.value = 1
-  } else {
-    pageNo.value = next.current ?? pageNo.value
-  }
+function handlePrevPage() {
+  if (pageNo.value <= 1) return
+  pageNo.value -= 1
   void loadCallbacks()
 }
 
-function handlePageChange(page: number) {
-  handleTableChange({ current: page })
+function handleNextPage() {
+  if (!hasNext.value) return
+  pageNo.value += 1
+  void loadCallbacks()
 }
 
 function handleSizeChange(size: number) {
-  handleTableChange({ pageSize: size })
+  pageSize.value = size
+  pageNo.value = 1
+  void loadCallbacks()
+}
+
+function handleJumpPage(page: number) {
+  pageNo.value = page
+  void loadCallbacks()
+}
+
+async function loadCount() {
+  if (countLoading.value) return
+  countLoading.value = true
+  try {
+    const channelCode = filters.channelCode.trim()
+    const eventId = filters.eventId.trim()
+    const result = await listCallbackLogs({
+      channelCode: channelCode || undefined,
+      eventType: filters.eventType,
+      processStatus: filters.processStatus,
+      eventId: eventId || undefined,
+      from: from.value || undefined,
+      to: to.value || undefined,
+      pageNo: 1,
+      pageSize: 1,
+      withTotal: true,
+    })
+    count.value = result.total ?? 0
+  } catch (error) {
+    ElMessage.error(error instanceof ApiError ? error.message : '查询总条数失败，请稍后重试')
+  } finally {
+    countLoading.value = false
+  }
 }
 
 function openDetail(record: CallbackLogItemView) {
@@ -184,12 +217,13 @@ async function loadCallbacks() {
       sortDir: sortDir.value,
       pageNo: pageNo.value,
       pageSize: pageSize.value,
+      withTotal: false,
     })
     items.value = result.items ?? []
-    total.value = result.total ?? 0
-    if (result.pageNo) pageNo.value = result.pageNo
-    if (result.pageSize) pageSize.value = result.pageSize
+    count.value = null
   } catch (error) {
+    items.value = []
+    count.value = null
     ElMessage.error(error instanceof ApiError ? error.message : '加载回调日志失败，请稍后重试')
   } finally {
     loading.value = false
@@ -202,7 +236,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="callback-log-page">
+  <div class="callback-log-page document-page">
     <PageHeader title="回调日志" subtitle="查看外部渠道回调的验签入库结果、处理状态与失败原因（只读排查，不支持后台重放）" />
 
     <DocumentFilterBar
@@ -316,7 +350,7 @@ onMounted(() => {
             <span class="tabular-nums">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right">
+        <el-table-column label="操作" width="100" fixed="right" align="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openDetail(row)">查看详情</el-button>
           </template>
@@ -326,15 +360,17 @@ onMounted(() => {
         </template>
       </el-table>
 
-      <div class="table-pagination">
-        <el-pagination
-          :current-page="pageNo"
+      <div class="table-footer">
+        <DocumentCountHint :count="count" :loading="countLoading" @request="loadCount" />
+        <DocumentPager
+          :page-no="pageNo"
+          :has-next="hasNext"
           :page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          @current-change="handlePageChange"
+          :loading="loading"
+          @prev="handlePrevPage"
+          @next="handleNextPage"
           @size-change="handleSizeChange"
+          @jump="handleJumpPage"
         />
       </div>
     </div>
@@ -352,9 +388,10 @@ onMounted(() => {
   padding: 8px 12px 12px;
 }
 
-.table-pagination {
+.table-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 12px;
 }
 

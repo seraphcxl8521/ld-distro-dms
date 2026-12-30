@@ -133,7 +133,8 @@ public class DistributorOrderQueryService {
         return new DistributorOrderDetailView(
                 OrderViewConverter.toDistributorSummary(order),
                 OrderViewConverter.toItems(itemRows),
-                OrderViewConverter.toReverseSummaries(reverseRows));
+                OrderViewConverter.toReverseSummaries(reverseRows,
+                        order.getDistributorId() == null ? 0L : order.getDistributorId()));
     }
 
     private static QueryWrapper<DistributionOrderEntity> orderWrapper(long tenantId,
