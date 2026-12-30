@@ -44,7 +44,12 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - 新增 `AssistantSessionEntity`、`AssistantSessionMapper`（含仅参数化的 `@InterceptorIgnore` 过期扫描）、`AssistantMessageEntity`、`AssistantMessageMapper`。
+  - 新增 `AssistantStoreSupport`（BIGINT 字符串严格解析 Fail-Closed、平台租户 0 走 `runAsPlatform`/业务租户走 `runInTenant`）与 `DmsAssistantSessionStore`、`DmsAssistantMessageStore`（`@Component`，类型即 `AssistantSessionStore`/`AssistantMessageStore`，满足 kit `@ConditionalOnMissingBean` 覆盖默认 `JdbcClient` 存储），实现会话创建/按 `(tenantId, userId, audience)` 过滤列表与租户内详情、更新计数、`deleted_at` + `delete_token = id` 软删除、过期清理，以及消息追加、按会话/最近消息查询、👍/👎 反馈更新、`references_json`/`routes_json` 持久化。
+  - 新增 `DmsAssistantSessionStoreTest`（8 例）与 `DmsAssistantMessageStoreTest`（7 例），覆盖本人/受众隔离、软删除标记与恢复、反馈更新、过期清理及非法数字参数拒绝。
 - 验证命令与结果：
+  - `export JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"; mvn -B -ntp -pl dms-assistant test` → `Tests run: 15, Failures: 0, Errors: 0, Skipped: 0` / `BUILD SUCCESS`。
 - 剩余未完成项：
+  - `@MapperScan` 范围（当前 `com.ld.dms.*.infrastructure.mapper` 未覆盖 `com.ld.dms.assistant.store`）与组件扫描联调留待 T19 按计划处理；禁止改动范围内未触碰 `spi/**`、`config/**`、`prompt/**`、`dms-agent/**` 与 `V1__init_schema.sql`。
