@@ -116,6 +116,7 @@
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
 | 2026-12-30 16:43 | R0 环境验证 | R0 约 3 分钟 | MySQL `:18801`（`ld-distro-dms-airetest-mysql`）Flyway V1 31 表 + `demo_seed.sql` 1040 单 + 13 个 `retest_*` 账号与临时租户 `ACC_AI_RETEST_T5`(920)；Redis `:18802`（`ld-distro-dms-airetest-redis`）；主后端 `:18803` 与低限流 `:18805` 6 秒就绪；前端 `:18804` 200、`/.well-known/oauth-authorization-server` 200（issuer `http://127.0.0.1:18804`）；分销商 T1 登录 200、带 `Origin: http://127.0.0.1:18804` 登录 200（已配置 CORS 白名单）、经 `:18804` 登录 200；独立库 `mvn -B -ntp -pl dms-app -am test -Dgroups=integration` 43/43 BUILD SUCCESS | 挂下一轮 5 分钟计时 |
+| 2026-12-30 16:59 | 5 分钟计时巡检 | R4 约 15 分钟；R6 约 8 分钟；R7 约 7 分钟；R8 约 5 分钟 | R4/R6/R7/R8 均 live/working；R5 已完成（37 PASS / 4 FAIL，Low 口径观察）；`:18803`/`:18805`/`:18804` 均 200；工作区仅验收 Spec/计划文档修改 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 16:54 | 5 分钟计时巡检 | R4/R5 约 10 分钟；R6 约 3 分钟；R7 约 2 分钟；R8 约 0 分钟 | R4–R8 均 live/working；R1–R3 已 Passed（18/58/43 PASS）；`:18803`/`:18805`/`:18804` 均 200 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 16:49 | 5 分钟计时巡检 | R1–R5 约 5 分钟 | R1–R5 均 state=ready/liveness=live/activity=working；`:18803`/`:18805` 200、`:18804` 200；工作区暂无未提交改动 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 16:44 | R1–R5 派发登记 | R1–R5 约 0 分钟 | 5 项 `worker-start` 回执全部 `ok:true`、`state=ready`（`codex`） | 已登记台账并挂下一轮 5 分钟计时 |
