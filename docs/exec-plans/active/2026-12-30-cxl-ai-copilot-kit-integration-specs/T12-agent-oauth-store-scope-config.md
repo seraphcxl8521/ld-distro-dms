@@ -46,7 +46,15 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `dms-agent/src/main/java/com/ld/dms/agent/store/`：新增 `OAuthClientEntity`、`OAuthClientMapper`、`DmsOAuthClientStore`（对应 `agt_oauth_client`，MyBatis-Plus `@Select` 显式校验 `tenant_id IS NULL OR tenant_id = #{tenantId}`，无租户上下文时仅匹配全局客户端）；新增 `OAuthGrantEntity`、`OAuthGrantMapper`、`DmsOAuthGrantStore`（对应 `agt_oauth_grant`，全部 SQL 100% `#{}` 参数化；支持本人 `listByOwner`/`revokeByOwner`、租户管理员 `listByTenant`/`revokeByTenant`、`findById`/`rotateRefreshToken`/`markRevoked`/`touchLastUsed`/`findByRefreshTokenHash`，并按租户上下文 `runInTenant`/`runIgnoreTenant` 执行）。
+  - `dms-agent/src/main/java/com/ld/dms/agent/scope/`：新增 `DmsAgentDomains`（5 个只读域 `distributor`/`order`/`commission`/`settlement`/`system` 与 `TenantPermission` 权限映射、中文标签与管理权限码 `iam:user:write`/`iam:user:read`）、`DmsResourceScopeCatalogProvider`（按当前租户运营账号权限动态裁剪可勾选域，拒绝非 `TENANT` 通道）、`DmsWorkspaceMetaProvider`（经 `TenantQueryFacade` 返回真实租户名称）。
+  - `dms-agent/src/main/java/com/ld/dms/agent/config/`：新增 `DmsAgentOAuthConfig`（注册宿主 Store/Scope/Meta Bean 覆盖 kit 默认 `JdbcClient`/`InMemory` 存储，并将 `cxl.ai.oauth.admin-authority` 对齐为 `iam:user:write`），以及覆盖 kit 控制器的 `DmsAgentGrantController`（仅 `TENANT` 通道；本人或具备 `iam:user:read`/`iam:user:write` 的租户管理员查询/撤销本租户授权）、`DmsOAuthAuthorizationController`（`consent-context` 与 `authorize/decision` 拒绝 `PLATFORM`/`DISTRIBUTOR` 通道）。
+  - `dms-agent/src/test/java/com/ld/dms/agent/`：新增 9 个测试类（域权限裁剪、非租户通道拒绝、租户名称、OAuth Client/Grant Store 读写与跨租户隔离、Mapper SQL 参数化守卫、授权控制器管理员视角与通道拦截、Spring 上下文覆盖 kit 默认 Store/Controller）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -DskipTests install -pl dms-common,dms-tenant-iam,dms-distributor,dms-order,dms-commission,dms-settlement,dms-integration,dms-assistant -am` → BUILD SUCCESS（将兄弟模块快照安装到本机 `~/.m2`，使 `-pl dms-agent` 可独立解析）。
+  - `mvn -B -ntp -pl dms-agent test` → `Tests run: 36, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS。
+  - `rg -n '\$\{' dms-agent/src` → 主代码仅注释提及 `JdbcClient`，测试仅 SQL 守卫断言字符串；Mapper 注解 0 `${...}` 插值（由 `OAuthMapperSqlGuardTest` 反射断言）。
+  - `DmsAgentOAuthStoreOverrideTest` 在 Spring 上下文（含 `AgentOAuthAutoConfiguration` + 模拟 `JdbcClient`）中断言 `OAuthClientStore`/`OAuthGrantStore`/`ResourceScopeCatalogProvider`/`WorkspaceMetaProvider`/`AgentGrantController`/`OAuthAuthorizationController` 均解析为宿主 Bean。
+- 剩余未完成项：真实 MySQL 集成测试未在本任务运行（Mapper 持久化由 T21/T22 门禁覆盖）；`dms-app` 的 `@MapperScan` 覆盖 `com.ld.dms.agent.store` 留待 T19 装配；未修改 `dms-agent/.../security/**`、`audit/**`、`api/**`、`tool/**`、`dms-assistant/**` 或业务模块。
