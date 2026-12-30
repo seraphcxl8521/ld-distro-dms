@@ -1,6 +1,6 @@
 # Issue #24 独立集成验收缺陷修复实现计划（PR #25）
 
-- **状态**：Active（B1–B5 并行修复层已派发，2026-12-30 16:23；固定最大 5 并发）
+- **状态**：Active（B1–B5 并行修复层全部完成；B6 合流与核心回归单测已派发，2026-12-30 16:28）
 - **创建日期**：2026-12-30
 - **关联 Issue**：[#24 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、构建期知识包与外部 Agent MCP / OAuth 2.1 网关）](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
 - **关联 Draft PR**：[#25 feat(ai): 全量接入 cxl-ai-copilot-kit（应用内帮助助手、知识包与外部 Agent MCP / OAuth 2.1 网关） (#24)](https://github.com/seraphcxl8521/ld-distro-dms/pull/25)（复用当前分支既有 Draft PR `#25`，因 GitHub 不允许同 head/base 重复创建第二个 PR）
@@ -106,11 +106,13 @@
 | B3 | ctx_9b138c3487dd / task_aaa2e9a811d1 | `../ld-distro-dms-bug-b3` / `fix/ai-b3-web-grants-fix` | `claude`（3） | 2026-12-30 16:23 → 16:26 完成 | Done | `fetchImpl` 包装 `parseJsonPreservingIds` 双保险、域标签对齐 `DmsAgentDomains`（授权页优先后端 `option.label`）、已授权应用表格总宽 1100px；`pnpm type-check` + `pnpm test` 20 文件 109/109 通过；commit `d0e263b`；1440×900 仅按静态列宽求和验证（未做真实浏览器截图）；待 B6 合流 |
 | B4 | ctx_faab4687aac4 / task_a7e5564d3c1d | `../ld-distro-dms-bug-b4` / `fix/ai-b4-platform-audience` | `pi`（2） | 2026-12-30 16:23 → 16:27 完成 | Done | `DmsPrincipalResolver.resolvePlatform()` 的 `superScope=false`，同步平台夹具并新增 `KnowledgeSearchServiceAudienceIsolationTest`；`mvn -B -ntp -pl dms-assistant test` 33/33 通过；commit `9d31f95`；待 B6 合流 |
 | B5 | ctx_d9dcb8511842 / task_4217f5d8db32 | `../ld-distro-dms-bug-b5` / `fix/ai-b5-facade-pagination` | `pi`（1） | 2026-12-30 16:23 → 16:27 完成 | Done | `DistributorReadFacadeImpl` 改用 `Page<>(pageNo, pageSize, false)` + `selectPage`，`.last(` 0 处；`mvn -B -ntp -pl dms-distributor test` 118/118 通过；commit `8b937cd`；待 B6 合流 |
+| B6 | ctx_f4aa15582d15 / task_b5735d27876c | 主工作树 / `seraphcxl8521/接入AI-copilot` | `claude`（3） | 2026-12-30 16:28 | Running | 派发成功；合流 B1–B5 + 双 Advice 回归单测；待回报 |
 
 ### 巡检日志
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
+| 2026-12-30 16:28 | 5 分钟计时巡检（B6 派发） | B1–B5 全部完成（约 3–4 分钟/项），B6 约 0 分钟 | B1 `11b433d`、B2 `f67238c`、B3 `d0e263b`、B4 `9d31f95`、B5 `8b937cd` 均已提交且工作树干净；5 个临时分支/worktree 待 B6 合流清理；B6 已派发 `ctx_f4aa15582d15`（主工作树，`claude`） | 续挂下一轮 5 分钟计时 |
 | 2026-12-30 16:23 | 派发登记 | B1–B5 约 0 分钟 | 5 项 `worker-start` 回执全部 `ok:true`、`state=ready`（B1/B3 `claude`，B2/B4/B5 `pi`）；工作树已按分支切出 | 已登记台账并挂下一轮 5 分钟计时巡检 |
 
 ---
