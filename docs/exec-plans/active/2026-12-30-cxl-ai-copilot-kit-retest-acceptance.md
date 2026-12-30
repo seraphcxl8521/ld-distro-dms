@@ -71,7 +71,7 @@
 | [x] | R4 | P0 | `:18803` | **High D1** + MCP/REST 大范围回归 | MCP `/mcp` & 薄 REST 越权/超限语义状态码、5 业务域代表工具、跨租户/PII/审计回归 | 5 分钟 | 3 | `codex` | [R4](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R4-mcp-rest-d1-and-tools-regression.md) |
 | [x] | R5 | P0 | `:18803`（独占临时租户） | **High D1** + 5 类熔断回归 | 五类秒级熔断（租户停用 suggestions 403、撤销、改密、停用、RBAC 实时回收）复验 | 5 分钟 | 3 | `codex` | [R5](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R5-circuit-breaker-d1-retest.md) |
 | [x] | R6 | P0 | `:18805`（独占 Redis DB 1） | **High D1 / D-A7-01** + 三类限流 | 真实 Redis 三类 429 限流（Agent 工具 `429 + Retry-After`、助手 429、DCR 429 与 DB 隔离）复验 | 4 分钟 | 2 | `codex` | [R6](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R6-redis-ratelimit-429-d1-retest.md) |
-| [ ] | R7 | P0 | `:18804`（无痕上下文 A） | **Medium D-A8-01** + 抽屉回归 | 真实浏览器帮助助手双通道受众隔离（平台 0 `/tenant/*` 路由卡片）、离线 SSE 与 HIG 复验 | 5 分钟 | 3 | `codex` | [R7](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R7-browser-assistant-d2-isolation-retest.md) |
+| [x] | R7 | P0 | `:18804`（无痕上下文 A） | **Medium D-A8-01** + 抽屉回归 | 真实浏览器帮助助手双通道受众隔离（平台 0 `/tenant/*` 路由卡片）、离线 SSE 与 HIG 复验 | 5 分钟 | 3 | `codex` | [R7](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R7-browser-assistant-d2-isolation-retest.md) |
 | [ ] | R8 | P0 | `:18804`（无痕上下文 B） | **High D-A9-01** + Low-1 + Low-2 + 审计 | 真实浏览器 `/oauth/consent` 标签、`/tenant/profile/agent-grants` 19 位 ID 撤销与 1440×900 列宽、操作日志 `agent` 筛选复验 | 5 分钟 | 3 | `codex` | [R8](2026-12-30-cxl-ai-copilot-kit-retest-acceptance-specs/R8-browser-oauth-grants-revoke-and-layout-retest.md) |
 
 ### 阶段 2：汇总判定、质量登记与隔离环境彻底销毁（主任务独占，串行）
@@ -102,13 +102,13 @@
 
 | 任务编号 | dispatchId / sessionId | 验收范围 | 委派智能体（难度） | startedAt | 状态 | 断言统计 / 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | ctx_68e42cd2349c / task_04d79324c6d6 | 静态合规/Low-4/双 Advice/门禁基线 | `codex`（2） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
+| R1 | ctx_68e42cd2349c / task_04d79324c6d6 | 静态合规/Low-4/双 Advice/门禁基线 | `codex`（2） | 2026-12-30 16:44 → 16:52 完成 | Passed | 18 PASS / 0 FAIL / 1 Observation；kit 零脏改动、diff 29 文件 0 越界、Low-4 `.last(` 0 处、0 SQL 拼接/跨模块 Mapper/硬编码密钥、Schema 31 表、知识包 chunks=98、B6 报告 31/31；观察：Spec 所写知识包路径为 `dms-app/src/main/resources/knowledge-bundle/...` 而非 `dms-assistant/.../knowledge/...`，无产品缺陷；只读约束未重跑 Maven |
 | R2 | ctx_6e8ef13b22bc / task_07ed8aa0adc4 | 帮助助手 L0 D1/D2/SSE/持久化 | `codex`（2） | 2026-12-30 16:44 → 16:51 完成 | Passed | 43 PASS / 0 FAIL；D1 异常语义状态码/SSE 非空 JSON/4xx 无 ERROR 堆栈与 D2 平台端严格 PLATFORM 受众隔离闭环通过；5 个自建会话已清理 |
 | R3 | ctx_4d157614afca / task_82a1845531f8 | OAuth 2.1 D1/19位字符串 grant.id/PKCE | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
 | R4 | ctx_6da0c81406f7 / task_5d7cb1675e1f | MCP/REST D1/5 域工具/跨租户/PII/审计 | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
 | R5 | ctx_bc77f7800d1d / task_44ecb162c7dd | 五类秒级熔断（含 D1 租户停用 403） | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
 | R6 | ctx_9d9ff93aacb9 / task_52b9e1a47050 | 三类真实 Redis 429（含 D1 Agent 429） | `codex`（2） | 2026-12-30 16:51 | Running | R2 完成后补位；待回报 |
-| R7 | 待派发 | 浏览器帮助助手 D-A8-01 平台隔离与 HIG | `codex`（3） | - | Pending | - |
+| R7 | ctx_7c489249fd14 / task_079e858c29f6 | 浏览器帮助助手 D-A8-01 平台隔离与 HIG | `codex`（3） | 2026-12-30 16:52 | Running | R1 完成后补位；待回报 |
 | R8 | 待派发 | 浏览器授权页/19位 ID 撤销/1440px 列宽/审计 | `codex`（3） | - | Pending | - |
 
 ### 巡检日志
