@@ -10,6 +10,7 @@ import { commissionRoutes } from './modules/commission'
 import { settlementRoutes } from './modules/settlement'
 import { systemRoutes } from './modules/system'
 import { workbenchRoutes } from './modules/workbench'
+import { resolveRedirect } from '@/utils/redirect'
 
 /** 路由 meta 约定：channel 标识通道，tenant 端 permission 由全局守卫校验 */
 declare module 'vue-router' {
@@ -50,6 +51,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '租户端登录' },
   },
   {
+    path: '/oauth/consent',
+    name: 'oauth-consent',
+    component: () => import('@/views/oauth/OAuthConsentView.vue'),
+    meta: { title: '授权外部智能体访问' },
+  },
+  {
     path: '/403',
     name: 'forbidden',
     component: () => import('@/views/error/ForbiddenView.vue'),
@@ -87,13 +94,6 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
 })
-
-/** 仅接受站内绝对路径，避免开放重定向 */
-function resolveRedirect(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  if (!value.startsWith('/') || value.startsWith('//')) return null
-  return value
-}
 
 router.beforeEach(async (to) => {
   const platformAuth = usePlatformAuthStore()

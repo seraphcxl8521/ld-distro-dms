@@ -52,7 +52,12 @@ async function handleSubmit() {
       // 存储不可用时仅影响顶栏租户标识展示
     }
     const target = resolveRedirect(route.query.redirect)
-    await router.replace(target && target.startsWith('/tenant') ? target : CHANNEL_HOME_PATH.tenant)
+    const isTenantTarget =
+      target !== null &&
+      (target.startsWith('/tenant') ||
+        target === '/oauth/consent' ||
+        target.startsWith('/oauth/consent?'))
+    await router.replace(isTenantTarget ? target : CHANNEL_HOME_PATH.tenant)
   } catch (error) {
     ElMessage.error(error instanceof ApiError ? error.message : '登录失败，请稍后重试')
   } finally {
