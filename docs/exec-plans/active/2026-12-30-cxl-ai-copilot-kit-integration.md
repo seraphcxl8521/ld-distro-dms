@@ -141,7 +141,7 @@
 | T13 | ctx_dd5f1ba5741e / task_903bebdf1c85 | `ld-distro-dms-ai-t13` / `ai/t13-agent-auth-audit` | `claude`（3） | 2026-12-30 14:15 | Merged | 509143f → 490db2c，已清理临时工作树；新增 DmsAgentJwtTokenCodec 待 T21 验证 |
 | T16 | ctx_eab24429b5bb / task_90f9113aeb84 | `ld-distro-dms-ai-t16` / `ai/t16-agent-tools-a` | `claude`（3） | 2026-12-30 14:18 | Merged | cc84bf3 → 7c57fcb，已清理临时工作树 |
 | T17 | ctx_c5320f7b3cf5 / task_6cb7b91560fa | `ld-distro-dms-ai-t17` / `ai/t17-agent-tools-b` | `claude`（3） | 2026-12-30 14:21 | Merged | 3a7bece → bc3f8fa，已清理临时工作树 |
-| T18 | ctx_c99712e8d473 / task_5239b87155d9 | `ld-distro-dms-ai-t18` / `ai/t18-agent-tools-c` | `claude`（3） | 2026-12-30 14:23 | Running | 5 并发池补位（T04a 合流后；首次 selector 未刷新，重试成功） |
+| T18 | ctx_c99712e8d473 / task_5239b87155d9 | `ld-distro-dms-ai-t18` / `ai/t18-agent-tools-c` | `claude`（3） | 2026-12-30 14:23 | Merged | 259b3d7 → 已合流，已清理临时工作树；T01–T18 全部合流 |
 | T15b | ctx_0dbf512c9eb6 / task_308536251008 | `ld-distro-dms-ai-t15b` / `ai/t15b-web-agent-grants` | `claude`（3） | 2026-12-30 14:25 | Merged | 49d0c42 → 3832395，已清理临时工作树；管理员视角 owner 字段后端未暴露，暂显示 `-` |
 | T04b | ctx_651cf572b051 / task_06da8bb0f51f | `ld-distro-dms-ai-t04b` / `ai/t04b-help-tenant-b-platform` | `pi`（2） | 2026-12-30 14:28 | Merged | 0c86e49 → 已合流，已清理临时工作树 |
 | T06a | ctx_5f4d20eec195 / task_8c6f181f76c9 | `ld-distro-dms-ai-t06a` / `ai/t06a-nginx-routes` | `pi`（2） | 2026-12-30 14:30 | Merged | 37fbfd1 → 已合流，已清理临时工作树 |
