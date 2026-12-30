@@ -51,7 +51,11 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `deploy/docker/nginx/default.conf.template`：保留 `/actuator*`、`/internal*`、`/swagger-ui*`、`/v3/api-docs*` 的 `404`；为 8 条精确路径（`/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server`、`/oauth/authorize`、`/oauth/authorize/decision`、`/oauth/token`、`/oauth/register`、`/oauth/revoke`、`/mcp`）新增 `location = ...` 反代至 `http://dms_backend`，透传 `Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`、`Connection ""`；`/mcp` 开启 `proxy_http_version 1.1`、`proxy_buffering off`、`proxy_read_timeout 180s`；`/api/` 保持 `proxy_buffering off` 并将 `proxy_read_timeout` 调至 `180s`；未使用 `/oauth/` 前缀匹配，`/oauth/consent` 仍落入 `location /`。
+  - `deploy/frp/ecs-nginx-https.conf.example`：补充 OAuth 2.1/MCP 精确路由归属内层 Docker Nginx 的说明，`proxy_buffering off` 保持开启，`proxy_read_timeout` 调至 `180s`（覆盖 SSE 与 MCP Streamable HTTP 长连接）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `sed 's/${BACKEND_UPSTREAM}/127.0.0.1:8080/g' deploy/docker/nginx/default.conf.template | docker run -i --rm nginx:1.27-alpine sh -c 'cat > /etc/nginx/conf.d/default.conf && nginx -T'`：退出码 0，输出 `syntax is ok` 与 `test is successful`。
+  - `rg -n "location (=|/|\^~)" deploy/docker/nginx/default.conf.template` 人工核对：8 条精确 back-end 路由与 `/oauth/consent`（命中 `location /`）符合要求。
+- 剩余未完成项：无。真实 `192.168.0.200` / ECS 上的 Nginx 重载与端到端 OAuth/MCP 联调由后续部署验证覆盖。
