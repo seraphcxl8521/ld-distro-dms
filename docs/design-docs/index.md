@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-已完成系统核心架构与模块边界的初期设计决策（状态：`Accepted`）。技术架构总览见 [ARCHITECTURE.md](../../ARCHITECTURE.md)，领域术语定义见 [GLOSSARY.md](../../GLOSSARY.md)。
+已完成系统核心架构、模块边界与 AI 基础库接入等设计决策（状态：`Accepted`）。技术架构总览见 [ARCHITECTURE.md](../../ARCHITECTURE.md)，领域术语定义见 [GLOSSARY.md](../../GLOSSARY.md)。
 
 ## 文档列表
 
@@ -26,6 +26,7 @@
 | [012-commission-rule-application-and-outbox-pipeline.md](012-commission-rule-application-and-outbox-pipeline.md) | Accepted | 分润规则应用层、Redis 规则缓存、双端只读与试算 API、事件乱序防护及全仓 Outbox 异步闭环设计 | 2026-12-28 |
 | [013-document-query-time-fields-and-controlled-export.md](013-document-query-time-fields-and-controlled-export.md) | Accepted | 8 类业务单据时间字段补齐、全仓统一查询/排序契约与双通道同步流式 CSV 受控导出设计 | 2026-12-28 |
 | [014-ops-baseline-and-single-node-deployment.md](014-ops-baseline-and-single-node-deployment.md) | Accepted | `192.168.0.200:10020` 单机 Docker Compose + frp/ECS `:10020` 运维基线、端口收敛、单槽 30 秒发布回滚、备份异机同步与双节点/云托管演进边界 | 2026-12-29 |
+| [015-cxl-ai-copilot-kit-integration.md](015-cxl-ai-copilot-kit-integration.md) | Accepted | 全量接入 `cxl-ai-copilot-kit`（10 模块薄适配、L0/L1 分层与通道边界、V1 压平 31 表 + MyBatis-Plus Store SPI、OAuth 2.1 + 5 域裁剪 + `token_version` 秒级熔断、阶段 1 本地/BuildKit 分发） | 2026-12-30 |
 
 > 编号说明：历史存在两份并列编号的 `011-` ADR（`011-settlement-ledger-withdrawal-and-payout-flow.md` 与 `011-integration-acl-callback-and-payout-spi.md`），属历史并列编号（为保持历史归档链接稳定，不重命名；新 ADR 从 `014` 顺延）。
 

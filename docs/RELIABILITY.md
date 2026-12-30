@@ -1,7 +1,7 @@
 # Reliability
 
 > 职责：记录运行环境、部署拓扑、数据库迁移、备份恢复、可观测性与故障处理方案。
-> 当前状态：单机生产基线已确认（基线日期：2026-12-29，`192.168.0.200:10020` 单机 Docker Compose + frp/阿里云 ECS `:10020` 外网透传，见 [ADR 014](design-docs/014-ops-baseline-and-single-node-deployment.md)）；发布、备份、恢复与告警脚本已落地，实测演练证据以 [QUALITY_SCORE.md](QUALITY_SCORE.md) 登记为准，未实测项保持 `Not measured`。
+> 当前状态：单机生产基线已确认（基线日期：2026-12-29，`192.168.0.200:10020` 单机 Docker Compose + frp/阿里云 ECS `:10020` 外网透传，见 [ADR 014](design-docs/014-ops-baseline-and-single-node-deployment.md)）；Issue #24 起增加 OAuth/MCP 协议端点精确反代与 BuildKit `cxl_kit` 容器内编译分发（见 [ADR 015](design-docs/015-cxl-ai-copilot-kit-integration.md)）；发布、备份、恢复与告警脚本已落地，实测演练证据以 [QUALITY_SCORE.md](QUALITY_SCORE.md) 登记为准，未实测项保持 `Not measured`。
 
 ## 1. 三环境同源策略
 
@@ -37,6 +37,14 @@
 | **密钥与配置注入** | 宿主机受限 `.env`（`chmod 600`，严禁入 Git）启动注入；加密主密钥必须离线加密备份 | 平滑对接云 KMS / Secret Manager |
 
 - **对象存储（导出文件）**：8 类核心单据/流水导出当前为 [ADR 013](design-docs/013-document-query-time-fields-and-controlled-export.md) 的**同步流式 HTTP CSV 下载**（带限流、审计、防公式注入与 PII 脱敏），一期不依赖对象存储；对象存储留待后续推广海报、附件或大批量导出归档等需求出现时再引入。
+
+### Issue #24 AI 协议端点反代与 BuildKit 构建
+
+- **Nginx 精确透传（防劫持 `/oauth/consent`）**：`deploy/docker/nginx/default.conf.template` 保留 `/actuator*`、`/internal*`、`/swagger-ui*`、`/v3/api-docs*` 的 `404` 与 `/api/` 反代（`proxy_buffering off`、`proxy_read_timeout 180s`，覆盖 `/api/assistant/chat/stream` 的 SSE 流），并新增 8 条精确匹配 `location = ...` 反代至 `http://dms_backend`：`/.well-known/oauth-protected-resource`、`/.well-known/oauth-authorization-server`、`/oauth/authorize`、`/oauth/authorize/decision`、`/oauth/token`、`/oauth/register`、`/oauth/revoke` 与 `/mcp`（`/mcp` 关闭缓冲、`proxy_read_timeout 180s`）。严禁使用 `location /oauth/` 或 `location ^~ /oauth/` 前缀匹配，确保前端 SPA 授权确认页 `/oauth/consent` 落入 `location / { try_files ... /index.html; }` 由 `dms-web` 本地提供；`deploy/frp/ecs-nginx-https.conf.example` 同步保持 `proxy_buffering off` 与 `proxy_read_timeout 180s`。
+- **BuildKit `cxl_kit` 容器内编译**：`deploy/docker/backend.Dockerfile` 与 `deploy/docker/web.Dockerfile` 启用 `# syntax=docker/dockerfile:1`；基础库源码通过 BuildKit `additional_contexts` 的 `cxl_kit` 上下文传入（本地 `deploy/local/docker-compose.yml` 默认 `../../../cxl-ai-copilot-kit`，生产 `deploy/prod/single-node/docker-compose.yml` 默认 `../../../../cxl-ai-copilot-kit`，可用 `CXL_AI_COPILOT_KIT_DIR` 覆盖），`Makefile docker-build` 显式传入 `--build-context cxl_kit="$(CXL_AI_COPILOT_KIT_DIR)"`。
+  - 后端镜像：`kb-builder` 阶段在容器内运行知识包编译脚本（输出到 classpath `/knowledge-bundle/`，不进仓库），`builder` 阶段在构建容器的本地 Maven 仓库安装基础库 Java 模块后打包 DMS 10 模块可执行 JAR；基础库源码目录必须可被 BuildKit 访问，否则需先设置 `CXL_AI_COPILOT_KIT_DIR`。
+  - 前端镜像：`kit-builder` 阶段在容器内构建 `@cxl-ai/ai-assistant-core` / `@cxl-ai/ai-assistant-vue`，再构建 `frontend-admin` 产出 `dist/`；仓库与服务镜像不保存预编译 JAR/npm 缓存。
+- **AI 环境变量清单**：Compose 为 `dms-app` 显式透传 `DMS_AI_*` 与 `DMS_AGENT_*` 变量。Spring 配置（`application.yml`）主要消费：`DMS_AI_ENABLED`、`DMS_AI_BASE_URL`、`DMS_AI_API_KEY`、`DMS_AI_MODEL`、`DMS_AI_MAX_TOKENS`、`DMS_AI_TIMEOUT_SECONDS`、`DMS_AI_FIRST_TOKEN_TIMEOUT_SECONDS`、`DMS_AI_RETENTION_DAYS`、`DMS_AI_KNOWLEDGE_DIR`、`DMS_AI_CLEANUP_CRON`、`DMS_AI_RATE_LIMIT_PER_MINUTE`、`DMS_AI_RATE_LIMIT_PER_DAY`；`DMS_AGENT_ENABLED`、`DMS_AGENT_RATE_LIMIT_PER_MINUTE`、`DMS_AGENT_RATE_LIMIT_PER_DAY`、`DMS_AGENT_OAUTH_ISSUER`、`DMS_AGENT_OAUTH_JWT_SECRET`、`DMS_AGENT_DCR_ENABLED`、`DMS_AGENT_ALLOWED_REDIRECT_HOSTS`、`DMS_AGENT_DCR_RATE_LIMIT_PER_MINUTE`、`DMS_AGENT_DCR_RATE_LIMIT_WINDOW_SECONDS`。其中 `DMS_AI_API_KEY` 可留空（自动降级离线知识检索），`DMS_AI_KNOWLEDGE_DIR` 可覆盖 classpath 知识包目录；`prod` profile 下启用 OAuth 时 `ProductionSecurityValidator` 要求注入非占位且至少 32 字节的 `DMS_AGENT_OAUTH_JWT_SECRET` 与非空 `DMS_AGENT_OAUTH_ISSUER`，否则拒绝启动；本地 Compose 仅使用 `local-dev-*` 占位值，真实密钥仅存宿主机受限 `.env`（严禁入 Git）。
 
 ## 3. 数据库迁移与 Schema 变更
 
@@ -87,4 +95,4 @@
 
 ## 维护规则
 
-- 拓扑、备份或运维流程变化时同步更新本文件与 [ADR 014](design-docs/014-ops-baseline-and-single-node-deployment.md)，并将实测演练证据记入 [QUALITY_SCORE.md](QUALITY_SCORE.md)。
+- 拓扑、备份或运维流程变化时同步更新本文件与 [ADR 014](design-docs/014-ops-baseline-and-single-node-deployment.md)，AI 端点反代与构建分发变化同步 [ADR 015](design-docs/015-cxl-ai-copilot-kit-integration.md)，并将实测演练证据记入 [QUALITY_SCORE.md](QUALITY_SCORE.md)。

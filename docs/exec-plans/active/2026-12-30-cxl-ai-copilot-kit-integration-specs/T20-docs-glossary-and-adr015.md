@@ -46,7 +46,19 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 新增 `docs/design-docs/015-cxl-ai-copilot-kit-integration.md`（状态 `Accepted`，2026-12-30）：记录背景与问题、约束、5 项核心决策（四块全量接入与 `dms-assistant`/`dms-agent` 两个薄适配模块、L0/L1 分层与双通道/租户运营账号通道边界、`V1__init_schema.sql` 压平 31 表 + MyBatis-Plus Store SPI、OAuth 2.1 + 5 域裁剪 + `token_version` 秒级熔断、阶段 1 本地/BuildKit `cxl_kit` 分发）、备选方案与影响/验证方式。
+  - 更新 `docs/design-docs/index.md`：登记 `015-cxl-ai-copilot-kit-integration.md`（`Accepted`，2026-12-30）。
+  - 更新 `GLOSSARY.md`：新增「应用内帮助助手与外部智能体（Assistant & External Agent）」上下文及已定稿 4 条术语：**应用内帮助助手（In-App Help Assistant）**、**帮助知识包（Knowledge Bundle）**、**外部智能体（External Agent）**、**委托授权（Delegated Authorization）**，不含实现细节。
+  - 更新 `ARCHITECTURE.md`：同步 10 模块结构（新增 `dms-assistant`、`dms-agent` 两个 AI 薄适配模块与依赖/守卫边界）、31 表数据归属（4 张 AI 相关表与 `tnt_user.token_version`、`agt_oauth_client` 平台表白名单）、知识包构建产物与 Nginx/BuildKit 拓扑差异，并链接 ADR `015`。
+  - 更新 `docs/SECURITY.md`：补充应用内帮助助手 `TENANT`/`PLATFORM` 双通道鉴权与 `assistant-tools: []` L0 边界、外部智能体 OAuth 2.1 + 5 域裁剪 + `token_version` 秒级熔断、PII 二次脱敏、`cmn_audit_log`（`channel='agent'`）审计与 `ProductionSecurityValidator` 生产 Fail-Fast 要求。
+  - 更新 `docs/FRONTEND.md`：补充 `@cxl-ai/ai-assistant-core` / `@cxl-ai/ai-assistant-vue` 本地依赖、按通道 Token 注入且不传 `X-Tenant-Id`、SSE `/api/assistant/chat/stream` 与离线 BM25 降级、`/oauth/consent` 授权确认页、`/tenant/profile/agent-grants` 已授权 AI 应用页与操作日志 `agent` 通道筛选。
+  - 更新 `docs/RELIABILITY.md`：补充 Nginx 8 条精确协议端点反代、`/oauth/consent` 走 SPA 防劫持、`/api/` 与 `/mcp` 关缓冲/长超时、BuildKit `cxl_kit` 容器内编译与 `CXL_AI_COPILOT_KIT_DIR` 覆盖、`DMS_AI_*`/`DMS_AGENT_*` 环境变量清单与生产密钥强校验说明。
+  - 更新 `AGENTS.md`：同步当前状态摘要、10 模块架构与 31 表计数、Issue #24 接入事实与 ADR `015` 索引说明。
 - 验证命令与结果：
-- 剩余未完成项：
+  - 相对 Markdown 链接检查（Node 脚本扫描本次 8 份新增/修改文档）→ `checked 8 docs, 110 relative links, dead=0`，退出码 0。
+  - `GLOSSARY.md` 术语解析（与知识包脚本同正则）→ `glossary terms: 37`，新增 4 条术语名称与英文括注均被识别。
+  - `make build-knowledge && node scripts/build-knowledge-bundle.mjs --check` → 退出码 0：`chunks=98 helpDocs=7 specDocs=1 routes=23 glossary=37 unsupported=0 guards=0`，`KnowledgeBundle check passed: dms-app/src/main/resources/knowledge-bundle`（无用语/语言门禁报错）。
+  - `git diff --check` → 无空白错误；`git status --short` 仅显示本任务 7 个修改文档 + 1 个新增 ADR（未修改任何源码文件与 `docs/QUALITY_SCORE.md`，无预编译产物入库）。
+- 剩余未完成项：无（全量 `make verify`、运维静态校验与 `docs/QUALITY_SCORE.md` 登记留待 T22/T23）。
