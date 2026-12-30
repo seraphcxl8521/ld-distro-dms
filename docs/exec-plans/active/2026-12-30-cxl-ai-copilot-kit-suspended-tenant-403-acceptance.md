@@ -27,6 +27,7 @@
 
 | 巡检时间 | 触发方式 | 在途任务与已运行时长 | 核对结果 | 处置动作 |
 | --- | --- | --- | --- | --- |
+| 2026-12-30 17:41 | 5 分钟计时巡检 | F1-A 约 10 分钟 | F1-A live/working；`:18803` readiness 200；工作区暂无未提交 Spec 记录改动 | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 17:36 | 5 分钟计时巡检 | F1-A 约 5 分钟 | F1-A state=ready/liveness=live/activity=working；`:18803` readiness 200；独立库 `mvn -B -ntp -pl dms-app -am test -Dgroups=integration` 43/43 BUILD SUCCESS（exit=0） | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
 | 2026-12-30 17:30 | 环境核验 | F1-A 待派发 | MySQL/Redis 容器就绪，Flyway 32 表（含 history）、demo_seed 1040 单、`f1_*` 4 账号、租户 930 与角色 `9300201`/`9300202` 实查一致；`:18803` readiness 200、`/.well-known` 200、平台管理员/f1_admin/分销商 T1 登录均 200、`code=0` | 挂下一轮 5 分钟计时 |
 
