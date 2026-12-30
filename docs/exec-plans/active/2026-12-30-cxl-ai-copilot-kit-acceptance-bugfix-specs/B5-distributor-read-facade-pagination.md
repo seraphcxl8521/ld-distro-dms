@@ -43,7 +43,11 @@ A1 静态审计指出本次 PR 在 `dms-distributor/src/main/java/com/ld/dms/dis
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `DistributorReadFacadeImpl.searchDistributors` 移除 `.last("LIMIT " + offset + ", " + pageSize)` 与 `selectList`，改为 `new Page<>(pageNo, pageSize, false)` + `distributorMapper.selectPage(...)`（已有独立 `selectCount`，关闭自动 count）；分页边界校验、空结果短路与返回语义保持不变。
+  - `DistributorReadFacadeImplTest` 将搜索分页用例的桩从 `selectList` 对齐为 `selectPage`，并断言 `current=2`、`size=10`、`searchCount=false` 及分页 wrapper 不含 `LIMIT`。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `rg -n '\.last\(' dms-distributor/src/main/java/com/ld/dms/distributor/application/facade/DistributorReadFacadeImpl.java`：0 处（无匹配，退出码 1）。
+  - `mvn -B -ntp -pl dms-distributor test`：Tests run: 118, Failures: 0, Errors: 0, Skipped: 0，BUILD SUCCESS。
+- 剩余未完成项：无。

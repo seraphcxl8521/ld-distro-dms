@@ -2,6 +2,7 @@ package com.ld.dms.distributor.application.facade;
 
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ld.dms.common.error.BusinessException;
 import com.ld.dms.common.error.ErrorCode;
 import com.ld.dms.common.page.PageResult;
@@ -90,9 +91,11 @@ class DistributorReadFacadeImplTest {
     @SuppressWarnings("unchecked")
     void searchDistributorsBindsTenantAppliesFiltersAndMasksMobile() {
         when(distributorMapper.selectCount(any())).thenReturn(1L);
-        when(distributorMapper.selectList(any())).thenAnswer(invocation -> {
+        when(distributorMapper.selectPage(any(Page.class), any())).thenAnswer(invocation -> {
             assertThat(TenantContext.getTenantId()).isEqualTo(TENANT_ID);
-            return List.of(distributor(7L, DistributorStatus.ACTIVE));
+            Page<DistributorEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of(distributor(7L, DistributorStatus.ACTIVE)));
+            return pageArg;
         });
 
         PageResult<DistributorReadFacade.DistributorSummary> page = facade.searchDistributors(TENANT_ID,
@@ -121,6 +124,19 @@ class DistributorReadFacadeImplTest {
                 .contains("distributor_no");
         assertThat(wrapper.getParamNameValuePairs().values())
                 .contains(TENANT_ID, DistributorStatus.ACTIVE, 3L, "%nick%");
+
+        ArgumentCaptor<Page<DistributorEntity>> pageCaptor = ArgumentCaptor.forClass(Page.class);
+        ArgumentCaptor<AbstractWrapper<DistributorEntity, ?, ?>> pageWrapperCaptor =
+                ArgumentCaptor.forClass(AbstractWrapper.class);
+        verify(distributorMapper).selectPage(pageCaptor.capture(), pageWrapperCaptor.capture());
+        assertThat(pageCaptor.getValue().getCurrent()).isEqualTo(2);
+        assertThat(pageCaptor.getValue().getSize()).isEqualTo(10);
+        assertThat(pageCaptor.getValue().searchCount()).isFalse();
+        QueryWrapper<DistributorEntity> pageWrapper =
+                (QueryWrapper<DistributorEntity>) (Object) pageWrapperCaptor.getValue();
+        assertThat(pageWrapper.getSqlSegment())
+                .contains("tenant_id")
+                .doesNotContain("LIMIT");
     }
 
     @Test
