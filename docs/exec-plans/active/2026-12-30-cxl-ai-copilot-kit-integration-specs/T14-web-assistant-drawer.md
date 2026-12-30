@@ -48,7 +48,17 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 修改 `frontend-admin/vite.config.ts`：开发代理补充 `/.well-known`、`/oauth/authorize`、`/oauth/token`、`/oauth/register`、`/oauth/revoke`、`/mcp` 转发至 `http://127.0.0.1:8080`，保持 `/oauth/consent` 由前端路由处理。
+  - 新增 `frontend-admin/src/api/assistant.ts`：`createDmsAssistantHeaders(channel)` 按通道读取 `dms_tenant_token` / `dms_platform_token`，不包含 `X-Tenant-Id`；`createDmsAssistantClient(getChannel)` 将当前通道 Token 注入 `@cxl-ai/ai-assistant-core` 客户端。
+  - 新增 `frontend-admin/src/components/assistant/AssistantDrawer.vue`（Element Plus `ElDrawer`，520px 宽，浅色 `#F5F5F7` 画布 + 白色卡片 + `#0071E3` 主色；按 `channel` 重建面板以在切换通道时中止旧流并重载对应通道会话）、`AssistantPanel.vue`（`useAssistant` 会话列表/新建/删除、按路由加载推荐问题、SSE 流式输出、停止/重试、历史会话、隐私提示、在线/离线模式徽标、429 友好提示）与 `AssistantMessageBubble.vue`（`splitAssistantContent` 站内链接、路由卡片、`<details>` 引用来源折叠、👍/👎 反馈、降级模式提示）、`assistantDisplay.ts`（`resolveAssistantLinkPath` 开放重定向防护与降级文案）。
+  - 修改 `frontend-admin/src/layouts/AdminLayout.vue`：顶栏右侧新增「帮助助手」入口按钮并挂载 `AssistantDrawer`；租户端账号下拉新增「已授权 AI 应用」项跳转 `/tenant/profile/agent-grants`（平台端不展示）。
+  - 新增单测 `frontend-admin/src/api/__tests__/assistant.spec.ts` 与 `frontend-admin/src/components/assistant/__tests__/assistant.spec.ts`：双通道请求头隔离（含通道切换与无 `X-Tenant-Id`）、离线模式展示与降级文案、推荐问题提问、SSE 增量渲染、429 限流提示与站内链接安全跳转。
 - 验证命令与结果：
+  - `cd frontend-admin && pnpm type-check`：`vue-tsc --noEmit` 通过，退出码 0。
+  - `cd frontend-admin && pnpm test`：15 个测试文件 / 80 个用例全部通过（新增 7 个用例），退出码 0。
+  - `cd frontend-admin && pnpm build`：构建成功（`✓ built in 2.88s`），仅有既有的 chunk 体积提示。
 - 剩余未完成项：
+  - 账号下拉「已授权 AI 应用」跳转的 `/tenant/profile/agent-grants` 路由与页面由 T15b 提供，本分支尚未存在该路由。
+  - 后端 `/api/assistant/*` 接口与 OAuth/MCP 端点尚在其他并行任务中实现，未做联调与真实浏览器 E2E；`AdminLayout` 页面交互未做组件级挂载测试（当前仓库无 jsdom / @vue/test-utils）。

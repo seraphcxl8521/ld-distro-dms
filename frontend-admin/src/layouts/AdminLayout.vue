@@ -4,6 +4,7 @@ import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   ArrowDown,
+  ChatDotRound,
   Connection,
   DataAnalysis,
   Document,
@@ -23,6 +24,7 @@ import { usePlatformAuthStore } from '@/stores/platformAuth'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { hasPermission } from '@/utils/permission'
 import ChangePasswordModal from './ChangePasswordModal.vue'
+import AssistantDrawer from '@/components/assistant/AssistantDrawer.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,6 +34,7 @@ const tenantAuth = useTenantAuthStore()
 
 const channel = computed<'platform' | 'tenant'>(() => (route.meta.channel === 'platform' ? 'platform' : 'tenant'))
 const passwordModalOpen = ref(false)
+const assistantOpen = ref(false)
 
 /** 侧边栏图标按业务域映射（标题与权限来自模块化路由 meta） */
 const MENU_ICONS: Record<string, Component> = {
@@ -130,6 +133,10 @@ async function handleAccountMenu(command: string | number | object) {
     passwordModalOpen.value = true
     return
   }
+  if (command === 'agent-grants') {
+    void router.push('/tenant/profile/agent-grants')
+    return
+  }
   if (command === 'logout') {
     loggingOut = true
     const loginPath = channel.value === 'platform' ? '/platform/login' : '/tenant/login'
@@ -208,6 +215,12 @@ watch(
           <span class="page-title">{{ route.meta.title ?? '管理后台' }}</span>
         </div>
         <div class="header-right">
+          <el-button text class="assistant-entry" @click="assistantOpen = true">
+            <span class="assistant-entry-content">
+              <el-icon><ChatDotRound /></el-icon>
+              <span>帮助助手</span>
+            </span>
+          </el-button>
           <el-tag class="channel-tag">{{ channelLabel }}</el-tag>
           <span v-if="identityLabel" class="identity tabular-nums">{{ identityLabel }}</span>
           <el-dropdown placement="bottom-end" @command="handleAccountMenu">
@@ -223,6 +236,10 @@ watch(
                   <el-icon><Lock /></el-icon>
                   <span>修改密码</span>
                 </el-dropdown-item>
+                <el-dropdown-item v-if="channel === 'tenant'" command="agent-grants">
+                  <el-icon><Connection /></el-icon>
+                  <span>已授权 AI 应用</span>
+                </el-dropdown-item>
                 <el-dropdown-item divided command="logout">
                   <el-icon><SwitchButton /></el-icon>
                   <span>退出登录</span>
@@ -237,6 +254,7 @@ watch(
       </main>
     </div>
     <ChangePasswordModal v-model:open="passwordModalOpen" :channel="channel" />
+    <AssistantDrawer v-model="assistantOpen" :channel="channel" />
   </div>
 </template>
 
@@ -356,6 +374,16 @@ watch(
 
 .account-btn {
   color: var(--apple-text);
+}
+
+.assistant-entry {
+  color: var(--apple-text);
+}
+
+.assistant-entry-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .account-btn-content {
