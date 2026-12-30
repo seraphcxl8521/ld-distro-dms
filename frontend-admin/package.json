@@ -25,8 +25,8 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "sass": "^1.85.1",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8",
-    "vitest": "^3.2.4",
-    "vue-tsc": "^2.2.12"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5"
   }
 }

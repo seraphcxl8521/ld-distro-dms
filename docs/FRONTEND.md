@@ -70,6 +70,7 @@
 
 - `frontend-admin`：`pnpm install`、`pnpm type-check`（`vue-tsc --noEmit`）、`pnpm test`（Vitest 核心逻辑单测，覆盖 `rolePermission`/`distributorTrail`/`documentExport`/`tableSummary`/`payee` 等纯函数与 Issue #24 的帮助抽屉/授权确认页/已授权应用页/操作日志筛选等；最新实测文件与用例数见 [QUALITY_SCORE.md](QUALITY_SCORE.md)）、`pnpm build`（`vue-tsc --noEmit && vite build`）。
 - `frontend-mobile`：`pnpm install`、`pnpm type-check`、`pnpm build:h5`、`pnpm build:mp-weixin`。
+- 工具链版本：`frontend-admin` 使用 Vite 8.4.6 + Vitest 5.1.2 + vue-tsc 3.4.5（Node 需 `^22.12.0 || >=24.0.0`）；`frontend-mobile` 因 `@dcloudio/vite-plugin-uni` peer 精确要求保持 Vite 5.2.8，`vue-tsc` 使用 3.4.5。
 - 统一入口：根目录 `make verify-frontend` 依次执行两端检查、单测与构建；交付验收另须结合真实后端执行浏览器核心链路联调验证。
 
 ## 维护规则

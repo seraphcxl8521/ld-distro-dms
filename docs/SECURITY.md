@@ -1,7 +1,7 @@
 # Security
 
 > 职责：记录安全、隐私、权限、接口风控与数据保护约束；安全基线优先于实现便利。
-> 当前状态：系统级安全设计基线已确认（基线日期：2026-12-26）；IAM、分销商、订单、分润（`dms-commission`）、结算与集成模块的安全红线和回归测试已随代码落地；Issue #9 / [ADR 013](design-docs/013-document-query-time-fields-and-controlled-export.md) 的双通道受控导出（白名单查询、93 天时间窗、限流、防公式注入、PII 脱敏与 `SECURITY_AUDIT` 审计）与 Issue #11 的 `frontend-admin` 双通道 RBAC、会话隔离、受控导出与 PII 明文保护已落地；Issue #24 接入 `cxl-ai-copilot-kit` 后的应用内帮助助手双通道鉴权、外部智能体 OAuth 2.1 委托授权与 `token_version` 秒级熔断、PII 二次脱敏、`cmn_audit_log`（`channel='agent'`）审计与生产 Fail-Fast 校验已落地，详见 [ADR 015](design-docs/015-cxl-ai-copilot-kit-integration.md)。日志已对齐实际实现：生产 profile 启用 Spring Boot 3.4 原生 JSON 结构化日志（`logging.structured.format.console: logstash`），`SECURITY_AUDIT` 由 `SecurityAuditLogger` 输出单行 JSON。实测证据见 [QUALITY_SCORE.md](QUALITY_SCORE.md)。
+> 当前状态：系统级安全设计基线已确认（基线日期：2026-12-26）；IAM、分销商、订单、分润（`dms-commission`）、结算与集成模块的安全红线和回归测试已随代码落地；Issue #9 / [ADR 013](design-docs/013-document-query-time-fields-and-controlled-export.md) 的双通道受控导出（白名单查询、93 天时间窗、限流、防公式注入、PII 脱敏与 `SECURITY_AUDIT` 审计）与 Issue #11 的 `frontend-admin` 双通道 RBAC、会话隔离、受控导出与 PII 明文保护已落地；Issue #24 接入 `cxl-ai-copilot-kit` 后的应用内帮助助手双通道鉴权、外部智能体 OAuth 2.1 委托授权与 `token_version` 秒级熔断、PII 二次脱敏、`cmn_audit_log`（`channel='agent'`）审计与生产 Fail-Fast 校验已落地，详见 [ADR 015](design-docs/015-cxl-ai-copilot-kit-integration.md)。日志已对齐实际实现：生产 profile 启用 Spring Boot 3.5 原生 JSON 结构化日志（`logging.structured.format.console: logstash`），`SECURITY_AUDIT` 由 `SecurityAuditLogger` 输出单行 JSON。实测证据见 [QUALITY_SCORE.md](QUALITY_SCORE.md)。
 
 ## 1. 仓库级安全红线
 
@@ -33,7 +33,7 @@
 
 - **敏感字段落库加密**：分销商手机号（`mobile_encrypted`）、提现收款信息（`payee_info_encrypted`）、外部渠道密钥（`secret_encrypted`）统一采用 **AEAD（AES-GCM）** 认证加密存储。
 - **盲索引与默认脱敏**：需精确查重的手机号配套带盐 HMAC 盲索引 `mobile_hash` 建唯一索引；列表与常规详情默认返回脱敏字段（如 `138****1234`），明文查看需独立鉴权并记录审计日志。
-- **全链路追踪与日志红线**：入口过滤器读取或生成 `X-Trace-Id` 回传响应头并写入 MDC（请求结束务必清理防线程池串染）；生产 profile 通过 Spring Boot 3.4 原生 `logging.structured.format.console: logstash` 输出 JSON 结构化日志（MDC 中 `traceId` 自动作为 JSON 字段），安全审计日志由 `dms-common` 的 `SecurityAuditLogger` 输出单行 JSON；严禁在日志或异常堆栈中打印密码、Token、`Authorization` 头、完整手机号、银行卡号或渠道密钥。
+- **全链路追踪与日志红线**：入口过滤器读取或生成 `X-Trace-Id` 回传响应头并写入 MDC（请求结束务必清理防线程池串染）；生产 profile 通过 Spring Boot 3.5 原生 `logging.structured.format.console: logstash` 输出 JSON 结构化日志（MDC 中 `traceId` 自动作为 JSON 字段），安全审计日志由 `dms-common` 的 `SecurityAuditLogger` 输出单行 JSON；严禁在日志或异常堆栈中打印密码、Token、`Authorization` 头、完整手机号、银行卡号或渠道密钥。
 - **操作审计持久化与查询**：`SecurityAuditLogger` 通过 `SecurityAuditSink` 将审计事件写入 `cmn_audit_log`（位于 `V1__init_schema.sql`，只追加、独立事务写入，失败不影响主业务）；租户端「系统与集成 → 操作日志」页面按 `tenant_id` 隔离只读查询（需 `audit:read` 权限，租户管理员角色包含该权限）。覆盖登录/登出/改密、租户账号与角色、平台租户与管理员、分销商操作与 PII 解密、租户设置、渠道配置、受控导出、提现审批/驳回/终止、打款重试、账户止付/解冻、人工核销，以及外部智能体工具调用与委托授权撤销；`detail` 严禁包含明文 PII、密码、Token 或密钥。
 - **AI 审计与脱敏（Issue #24 落地）**：`DmsAiAuditSink` 将外部智能体工具调用与 `AGENT_GRANT_REVOKED` 写入 `cmn_audit_log`（`channel='agent'`），`detail` 经 `PiiSanitizer` 脱敏并截断，仅记录 `clientId`/`grantId`/`latencyMs`/`result` 等必要元数据；操作日志页面支持按 `agent`（外部智能体）通道筛选。外部智能体工具结果统一经 `PiiSanitizer` 二次脱敏，且永不提供明文隐私查看能力；应用内帮助助手不读取实时业务单据或敏感个人数据。
 
