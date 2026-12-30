@@ -48,6 +48,14 @@
             <artifactId>dms-integration</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.ld.dms</groupId>
+            <artifactId>dms-assistant</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.ld.dms</groupId>
+            <artifactId>dms-agent</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
