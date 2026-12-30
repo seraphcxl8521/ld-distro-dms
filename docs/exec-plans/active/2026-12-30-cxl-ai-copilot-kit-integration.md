@@ -150,7 +150,8 @@
 | T19 | ctx_5653cbf59759 / task_51ccb8fa4a74 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `claude`（3） | 2026-12-30 14:45 | Merged | a0bf898；SourceArchitectureGuardTest+SchemaGateTest 17/17 |
 | T20 | ctx_7e3ccff5a27d / task_56d818922c5f | 主工作树 / `seraphcxl8521/接入AI-copilot` | `pi`（2） | 2026-12-30 14:50 | Merged | fb06bc1；110 相对链接 0 死链，GLOSSARY 37 词 |
 | T21 | ctx_ca47705e7e28 / task_a9743fb49e36 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `claude`（3） | 2026-12-30 14:56 | Merged | 089b678；新测试 11/11 通过 |
-| T22 | ctx_20560ddbfd75 / task_1ef2ef5714c3 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `pi`（2） | 2026-12-30 15:00 | Running | 收口层串行 |
+| T22 | ctx_20560ddbfd75 / task_1ef2ef5714c3 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `pi`（2） | 2026-12-30 15:00 | Merged | e4bd192；`make verify` 退出码 0（后端 1414/1414，前端 admin 105/105）；compose/nginx/docker build --check 全部通过 |
+| T23 | 待派发 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `pi`（1） | 2026-12-30 15:14 | Running | 收口层串行 |
 | T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Merged | dcb1b50 → 026b166，已清理临时工作树 |
 
 ### 巡检日志
@@ -159,6 +160,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-30 15:03 | 用户追问后补检 | T22 在途约 3 分钟 | `worker-show`：state=ready/outcome=in_progress/liveness=live/activity=working；`worker-read`：正在核对 deploy 静态校验与 `make verify`；台账显示 T01–T21 已全部合流，无其他在途任务 | 记录本次巡检；T22 未满 25 分钟，不干预 |
 | 2026-12-30 15:09 | 5 分钟计时巡检 | T22 在途约 9 分钟 | `worker-show`：in_progress/live/working；`worker-read`：正在做 nginx 模板校验（docker run nginx:1.27-alpine） | 未满 25 分钟，不干预；续挂下一轮 5 分钟计时 |
+| 2026-12-30 15:13 | T22 worker_done 触发核对 | T22 在途约 13 分钟完成 | `make verify` 退出码 0、后端 1414 测试全过、compose/nginx/build --check 全过；临时 kit 软链已清理 | 核验 e4bd192 与工作区干净，派发 T23 |
 
 ---
 
