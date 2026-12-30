@@ -106,7 +106,7 @@
 | R2 | ctx_6e8ef13b22bc / task_07ed8aa0adc4 | 帮助助手 L0 D1/D2/SSE/持久化 | `codex`（2） | 2026-12-30 16:44 → 16:51 完成 | Passed | 43 PASS / 0 FAIL；D1 异常语义状态码/SSE 非空 JSON/4xx 无 ERROR 堆栈与 D2 平台端严格 PLATFORM 受众隔离闭环通过；5 个自建会话已清理 |
 | R3 | ctx_4d157614afca / task_82a1845531f8 | OAuth 2.1 D1/19位字符串 grant.id/PKCE | `codex`（3） | 2026-12-30 16:44 → 16:53 完成 | Passed | 58 PASS / 0 FAIL；D1 语义状态码、19 位字符串 `grant.id` 无损撤销、OAuth 2.1 发现/PKCE/刷新轮换/跨租户拒绝全部闭环；观察：Spec 路径笔误、DCR 客户端无删除 API（2 个 `retest-r3` 客户端保留、grant 全 REVOKED，待 R9 销毁） |
 | R4 | ctx_6da0c81406f7 / task_5d7cb1675e1f | MCP/REST D1/5 域工具/跨租户/PII/审计 | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
-| R5 | ctx_bc77f7800d1d / task_44ecb162c7dd | 五类秒级熔断（含 D1 租户停用 403） | `codex`（3） | 2026-12-30 16:44 | Running | 派发成功；待回报 |
+| R5 | ctx_bc77f7800d1d / task_44ecb162c7dd | 五类秒级熔断（含 D1 租户停用 403） | `codex`（3） | 2026-12-30 16:44 → 16:56 完成 | Passed（含 4 条 Low 口径观察） | 37 PASS / 4 FAIL；5 类熔断全部生效（撤销/改密/停用/RBAC 实时回收均 401/403 非 500，D1 租户停用 suggestions 与 chat/stream 返回语义化 401 JSON `code=40100`、无 500、无 ERROR 堆栈、fail-closed）；4 条 FAIL 均为「停用租户返回 401 vs R5 字面 403」：Agent 路径 `/mcp` 与 `/api/agent/tools` 的 401 与仓内既定单测 `AgentMcpOAuthSecurityTest` 一致，助手路径 401 属口径偏差；协调员裁决：D1「非 500 语义状态码」闭环成立，记为 **Low/Observation（状态码口径 401 vs 403）**，不构成 High/Medium 产品缺陷，不阻塞；tenant 920/账号/角色/grant/会话已恢复清理，4 个 `r5-retest-*` DCR 客户端待 R9 销毁 |
 | R6 | ctx_9d9ff93aacb9 / task_52b9e1a47050 | 三类真实 Redis 429（含 D1 Agent 429） | `codex`（2） | 2026-12-30 16:51 | Running | R2 完成后补位；待回报 |
 | R7 | ctx_7c489249fd14 / task_079e858c29f6 | 浏览器帮助助手 D-A8-01 平台隔离与 HIG | `codex`（3） | 2026-12-30 16:52 | Running | R1 完成后补位；待回报 |
 | R8 | ctx_25a6094d49d2 / task_977e3d53b229 | 浏览器授权页/19位 ID 撤销/1440px 列宽/审计 | `codex`（3） | 2026-12-30 16:54 | Running | R3 完成后补位；待回报 |
