@@ -77,7 +77,7 @@ public class DmsPrincipalResolver implements PrincipalResolver {
                 AUDIENCE_PLATFORM,
                 Set.of(PLATFORM_ADMIN_AUTHORITY),
                 Map.of(),
-                true,
+                false,
                 PrincipalContext.ActorType.HUMAN
         ));
     }

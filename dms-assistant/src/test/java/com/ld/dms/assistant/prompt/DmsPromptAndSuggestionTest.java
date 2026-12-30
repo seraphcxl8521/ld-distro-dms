@@ -51,7 +51,7 @@ class DmsPromptAndSuggestionTest {
         PrincipalContext tenant = new PrincipalContext("7", "7001", "TENANT",
                 Set.of("ord:order:read"), Map.of(), false, PrincipalContext.ActorType.HUMAN);
         PrincipalContext platform = new PrincipalContext("0", "1", "PLATFORM",
-                Set.of("PLATFORM_ADMIN"), Map.of(), true, PrincipalContext.ActorType.HUMAN);
+                Set.of("PLATFORM_ADMIN"), Map.of(), false, PrincipalContext.ActorType.HUMAN);
 
         List<String> settlement = provider.suggestedQuestions(tenant, "/tenant/settlement/withdrawals", List.of());
         List<String> platformTenants = provider.suggestedQuestions(platform, "/platform/tenants", List.of());
