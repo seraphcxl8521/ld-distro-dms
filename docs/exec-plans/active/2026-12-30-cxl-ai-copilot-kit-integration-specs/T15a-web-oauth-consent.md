@@ -46,7 +46,15 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 新建 `frontend-admin/src/api/agentOAuth.ts`：基于 `createAgentOAuthClient` 封装 `fetchConsentContext` / `submitAuthorizeDecision` / `fetchAgentGrants` / `revokeAgentGrant`，请求头只注入 `dms_tenant_token`（`Authorization: Bearer`），不透传 `X-Tenant-Id`；导出 5 个业务域中文标签映射（`AGENT_DOMAIN_LABELS` / `agentDomainLabel`）、只读 Scope 中文标签（`agentScopeLabel`）与回调地址协议校验 `isAllowedOAuthRedirect`（仅 http/https）。
+  - 新建 `frontend-admin/src/views/oauth/OAuthConsentView.vue` 与 `frontend-admin/src/views/oauth/useOAuthConsent.ts`：Apple HIG 浅色卡片页；未登录租户账号时跳转 `/tenant/login?redirect=<encodeURIComponent(fullPath)>`，仅登录平台端时展示需使用租户运营账号登录的提示且不自动使用平台 Token；展示应用名称、当前租户、`dms:l1:read` 只读声明与 `resourceScopeOptions.domains` 多选框（默认勾选 `defaultResourceScopes.domains`），支持取消勾选后提交同意、拒绝授权、至少保留 1 个业务域校验、拦截非法回调地址并安全跳转服务端 `redirectUrl`。
+  - 修改 `frontend-admin/src/router/index.ts`：注册独立路由 `/oauth/consent`（不包裹 `AdminLayout`）；`resolveRedirect` 抽至新建 `frontend-admin/src/utils/redirect.ts` 并从 router 继续导出，兼容带 query 的 `/oauth/consent?...` 站内回跳，拒绝 `//`、`/\`、控制字符与外部地址。
+  - 修改 `frontend-admin/src/views/auth/TenantLoginView.vue`：登录成功后允许安全回跳 `/oauth/consent`（含 query），其余仍只回跳 `/tenant/*` 或租户工作台。
+  - 新增 Vitest 单测：`frontend-admin/src/api/__tests__/agentOAuth.spec.ts`（6 项）、`frontend-admin/src/views/oauth/__tests__/oauthConsent.spec.ts`（7 项）、`frontend-admin/src/utils/__tests__/redirect.spec.ts`（3 项）。
 - 验证命令与结果：
+  - `cd frontend-admin && pnpm type-check`：`vue-tsc --noEmit` 退出码 0。
+  - `cd frontend-admin && pnpm test`：Vitest 16 个测试文件、89/89 通过（含新增 16 项）。
 - 剩余未完成项：
+  - 无（`dms-agent` 后端 `/oauth/authorize/decision` 等端点由 T12/T13/T19 合流提供；本任务未做真实浏览器端到端验证）。
