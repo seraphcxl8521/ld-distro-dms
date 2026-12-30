@@ -1,6 +1,7 @@
 # 015 接入通用 AI 基础库 `cxl-ai-copilot-kit`：10 模块薄适配、L0/L1 分层与 31 表基线
 
 - **状态**：Accepted
+- **实现与验收**：已实现并归档（Draft PR #25，尚未合入 `main`）；2026-12-30 独立集成验收 A0–A10 首轮 Failing（220 PASS / 22 FAIL，High×2 + Medium×1）→ 缺陷修复 B1–B7 `make verify` 退出码 0（后端 1426/1426、`frontend-admin` 109/109）→ 定向复测 R0–R9 Passing（424 断言 420 PASS / 4 FAIL 为 R5 Low 口径观察）→ F1 修复停用租户 AI 入口 `403/40302`（`make verify` 后端 1431/1431）→ F1-A 独立集成验收 Passing（93 项 92 PASS / 1 FAIL 为 RB12 Low 口径观察，集成测试 43/43，隔离环境 0 残留）；最新证据见 [QUALITY_SCORE.md](../QUALITY_SCORE.md)
 - **最近更新**：2026-12-30
 - **关联需求**：[GitHub Issue #24](https://github.com/seraphcxl8521/ld-distro-dms/issues/24)
 - **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[GLOSSARY.md](../../GLOSSARY.md)、[SECURITY.md](../SECURITY.md)、[FRONTEND.md](../FRONTEND.md)、[RELIABILITY.md](../RELIABILITY.md)、[001-modular-monolith-and-module-boundaries.md](001-modular-monolith-and-module-boundaries.md)、[002-saas-shared-db-tenant-isolation.md](002-saas-shared-db-tenant-isolation.md)、[004-tech-stack-and-infrastructure.md](004-tech-stack-and-infrastructure.md)、[008-iam-auth-rbac-and-tenant-context.md](008-iam-auth-rbac-and-tenant-context.md)、[014-ops-baseline-and-single-node-deployment.md](014-ops-baseline-and-single-node-deployment.md)、[deploy/README.md](../../deploy/README.md)

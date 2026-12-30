@@ -1,8 +1,10 @@
 # 001 模块化单体与核心模块边界
 
 - **状态**：Accepted
-- **最近更新**：2026-12-26
+- **最近更新**：2026-12-30
 - **关联文档**：[ARCHITECTURE.md](../../ARCHITECTURE.md)、[GLOSSARY.md](../../GLOSSARY.md)
+
+> 后续变更（2026-12-30）：Issue #24 新增 `dms-assistant`、`dms-agent` 两个 AI 薄适配模块，后端扩展为 10 模块，模块边界与依赖方向以 [ARCHITECTURE.md](../../ARCHITECTURE.md) 与 [015-cxl-ai-copilot-kit-integration.md](015-cxl-ai-copilot-kit-integration.md) 为准；本文件保留原 8 模块决策基线。
 
 ## 背景与问题
 
