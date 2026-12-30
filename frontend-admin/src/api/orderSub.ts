@@ -89,11 +89,27 @@ export function fetchOrderItems(params: OrderItemQuery): Promise<PageResult<Orde
   })
 }
 
+/** 租户端：订单行详情 */
+export function getOrderItem(itemId: EntityId): Promise<OrderItemRowView> {
+  return tenantRequest<OrderItemRowView>({
+    url: `${ORDER_ITEM_ENDPOINTS.list}/${itemId}`,
+    method: 'get',
+  })
+}
+
 /** 租户端：逆向订单分页查询 */
 export function fetchReverseOrders(params: ReverseOrderQuery): Promise<PageResult<ReverseOrderSummaryView>> {
   return tenantRequest<PageResult<ReverseOrderSummaryView>>({
     url: REVERSE_ORDER_ENDPOINTS.list,
     method: 'get',
     params,
+  })
+}
+
+/** 租户端：逆向订单详情 */
+export function getReverseOrder(reverseOrderId: EntityId): Promise<ReverseOrderSummaryView> {
+  return tenantRequest<ReverseOrderSummaryView>({
+    url: `${REVERSE_ORDER_ENDPOINTS.list}/${reverseOrderId}`,
+    method: 'get',
   })
 }

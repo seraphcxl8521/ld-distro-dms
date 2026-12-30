@@ -146,6 +146,39 @@ class TenantOrderControllerTest {
     }
 
     @Test
+    void getReverseOrderReturnsSummaryView() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
+        ReverseOrderSummaryView view = new ReverseOrderSummaryView(6001L, "REV6001", "EXTR6001",
+                3001L, ReverseType.RETURN_REFUND, ReverseOrderStatus.REFUNDED, 2000L, true, now, now);
+        when(tenantOrderQueryService.getReverseOrder(6001L)).thenReturn(view);
+
+        mockMvc.perform(get("/api/tenant/v1/reverse-orders/6001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.reverseOrderId").value(6001))
+                .andExpect(jsonPath("$.data.orderId").value(3001))
+                .andExpect(jsonPath("$.data.status").value("REFUNDED"));
+        verify(tenantOrderQueryService).getReverseOrder(6001L);
+    }
+
+    @Test
+    void getOrderItemReturnsRowView() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
+        OrderItemRowView view = new OrderItemRowView(4001L, 3001L, "I1", "SKU1", "CAT1", "商品A",
+                2, 10000L, 9500L, 0, 0L, "ORD3001", "EXT3001", "MALL", 2001L,
+                OrderStatus.RECEIVED, now, now, now, null, null, now);
+        when(tenantOrderQueryService.getOrderItem(4001L)).thenReturn(view);
+
+        mockMvc.perform(get("/api/tenant/v1/orders/items/4001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.itemId").value(4001))
+                .andExpect(jsonPath("$.data.orderId").value(3001))
+                .andExpect(jsonPath("$.data.skuName").value("商品A"));
+        verify(tenantOrderQueryService).getOrderItem(4001L);
+    }
+
+    @Test
     void listReverseOrdersMapsQueryParams() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 1, 1, 10, 0);
         ReverseOrderSummaryView view = new ReverseOrderSummaryView(6001L, "REV6001", "EXTR6001",
@@ -462,6 +495,8 @@ class TenantOrderControllerTest {
         assertPermission("exportOrders", "order:read", "export:execute");
         assertPermission("listOrderItems", "order:read");
         assertPermission("exportOrderItems", "order:read", "export:execute");
+        assertPermission("getReverseOrder", "order:read");
+        assertPermission("getOrderItem", "order:read");
         assertPermission("getOrderDetail", "order:read");
         assertPermission("listReverseOrders", "order:read");
         assertPermission("exportReverseOrders", "order:read", "export:execute");

@@ -179,6 +179,43 @@ class OrderQueryServiceTest {
     }
 
     @Test
+    void getReverseOrderReturnsSummaryAndThrowsNotFoundWhenMissing() {
+        ReverseOrderEntity reverse = reverse(REVERSE_ID, ORDER_ID, ReverseOrderStatus.REFUNDED);
+        when(reverseOrderMapper.selectOne(any(Wrapper.class))).thenReturn(reverse);
+
+        ReverseOrderSummaryView view = tenantOrderQueryService.getReverseOrder(REVERSE_ID);
+
+        assertThat(view.reverseOrderId()).isEqualTo(REVERSE_ID);
+        assertThat(view.orderId()).isEqualTo(ORDER_ID);
+        assertThat(view.status()).isEqualTo(ReverseOrderStatus.REFUNDED);
+
+        when(reverseOrderMapper.selectOne(any(Wrapper.class))).thenReturn(null);
+        assertThatThrownBy(() -> tenantOrderQueryService.getReverseOrder(404L))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void getOrderItemReturnsRowAndThrowsNotFoundWhenMissing() {
+        OrderItemRowEntity row = itemRowEntity(3001L, ORDER_ID);
+        when(orderItemMapper.selectItemRowById(TENANT_ID, 3001L)).thenReturn(row);
+
+        OrderItemRowView view = tenantOrderQueryService.getOrderItem(3001L);
+
+        assertThat(view.itemId()).isEqualTo(3001L);
+        assertThat(view.orderId()).isEqualTo(ORDER_ID);
+        assertThat(view.skuName()).isEqualTo("SKU-A");
+        assertThat(view.orderNo()).isEqualTo("ORD-" + ORDER_ID);
+
+        when(orderItemMapper.selectItemRowById(TENANT_ID, 404L)).thenReturn(null);
+        assertThatThrownBy(() -> tenantOrderQueryService.getOrderItem(404L))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
     void getOrderDetailThrowsNotFoundWhenOrderMissing() {
         when(distributionOrderMapper.selectOne(any(Wrapper.class))).thenReturn(null);
 
@@ -421,6 +458,24 @@ class OrderQueryServiceTest {
         assertThat(wrapper.getSqlSegment())
                 .contains("paid_at >= #{").contains("paid_at < #{")
                 .contains("ORDER BY total_paid_amount ASC,id ASC");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listOrdersSupportsOrderIdSort() {
+        when(distributionOrderMapper.selectPage(any(Page.class), any(Wrapper.class))).thenAnswer(invocation -> {
+            Page<DistributionOrderEntity> pageArg = invocation.getArgument(0);
+            pageArg.setRecords(List.of());
+            pageArg.setTotal(0L);
+            return pageArg;
+        });
+
+        tenantOrderQueryService.listOrders(new TenantOrderListQuery(null, null, null, null, null,
+                null, null, null, "orderId", "DESC", 1, 20));
+
+        ArgumentCaptor<Wrapper<DistributionOrderEntity>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(distributionOrderMapper).selectPage(any(Page.class), wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getSqlSegment()).contains("ORDER BY id DESC");
     }
 
     @Test

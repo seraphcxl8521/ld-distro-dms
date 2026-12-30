@@ -18,6 +18,8 @@ import StatusBadge from '@/components/StatusBadge.vue'
 import type { SortDir } from '@/api/types'
 import { buildDocumentExportParams } from '@/utils/documentExport'
 import { useTableSort } from '@/composables/useTableSort'
+import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 interface PayoutFilterState {
   payoutNo: string
@@ -60,6 +62,8 @@ const PAYOUT_STATUS_OPTIONS = (
 ).map((value) => ({ label: PAYOUT_STATUS_META[value].label, value }))
 
 const loading = ref(false)
+const withdrawalDrawerOpen = ref(false)
+const selectedWithdrawalId = ref<EntityId | null>(null)
 const items = ref<PayoutOrderView[]>([])
 const total = ref(0)
 const pageNo = ref(1)
@@ -241,6 +245,11 @@ function formatDateTime(value?: string | null): string {
   return value.replace('T', ' ').slice(0, 19)
 }
 
+function openWithdrawalDetail(withdrawalId: EntityId) {
+  selectedWithdrawalId.value = withdrawalId
+  withdrawalDrawerOpen.value = true
+}
+
 onMounted(() => {
   const initial = buildQuery(
     { timeField: 'createdAt', sortBy: 'createdAt', sortDir: 'DESC' },
@@ -344,7 +353,9 @@ onMounted(() => {
         </el-table-column>
         <el-table-column prop="withdrawalId" label="关联提现申请ID" width="132" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">#{{ row.withdrawalId }}</span>
+            <el-button link type="primary" size="small" class="id-link" @click="openWithdrawalDetail(row.withdrawalId)">
+              #{{ row.withdrawalId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="attemptNo" label="尝试次数" width="92" sortable="custom">
@@ -417,10 +428,21 @@ onMounted(() => {
         @size-change="handleSizeChange"
       />
     </div>
+
+    <WithdrawalDetailDrawer
+      v-model:open="withdrawalDrawerOpen"
+      :withdrawal-id="selectedWithdrawalId"
+      @changed="loadPayouts"
+    />
   </div>
 </template>
 
 <style scoped>
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .filter-item {
   display: flex;
   flex-direction: column;

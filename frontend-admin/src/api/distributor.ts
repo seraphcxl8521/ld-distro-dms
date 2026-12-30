@@ -149,9 +149,19 @@ export interface TerminateResultView {
   promotedToParentId: EntityId
 }
 
+/** 分销商树查询参数（不分页，对齐 TenantDistributorController#listDistributorTree） */
+export type DistributorTreeQuery = Omit<DistributorPageQuery, 'pageNo' | 'pageSize'>
+
 /** 租户端：分页查询分销商 */
 export function listDistributors(params: DistributorPageQuery): Promise<PageResult<DistributorSummaryView>> {
   return tenantRequest<PageResult<DistributorSummaryView>>({ url: '/distributors', method: 'get', params })
+}
+
+/** 租户端：查询全量分销商扁平列表（前端按 parentId 组装树，筛选时后端补齐祖先节点） */
+export function listDistributorTree(
+  params: DistributorTreeQuery = {},
+): Promise<DistributorSummaryView[]> {
+  return tenantRequest<DistributorSummaryView[]>({ url: '/distributors/tree', method: 'get', params })
 }
 
 /** 租户端：查询分销商详情（详情钩子基础接口） */

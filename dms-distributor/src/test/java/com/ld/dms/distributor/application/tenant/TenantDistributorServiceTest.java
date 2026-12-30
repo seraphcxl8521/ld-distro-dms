@@ -131,6 +131,36 @@ class TenantDistributorServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void listDistributorTreeIncludesAncestorsWhenFiltered() {
+        DistributorEntity root = distributor(100L, DistributorStatus.ACTIVE);
+        root.setNickname("根节点");
+        DistributorEntity child = distributor(101L, DistributorStatus.ACTIVE);
+        child.setParentId(100L);
+        child.setAncestorPath("/0/100/");
+        child.setDepth(1);
+        child.setNickname("子节点");
+        when(distributorMapper.selectList(any(Wrapper.class)))
+                .thenReturn(List.of(child))
+                .thenReturn(List.of(root));
+
+        List<DistributorSummaryView> tree = service.listDistributorTree(new DistributorPageQuery(
+                null, DistributorStatus.ACTIVE, null, null, null, null, null));
+
+        assertThat(tree).extracting(DistributorSummaryView::id).containsExactly(100L, 101L);
+        assertThat(tree).extracting(DistributorSummaryView::parentId).containsExactly(0L, 100L);
+        assertThat(tree.toString()).doesNotContain(RAW_MOBILE);
+
+        ArgumentCaptor<Wrapper<DistributorEntity>> captor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(distributorMapper, times(2)).selectList(captor.capture());
+        assertThat(captor.getAllValues().get(0).getSqlSegment()).contains("status");
+        assertThat(captor.getAllValues().get(1).getSqlSegment()).contains("id IN");
+        assertThat(((QueryWrapper<DistributorEntity>) captor.getAllValues().get(1))
+                .getParamNameValuePairs().values().toString()).contains(String.valueOf(TENANT_ID))
+                .contains("100");
+    }
+
+    @Test
     void getDistributorReturnsMaskedMobileOnly() {
         DistributorEntity entity = distributor(101L, DistributorStatus.ACTIVE);
         when(distributorMapper.selectOne(any())).thenReturn(entity);

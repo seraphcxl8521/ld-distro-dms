@@ -19,6 +19,8 @@ import StatusBadge from '@/components/StatusBadge.vue'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
 import { useTableSort } from '@/composables/useTableSort'
 import OrderDetailDrawer from './components/OrderDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 type StatusBadgeTone = 'success' | 'warning' | 'error' | 'info' | 'neutral'
 
@@ -94,6 +96,8 @@ let requestSeq = 0
 
 const detailOpen = ref(false)
 const detailOrderId = ref<number | null>(null)
+const distributorDetailOpen = ref(false)
+const distributorDetailId = ref<EntityId | null>(null)
 const tableRef = ref<TableInstance>()
 
 const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
@@ -237,6 +241,11 @@ function openDetail(orderId: number) {
   detailOpen.value = true
 }
 
+function openDistributorDetail(distributorId: EntityId) {
+  distributorDetailId.value = distributorId
+  distributorDetailOpen.value = true
+}
+
 onMounted(() => {
   void loadOrders()
 })
@@ -353,6 +362,11 @@ onMounted(() => {
               </el-button>
             </template>
           </el-table-column>
+          <el-table-column prop="orderId" label="订单ID" width="100" sortable="custom">
+            <template #default="{ row }">
+              <span class="tabular-nums">{{ row.orderId }}</span>
+            </template>
+          </el-table-column>
           <el-table-column prop="externalOrderNo" label="外部订单号" width="170" sortable="custom">
             <template #default="{ row }">
               <span class="tabular-nums">{{ row.externalOrderNo || '-' }}</span>
@@ -365,7 +379,9 @@ onMounted(() => {
           </el-table-column>
           <el-table-column prop="distributorId" label="分销商ID" width="110" align="right" sortable="custom">
             <template #default="{ row }">
-              <span class="tabular-nums">{{ row.distributorId }}</span>
+              <el-button link type="primary" size="small" class="id-link" @click="openDistributorDetail(row.distributorId)">
+                {{ row.distributorId }}
+              </el-button>
             </template>
           </el-table-column>
           <el-table-column prop="isSelfPurchase" label="是否自购" width="90" sortable="custom">
@@ -466,6 +482,11 @@ onMounted(() => {
     </div>
 
     <OrderDetailDrawer v-model:open="detailOpen" :order-id="detailOrderId" />
+    <DistributorDetailDrawer
+      :open="distributorDetailOpen"
+      :distributor-id="distributorDetailId"
+      @close="distributorDetailOpen = false"
+    />
   </div>
 </template>
 
@@ -515,6 +536,11 @@ onMounted(() => {
 }
 
 .order-no-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.id-link {
   padding: 0;
   font-variant-numeric: tabular-nums;
 }

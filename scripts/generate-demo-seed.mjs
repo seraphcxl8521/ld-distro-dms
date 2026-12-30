@@ -260,7 +260,7 @@ function emitSql() {
   lines.push('-- 仅允许在本地/演示等非生产环境通过 make demo-up 或显式 sql.init 加载；');
   lines.push('-- prod Profile 由 DemoSeedGuard 强制禁止加载本目录。');
   lines.push('-- 所有手机号与密文均为演示占位值，不包含任何真实个人数据或密钥。');
-  lines.push('-- 覆盖租户 1（2 级分销，480 单）与租户 2（3 级分销，560 单），商品为吉利/领克/极氪 4S 店目录；');
+  lines.push('-- 覆盖租户 1（领克，2 级分销，480 单）与租户 2（极氪，3 级分销，560 单），商品为领克/极氪 4S 店目录；');
   lines.push('-- 订单时间范围 2026-07 ~ 2026-12，两租户业务数据互不重复，全部 INSERT IGNORE 幂等写入。');
   lines.push('-- ============================================================================');
   lines.push('');
@@ -305,7 +305,7 @@ const TENANTS = [
     seedLabel: 'demo-seed-tenant-1',
     tenantId: 1,
     tenantCode: 'DEMO_TENANT',
-    tenantName: '吉利领克示范4S店',
+    tenantName: '领克汽车示范4S店',
     contactName: '演示联系人甲',
     contactPhone: '13800000000',
     settingId: 1001,
@@ -375,7 +375,7 @@ const TENANTS = [
     callbackIdBase: 1700001,
     channelIds: { MALL_WEBHOOK: 6001, PAYOUT_WECHAT: 6002, PAYOUT_ALIPAY: 6003, PAYOUT_BANK: 6004 },
     appKeyPrefix: 'demo-app-key-t1',
-    distributorNamePrefix: '吉利领克',
+    distributorNamePrefix: '领克',
     storeNames: ['城东店', '城西店', '高新区店', '南湖店', '北岸店'],
     givenNames: ['张伟', '李娜', '王强', '赵敏', '刘洋', '陈静', '杨帆', '黄磊', '周婷', '吴昊',
       '徐欣', '孙悦', '马超', '朱琳', '胡军', '郭燕', '何涛', '高峰', '林雪', '罗宇'],
@@ -406,15 +406,14 @@ const TENANTS = [
         config: { strategyType: 'MULTI_LEVEL_RATE', calculationMode: 'RATE_BPS', levelRates: { 1: 300, 2: 100 } } },
     ],
     catalog: [
-      { skuId: 'T1-SKU-GEELY-001', name: '吉利星越L 2026款 2.0T 旗舰版', categoryId: 'T1-CAT-GEELY', price: 17580000, kind: 'vehicle' },
-      { skuId: 'T1-SKU-GEELY-002', name: '吉利星瑞 2026款 1.5T 豪华型', categoryId: 'T1-CAT-GEELY', price: 11980000, kind: 'vehicle' },
-      { skuId: 'T1-SKU-GEELY-003', name: '吉利银河E5 2026款 530km 远航版', categoryId: 'T1-CAT-GEELY', price: 13580000, kind: 'vehicle' },
       { skuId: 'T1-SKU-LYNK-001', name: '领克08 EM-P 2026款 245km 四驱版', categoryId: 'T1-CAT-LYNK', price: 21880000, kind: 'vehicle' },
       { skuId: 'T1-SKU-LYNK-002', name: '领克03+ 2026款 2.0T 性能版', categoryId: 'T1-CAT-LYNK', price: 17680000, kind: 'vehicle' },
-      { skuId: 'T1-SKU-ACC-001', name: '吉利原厂全包围脚垫', categoryId: 'T1-CAT-ACC', price: 39900, kind: 'accessory' },
+      { skuId: 'T1-SKU-LYNK-003', name: '领克Z20 2026款 长续航版', categoryId: 'T1-CAT-LYNK', price: 15280000, kind: 'vehicle' },
+      { skuId: 'T1-SKU-LYNK-004', name: '领克09 EM-P 2026款 2.0T 远航版', categoryId: 'T1-CAT-LYNK', price: 24680000, kind: 'vehicle' },
+      { skuId: 'T1-SKU-ACC-001', name: '领克原厂全包围脚垫', categoryId: 'T1-CAT-ACC', price: 39900, kind: 'accessory' },
       { skuId: 'T1-SKU-ACC-002', name: '领克定制车衣车膜套餐', categoryId: 'T1-CAT-ACC', price: 398000, kind: 'accessory' },
       { skuId: 'T1-SKU-ACC-003', name: '4S店通用行车记录仪', categoryId: 'T1-CAT-ACC', price: 69900, kind: 'accessory' },
-      { skuId: 'T1-SKU-SVC-001', name: '基础保养套餐（机油机滤）', categoryId: 'T1-CAT-SVC', price: 59900, kind: 'service' },
+      { skuId: 'T1-SKU-SVC-001', name: '领克专属保养套餐（机油机滤）', categoryId: 'T1-CAT-SVC', price: 59900, kind: 'service' },
       { skuId: 'T1-SKU-SVC-002', name: '整车延保服务 2 年', categoryId: 'T1-CAT-SVC', price: 599000, kind: 'service' },
       { skuId: 'T1-SKU-SVC-003', name: '上门取送车服务年卡', categoryId: 'T1-CAT-SVC', price: 129900, kind: 'service' },
       { skuId: 'T1-SKU-SVC-004', name: '新车漆面镀晶服务', categoryId: 'T1-CAT-SVC', price: 199000, kind: 'service' },
@@ -430,7 +429,7 @@ const TENANTS = [
     seedLabel: 'demo-seed-tenant-2',
     tenantId: 2,
     tenantCode: 'DEMO_TENANT_B',
-    tenantName: '极氪领克旗舰4S店',
+    tenantName: '极氪汽车旗舰4S店',
     contactName: '演示联系人乙',
     contactPhone: '13900001000',
     settingId: 2001,
@@ -510,7 +509,7 @@ const TENANTS = [
     callbackIdBase: 1710001,
     channelIds: { MALL_WEBHOOK: 6101, PAYOUT_WECHAT: 6102, PAYOUT_ALIPAY: 6103, PAYOUT_BANK: 6104 },
     appKeyPrefix: 'demo-app-key-t2',
-    distributorNamePrefix: '极氪中心',
+    distributorNamePrefix: '极氪',
     storeNames: ['浦东店', '徐汇店', '虹桥店', '前滩店', '临港店'],
     givenNames: ['陈晨', '刘洋', '周杰', '吴敏', '郑凯', '王芳', '冯涛', '蒋琳', '沈鹏', '韩雪',
       '杨帆', '朱婷', '秦朗', '尤佳', '许诺', '何欢', '吕鑫', '施雨', '张弛', '孔明',
@@ -550,15 +549,15 @@ const TENANTS = [
       { skuId: 'T2-SKU-ZEEKR-001', name: '极氪001 2026款 WE版 100kWh', categoryId: 'T2-CAT-ZEEKR', price: 26900000, kind: 'vehicle' },
       { skuId: 'T2-SKU-ZEEKR-002', name: '极氪7X 2026款 长续航后驱版', categoryId: 'T2-CAT-ZEEKR', price: 23490000, kind: 'vehicle' },
       { skuId: 'T2-SKU-ZEEKR-003', name: '极氪007 2026款 后驱智驾版', categoryId: 'T2-CAT-ZEEKR', price: 20990000, kind: 'vehicle' },
-      { skuId: 'T2-SKU-LYNK-001', name: '领克Z20 2026款 长续航版', categoryId: 'T2-CAT-LYNK', price: 15280000, kind: 'vehicle' },
-      { skuId: 'T2-SKU-LYNK-002', name: '领克09 EM-P 2026款 2.0T 远航版', categoryId: 'T2-CAT-LYNK', price: 24680000, kind: 'vehicle' },
+      { skuId: 'T2-SKU-ZEEKR-004', name: '极氪009 2026款 行政版', categoryId: 'T2-CAT-ZEEKR', price: 43900000, kind: 'vehicle' },
+      { skuId: 'T2-SKU-ZEEKR-005', name: '极氪MIX 2026款 长续航版', categoryId: 'T2-CAT-ZEEKR', price: 27990000, kind: 'vehicle' },
       { skuId: 'T2-SKU-ACC-001', name: '极氪家用充电桩 7kW', categoryId: 'T2-CAT-ACC', price: 499000, kind: 'accessory' },
       { skuId: 'T2-SKU-ACC-002', name: '极氪原厂脚垫', categoryId: 'T2-CAT-ACC', price: 45900, kind: 'accessory' },
       { skuId: 'T2-SKU-ACC-003', name: '极氪定制车衣车膜套餐', categoryId: 'T2-CAT-ACC', price: 428000, kind: 'accessory' },
       { skuId: 'T2-SKU-ACC-004', name: '隐藏式行车记录仪', categoryId: 'T2-CAT-ACC', price: 79900, kind: 'accessory' },
       { skuId: 'T2-SKU-SVC-001', name: '极氪专属保养套餐', categoryId: 'T2-CAT-SVC', price: 66900, kind: 'service' },
       { skuId: 'T2-SKU-SVC-002', name: '三电延保服务 3 年', categoryId: 'T2-CAT-SVC', price: 699000, kind: 'service' },
-      { skuId: 'T2-SKU-SVC-003', name: '上门取送车服务季卡', categoryId: 'T2-CAT-SVC', price: 69900, kind: 'service' },
+      { skuId: 'T2-SKU-SVC-003', name: '极氪上门取送车服务季卡', categoryId: 'T2-CAT-SVC', price: 69900, kind: 'service' },
       { skuId: 'T2-SKU-SVC-004', name: '全车贴膜施工服务', categoryId: 'T2-CAT-SVC', price: 159900, kind: 'service' },
     ],
     withdrawalPlanStatuses: ['PENDING_REVIEW', 'PENDING_REVIEW', 'APPROVED', 'APPROVED', 'REJECTED', 'REJECTED',

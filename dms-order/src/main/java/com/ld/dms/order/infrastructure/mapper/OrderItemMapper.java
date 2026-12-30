@@ -14,4 +14,6 @@ public interface OrderItemMapper extends BaseMapper<OrderItemEntity> {
     List<OrderItemRowEntity> selectItemRows(IPage<OrderItemRowEntity> page, @Param("q") OrderItemRowQuery q);
 
     long selectItemCount(@Param("q") OrderItemRowQuery q);
+
+    OrderItemRowEntity selectItemRowById(@Param("tenantId") long tenantId, @Param("itemId") long itemId);
 }

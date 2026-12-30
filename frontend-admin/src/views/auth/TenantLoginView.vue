@@ -12,6 +12,14 @@ const router = useRouter()
 const auth = useTenantAuthStore()
 
 const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
+const DEMO_ACCOUNTS = [
+  { label: '领克管理员 · demo_admin', tenantCode: 'DEMO_TENANT', username: 'demo_admin' },
+  { label: '领克运营 · demo_operator', tenantCode: 'DEMO_TENANT', username: 'demo_operator' },
+  { label: '领克财务 · demo_finance', tenantCode: 'DEMO_TENANT', username: 'demo_finance' },
+  { label: '极氪管理员 · demo_admin_b', tenantCode: 'DEMO_TENANT_B', username: 'demo_admin_b' },
+  { label: '极氪运营 · demo_operator_b', tenantCode: 'DEMO_TENANT_B', username: 'demo_operator_b' },
+  { label: '极氪财务 · demo_finance_b', tenantCode: 'DEMO_TENANT_B', username: 'demo_finance_b' },
+]
 const form = reactive({
   tenantCode:
     typeof route.query.tenantCode === 'string' ? route.query.tenantCode : demoMode ? 'DEMO_TENANT' : '',
@@ -20,9 +28,10 @@ const form = reactive({
 })
 const submitting = ref(false)
 
-function fillDemoAccount() {
-  form.tenantCode = 'DEMO_TENANT'
-  form.username = 'demo_admin'
+function fillDemoAccount(account: (typeof DEMO_ACCOUNTS)[number]) {
+  form.tenantCode = account.tenantCode
+  form.username = account.username
+  form.password = 'demo1234'
 }
 
 async function handleSubmit() {
@@ -89,7 +98,15 @@ async function handleSubmit() {
       <template v-if="demoMode">
         <el-divider>演示账号</el-divider>
         <div class="demo-accounts">
-          <el-button size="small" plain @click="fillDemoAccount">租户管理员 · DEMO_TENANT</el-button>
+          <el-button
+            v-for="account in DEMO_ACCOUNTS"
+            :key="account.username"
+            size="small"
+            plain
+            @click="fillDemoAccount(account)"
+          >
+            {{ account.label }}
+          </el-button>
         </div>
         <p class="demo-hint">密码仅用于本地 demo 种子账号：{{ form.password }}</p>
       </template>

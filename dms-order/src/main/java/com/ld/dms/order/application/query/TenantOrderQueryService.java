@@ -118,6 +118,26 @@ public class TenantOrderQueryService {
         return OrderViewConverter.toOrderItemRows(rows);
     }
 
+    public ReverseOrderSummaryView getReverseOrder(long reverseOrderId) {
+        long tenantId = TenantContext.requireTenantId();
+        ReverseOrderEntity entity = reverseOrderMapper.selectOne(new QueryWrapper<ReverseOrderEntity>()
+                .eq("tenant_id", tenantId)
+                .eq("id", reverseOrderId));
+        if (entity == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "逆向订单不存在");
+        }
+        return OrderViewConverter.toReverseSummary(entity);
+    }
+
+    public OrderItemRowView getOrderItem(long itemId) {
+        long tenantId = TenantContext.requireTenantId();
+        OrderItemRowEntity row = orderItemMapper.selectItemRowById(tenantId, itemId);
+        if (row == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "订单行不存在");
+        }
+        return OrderViewConverter.toOrderItemRow(row);
+    }
+
     public OrderDetailView getOrderDetail(long orderId) {
         long tenantId = TenantContext.requireTenantId();
         DistributionOrderEntity order = distributionOrderMapper.selectOne(new QueryWrapper<DistributionOrderEntity>()

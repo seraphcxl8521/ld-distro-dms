@@ -16,6 +16,8 @@ import {
 import type { SortDir } from '@/api/types'
 import { buildDocumentFilterQuery } from '@/utils/documentExport'
 import { useTableSort } from '@/composables/useTableSort'
+import OrderDetailDrawer from './components/OrderDetailDrawer.vue'
+import type { EntityId } from '@/api/types'
 
 interface DocumentFilterQuery {
   timeField: string
@@ -106,6 +108,8 @@ const pageSize = ref(20)
 const loading = ref(false)
 const filterResetKey = ref(0)
 const tableRef = ref<TableInstance>()
+const detailOpen = ref(false)
+const detailOrderId = ref<EntityId | null>(null)
 
 const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
   defaultSortBy: 'createdAt',
@@ -228,6 +232,11 @@ function formatDateTime(value: string | null | undefined): string {
   return value ? value.replace('T', ' ') : '-'
 }
 
+function openOrderDetail(orderId: EntityId) {
+  detailOrderId.value = orderId
+  detailOpen.value = true
+}
+
 onMounted(() => {
   void load()
 })
@@ -343,8 +352,20 @@ onMounted(() => {
         style="width: 100%"
         @sort-change="handleSortChange"
       >
-        <el-table-column prop="itemId" label="订单行ID" width="100" sortable="custom" />
-        <el-table-column prop="orderNo" label="系统订单号" width="180" sortable="custom" />
+        <el-table-column prop="itemId" label="订单行ID" width="100" sortable="custom">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" class="id-link" @click="openOrderDetail(row.orderId)">
+              {{ row.itemId }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderNo" label="系统订单号" width="180" sortable="custom">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" class="id-link" @click="openOrderDetail(row.orderId)">
+              {{ row.orderNo }}
+            </el-button>
+          </template>
+        </el-table-column>
         <el-table-column prop="externalOrderNo" label="外部订单号" width="180" sortable="custom">
           <template #default="{ row }">{{ row.externalOrderNo ?? '-' }}</template>
         </el-table-column>
@@ -413,10 +434,17 @@ onMounted(() => {
         />
       </div>
     </div>
+
+    <OrderDetailDrawer v-model:open="detailOpen" :order-id="detailOrderId" />
   </div>
 </template>
 
 <style scoped>
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .filter-item {
   display: flex;
   flex-direction: column;
