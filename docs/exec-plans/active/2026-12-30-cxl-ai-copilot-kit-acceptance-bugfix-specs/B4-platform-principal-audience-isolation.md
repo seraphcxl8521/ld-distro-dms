@@ -44,7 +44,12 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - `dms-assistant/src/main/java/com/ld/dms/assistant/spi/DmsPrincipalResolver.java`：`resolvePlatform()` 返回的 `PrincipalContext` 将 `superScope` 由 `true` 改为 `false`，保留 `tenantId="0"`、`audience="PLATFORM"`、`authorities=Set.of("PLATFORM_ADMIN")`。
+  - `dms-assistant/src/test/java/com/ld/dms/assistant/spi/DmsPrincipalResolverTest.java`：平台端 `superScope` 断言改为 `isFalse()`，测试方法更名为 `resolvesPlatformChannelWithoutSuperScope`。
+  - `dms-assistant/src/test/java/com/ld/dms/assistant/config/DmsAssistantChatServiceTest.java`、`dms-assistant/src/test/java/com/ld/dms/assistant/prompt/DmsPromptAndSuggestionTest.java`：平台端测试夹具 `superScope` 同步改为 `false`。
+  - 新增 `dms-assistant/src/test/java/com/ld/dms/assistant/config/KnowledgeSearchServiceAudienceIsolationTest.java`：验证平台端 `PrincipalContext` 调用 `permittedRoutes` 仅返回 `/platform/*`（0 `/tenant/*`），且租户问题检索 0 命中 `TENANT` 受众文档块（含租户通道可命中的对照断言）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-assistant test`：`Tests run: 33, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`。
+- 剩余未完成项：无。

@@ -52,7 +52,7 @@ class DmsAssistantChatServiceTest {
     @Test
     void bindsPlatformTenantContextOnStreamingWorkerThreadForPlatformChannel() throws Exception {
         assertObservedTenantContext(new PrincipalContext("0", "1", "PLATFORM",
-                Set.of("PLATFORM_ADMIN"), Map.of(), true, PrincipalContext.ActorType.HUMAN), 0L);
+                Set.of("PLATFORM_ADMIN"), Map.of(), false, PrincipalContext.ActorType.HUMAN), 0L);
     }
 
     private void assertObservedTenantContext(PrincipalContext principal, long expectedTenantId) throws Exception {

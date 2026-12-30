@@ -90,7 +90,7 @@ class DmsPrincipalResolverTest {
     }
 
     @Test
-    void resolvesPlatformChannelWithSuperScope() {
+    void resolvesPlatformChannelWithoutSuperScope() {
         String token = issueToken(() -> {
             IamStpKit.PLATFORM.login(PLATFORM_ADMIN_ID);
             return IamStpKit.PLATFORM.getTokenValue();
@@ -105,7 +105,7 @@ class DmsPrincipalResolverTest {
         assertThat(principal.audience()).isEqualTo(DmsPrincipalResolver.AUDIENCE_PLATFORM);
         assertThat(principal.authorities()).containsExactly("PLATFORM_ADMIN");
         assertThat(principal.resourceScopes()).isEqualTo(Map.of());
-        assertThat(principal.superScope()).isTrue();
+        assertThat(principal.superScope()).isFalse();
         assertThat(principal.actorType()).isEqualTo(PrincipalContext.ActorType.HUMAN);
         verify(tenantQueryFacade, never()).isTenantActive(anyLong());
     }
