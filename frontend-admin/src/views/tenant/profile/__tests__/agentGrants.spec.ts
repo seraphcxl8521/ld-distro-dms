@@ -46,7 +46,7 @@ describe('agent grants view logic', () => {
     expect(state.grants.value).toEqual([grant])
     expect(state.loading.value).toBe(false)
     expect(state.loadError.value).toBe('')
-    expect(grantDomainsLabel(grant)).toBe('分销商、订单')
+    expect(grantDomainsLabel(grant)).toBe('分销商、订单与售后')
     expect(grantStatusLabel(grant.status)).toBe('生效中')
     expect(formatGrantTime(grant.createdAt)).toBe('2026-12-30 10:00:00')
     expect(grantDomainsLabel(buildGrant({ resourceScopes: {} }))).toBe('-')

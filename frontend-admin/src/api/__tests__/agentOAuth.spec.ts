@@ -42,15 +42,18 @@ describe('agent oauth api', () => {
     vi.unstubAllGlobals()
   })
 
-  it('exports Chinese labels for the five read-only domains', () => {
+  it('exports Chinese labels matching backend DmsAgentDomains for the five read-only domains', () => {
     expect(AGENT_DOMAIN_LABELS).toEqual({
       distributor: '分销商',
-      order: '订单',
+      order: '订单与售后',
       commission: '分润',
-      settlement: '结算',
-      system: '系统',
+      settlement: '结算与提现',
+      system: '系统与集成',
     })
     expect(agentDomainLabel('distributor')).toBe('分销商')
+    expect(agentDomainLabel('order')).toBe('订单与售后')
+    expect(agentDomainLabel('settlement')).toBe('结算与提现')
+    expect(agentDomainLabel('system')).toBe('系统与集成')
     expect(agentDomainLabel('other')).toBe('other')
     expect(agentScopeLabel('dms:l1:read')).toBe('L1 只读洞察')
   })
@@ -146,6 +149,58 @@ describe('agent oauth api', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/agent/grants')
     expect(fetchMock.mock.calls[1][0]).toBe('/api/agent/grants/42/revoke')
     expect(fetchMock.mock.calls[1][1]?.method).toBe('POST')
+  })
+
+  it('preserves 19-digit snowflake grant IDs from raw JSON numbers through list and revoke', async () => {
+    const rawBody =
+      '{"code":0,"message":"ok","data":[{"id":2138183355545260034,"clientId":"client-dms","clientName":"Claude Desktop","scopes":["dms:l1:read"],"resourceScopes":{"domains":["order"]},"status":"ACTIVE","createdAt":"2026-12-30 10:00:00","lastUsedAt":null,"revokedAt":null,"expiresAt":null}]}'
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit): Promise<Response> =>
+        new Response(rawBody, {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const grants = await fetchAgentGrants()
+    expect(grants).toHaveLength(1)
+    expect(grants[0].id).toBe('2138183355545260034')
+
+    await revokeAgentGrant(grants[0].id)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/agent/grants/2138183355545260034/revoke')
+    expect(fetchMock.mock.calls[1][1]?.method).toBe('POST')
+  })
+
+  it('preserves grant ID when the backend returns it as a JSON string', async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit): Promise<Response> =>
+        new Response(
+          '{"code":0,"message":"ok","data":[{"id":"2138183355545260034","clientId":"client-dms","clientName":"Claude Desktop","scopes":["dms:l1:read"],"resourceScopes":{"domains":["order"]},"status":"ACTIVE","createdAt":null,"lastUsedAt":null,"revokedAt":null,"expiresAt":null}]}',
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const grants = await fetchAgentGrants()
+    expect(grants[0].id).toBe('2138183355545260034')
+
+    await revokeAgentGrant(grants[0].id)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/agent/grants/2138183355545260034/revoke')
+    expect(fetchMock.mock.calls[1][1]?.method).toBe('POST')
+  })
+
+  it('keeps HTTP status and headers when rebuilding JSON error responses', async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit): Promise<Response> =>
+        new Response('{"code":500,"message":"boom","data":{"id":2138183355545260034}}', {
+          status: 500,
+          headers: { 'Content-Type': 'application/json', 'X-Trace-Id': 'trace-1' },
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchAgentGrants()).rejects.toMatchObject({ status: 500, message: 'boom' })
   })
 
   it('allows only http and https callback redirects', () => {

@@ -3,8 +3,8 @@ import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { usePlatformAuthStore } from '@/stores/platformAuth'
-import { AGENT_DOMAIN_LABELS, agentScopeLabel } from '@/api/agentOAuth'
-import { useOAuthConsent } from './useOAuthConsent'
+import { agentScopeLabel } from '@/api/agentOAuth'
+import { domainOptionLabel, useOAuthConsent } from './useOAuthConsent'
 
 const route = useRoute()
 const tenantAuth = useTenantAuthStore()
@@ -36,7 +36,7 @@ const {
 })
 
 function domainLabel(value: string, fallback: string): string {
-  return AGENT_DOMAIN_LABELS[value] ?? fallback
+  return domainOptionLabel(value, fallback)
 }
 
 onMounted(() => {

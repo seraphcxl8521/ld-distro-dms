@@ -6,6 +6,7 @@ import type {
   ConsentContextQuery,
 } from '@/api/agentOAuth'
 import {
+  domainOptionLabel,
   useOAuthConsent,
   type OAuthConsentClient,
   type UseOAuthConsentOptions,
@@ -33,10 +34,10 @@ function buildContext(overrides: Partial<ConsentContext> = {}): ConsentContext {
     resourceScopeOptions: {
       domains: [
         { dimension: 'domains', value: 'distributor', label: '分销商' },
-        { dimension: 'domains', value: 'order', label: '订单' },
+        { dimension: 'domains', value: 'order', label: '订单与售后' },
         { dimension: 'domains', value: 'commission', label: '分润' },
-        { dimension: 'domains', value: 'settlement', label: '结算' },
-        { dimension: 'domains', value: 'system', label: '系统' },
+        { dimension: 'domains', value: 'settlement', label: '结算与提现' },
+        { dimension: 'domains', value: 'system', label: '系统与集成' },
       ],
     },
     defaultResourceScopes: { domains: ['distributor', 'order', 'unavailable'] },
@@ -79,6 +80,18 @@ function baseOptions(overrides: Partial<UseOAuthConsentOptions> = {}): UseOAuthC
 }
 
 describe('oauth consent view logic', () => {
+  it('prefers backend option labels and falls back to unified domain labels', () => {
+    expect(domainOptionLabel('order', '订单与售后')).toBe('订单与售后')
+    expect(domainOptionLabel('order', '后端自定义标签')).toBe('后端自定义标签')
+    expect(domainOptionLabel('order', '')).toBe('订单与售后')
+    expect(domainOptionLabel('order', 'order')).toBe('订单与售后')
+    expect(domainOptionLabel('unknown', '')).toBe('unknown')
+    expect(domainOptionLabel('distributor', '分销商')).toBe('分销商')
+    expect(domainOptionLabel('commission', '')).toBe('分润')
+    expect(domainOptionLabel('settlement', '')).toBe('结算与提现')
+    expect(domainOptionLabel('system', '')).toBe('系统与集成')
+  })
+
   it('loads consent context and selects default resource domains', async () => {
     const { client, fetchConsentContext } = createFakeClient()
     const redirect = vi.fn()

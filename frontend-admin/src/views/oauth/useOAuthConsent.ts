@@ -65,6 +65,12 @@ const DEFAULT_CLIENT: OAuthConsentClient = {
   submitAuthorizeDecision,
 }
 
+/** OAuth 确认页业务域标签：优先后端下发的 option.label，缺失/等于原始 key 时回退本地字典 */
+export function domainOptionLabel(value: string, backendLabel?: string): string {
+  if (backendLabel && backendLabel !== value) return backendLabel
+  return agentDomainLabel(value)
+}
+
 const DOMAIN_DIMENSION = 'domains'
 
 export function useOAuthConsent(options: UseOAuthConsentOptions) {
