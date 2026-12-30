@@ -25,7 +25,7 @@
 **/*.log
 
 # Knowledge bundle is compiled inside the image build from the docs sources below
-dms-app/src/main/resources/assistant-knowledge
+dms-app/src/main/resources/knowledge-bundle
 
 # Documentation and local development helpers stay out of image build contexts
 # (help docs and product specs are exempted because the backend image compiles the knowledge bundle)

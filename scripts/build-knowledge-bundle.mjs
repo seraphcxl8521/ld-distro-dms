@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
-const OUT_DIR = 'dms-app/src/main/resources/assistant-knowledge'
+const OUT_DIR = 'dms-app/src/main/resources/knowledge-bundle'
 const CHECK_MODE = process.argv.includes('--check')
 
 const ALLOWED_LATIN = [
@@ -235,7 +235,7 @@ async function main() {
       routes: { extractor: extractRoutes },
       coverage: {
         requireExplicitRouteAuthorities: true,
-        publicRoutes: ['/tenant/workbench'],
+        publicRoutes: ['/tenant/workbench', '/tenant/profile/agent-grants'],
         requireGlossary: true,
       },
     }

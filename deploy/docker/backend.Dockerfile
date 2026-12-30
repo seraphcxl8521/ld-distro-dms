@@ -41,7 +41,7 @@ COPY dms-integration/ dms-integration/
 COPY dms-assistant/ dms-assistant/
 COPY dms-agent/ dms-agent/
 COPY dms-app/ dms-app/
-COPY --from=kb-builder /build/repo/dms-app/src/main/resources/assistant-knowledge dms-app/src/main/resources/assistant-knowledge
+COPY --from=kb-builder /build/repo/dms-app/src/main/resources/knowledge-bundle dms-app/src/main/resources/knowledge-bundle
 RUN mvn -B -ntp -pl dms-app -am -DskipTests install \
     && mvn -B -ntp -pl dms-app -DskipTests package spring-boot:repackage \
     && rm -f dms-app/target/*.original
