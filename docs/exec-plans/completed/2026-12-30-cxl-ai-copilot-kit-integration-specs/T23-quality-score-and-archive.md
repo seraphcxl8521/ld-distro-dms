@@ -41,7 +41,17 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 更新 `docs/QUALITY_SCORE.md`：新增 Issue #24 收口摘要与 2026-12-30 验证记录，登记 T22 `make verify` 实测（知识包编译门禁、Schema 31 表无漂移、后端 10 模块 1414/1414 与 T21 新增 11 项核心安全/协议回归、`frontend-admin` Vitest 20 文件 105/105 与双端构建）、运维静态校验（local/prod Compose `config`、`docker build --check --build-context cxl_kit=...`、Nginx `-t` 与 `/oauth/consent` 未劫持、全仓 Markdown 相对链接校验），并同步基线表中自动化测试、构建与静态检查、数据与 schema、安全与隐私、体验与无障碍、文档完整性维度；未实测项明确标为 `Not measured`。
+  - 更新主计划 `2026-12-30-cxl-ai-copilot-kit-integration.md`：状态改为 `Completed`，勾选全部 26 个子任务，登记 T23 台账，补齐「结果」节（实际结果、验证证据、与计划的偏差、遗留技术债）。
+  - 使用 `git mv` 将主计划与 `2026-12-30-cxl-ai-copilot-kit-integration-specs/`（26 份）归档至 `docs/exec-plans/completed/`，保留 `docs/exec-plans/active/.gitkeep`。
+  - 更新 `docs/PLANS.md` 已归档计划列表，追加 Issue #24 计划及 26 份子任务 Spec 目录说明。
+  - 填写本 T23 Spec 已完成记录。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `ls -la docs/exec-plans/active/` → 仅 `.gitkeep`；`ls docs/exec-plans/completed/2026-12-30-cxl-ai-copilot-kit-integration-specs | wc -l` → `26`。
+  - 全仓 Markdown 相对链接校验（Node 脚本，遍历排除 `node_modules`/`target`/`dist`/`.git` 等目录）→ `checked 203 docs, 559 relative links, dead=0`，退出码 `0`。
+  - `grep -n "^## 验证记录" docs/QUALITY_SCORE.md` → 仅 1 处 `23:## 验证记录`。
+  - `git status --short` → 仅 `docs/PLANS.md`、`docs/QUALITY_SCORE.md` 与主计划/Spec 归档移动，无业务或前端代码改动。
+  - 说明：本 T23 未修改业务/前端/测试代码，未重跑 `make verify` 与测试；登记数据均引用 T22 提交 `e4bd192` 的实际执行输出，未新增伪造结果。
+- 剩余未完成项：无（未实测项已在 `docs/QUALITY_SCORE.md` 如实标为 `Not measured`）。
