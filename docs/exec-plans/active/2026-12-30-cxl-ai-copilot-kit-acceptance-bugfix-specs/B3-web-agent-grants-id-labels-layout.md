@@ -50,7 +50,14 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Completed
 - 已完成改动：
+  - `frontend-admin/src/api/agentOAuth.ts`：`AGENT_DOMAIN_LABELS` 对齐后端 `DmsAgentDomains` 全称（分销商 / 订单与售后 / 分润 / 结算与提现 / 系统与集成）；`fetchImpl` 包装为 `fetchPreservingIds`，对 `application/json` 响应复用 `parseJsonPreservingIds` 解析并重建 `Response`（保留状态码、状态文本与响应头；空体、非 JSON、解析失败均原样/原文透传）。
+  - `frontend-admin/src/views/oauth/useOAuthConsent.ts`：新增导出 `domainOptionLabel(value, backendLabel)`，优先返回后端 `option.label`（非空且不等于原始 key 时），否则回退 `agentDomainLabel`。
+  - `frontend-admin/src/views/oauth/OAuthConsentView.vue`：`domainLabel` 改为委托 `domainOptionLabel`，优先展示后端下发标签；移除未再使用的 `AGENT_DOMAIN_LABELS` 导入。
+  - `frontend-admin/src/views/tenant/profile/AgentGrantsView.vue`：列宽调优为所属账号 90 / 应用名称 100 / 客户端 ID 130 / 已授权业务域 125 / 三个时间列各 155 / 状态 90 / 操作 100，含管理员列总宽 1100px（≤ 1145px），保留 `show-overflow-tooltip` 与 `tabular-nums`。
+  - 单测更新：`src/api/__tests__/agentOAuth.spec.ts`（新 5 域标签、19 位 JSON number ID 与 JSON string ID 精确保持并撤销到正确路径、错误响应状态码保留）、`src/views/oauth/__tests__/oauthConsent.spec.ts`（`domainOptionLabel` 优先后端 label 与 5 域回退标签）、`src/views/tenant/profile/__tests__/agentGrants.spec.ts`（业务域标签期望更新）。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `cd frontend-admin && pnpm type-check` → exit 0，无输出错误。
+  - `cd frontend-admin && pnpm test` → exit 0，Test Files 20 passed (20)，Tests 109 passed (109)。
+- 剩余未完成项：无。1440×900 真实视口渲染为布局计算/静态宽度核对，未做浏览器截图验证。

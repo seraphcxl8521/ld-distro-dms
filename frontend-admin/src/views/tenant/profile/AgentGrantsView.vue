@@ -52,36 +52,36 @@ onMounted(() => {
         :data="grants"
         style="width: 100%"
       >
-        <el-table-column v-if="isTenantAdmin" label="所属账号" width="140">
+        <el-table-column v-if="isTenantAdmin" label="所属账号" width="90">
           <template #default="{ row }">{{ grantOwnerLabel(row) }}</template>
         </el-table-column>
-        <el-table-column prop="clientName" label="应用名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="clientId" label="客户端 ID" min-width="190" show-overflow-tooltip>
+        <el-table-column prop="clientName" label="应用名称" min-width="100" show-overflow-tooltip />
+        <el-table-column prop="clientId" label="客户端 ID" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="tabular-nums">{{ row.clientId || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="已授权业务域" min-width="170">
+        <el-table-column label="已授权业务域" min-width="125">
           <template #default="{ row }">{{ grantDomainsLabel(row) }}</template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="授权时间" width="170">
+        <el-table-column prop="createdAt" label="授权时间" width="155">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatGrantTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="lastUsedAt" label="最近调用时间" width="170">
+        <el-table-column prop="lastUsedAt" label="最近调用时间" width="155">
           <template #default="{ row }">
             <span class="tabular-nums">
               {{ row.lastUsedAt ? formatGrantTime(row.lastUsedAt) : '尚未调用' }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="expiresAt" label="过期时间" width="170">
+        <el-table-column prop="expiresAt" label="过期时间" width="155">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatGrantTime(row.expiresAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="status" label="状态" width="90">
           <template #default="{ row }">
             <StatusBadge
               :tone="row.status === 'ACTIVE' ? 'success' : 'neutral'"
@@ -89,7 +89,7 @@ onMounted(() => {
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="110" fixed="right" align="right">
+        <el-table-column label="操作" width="100" fixed="right" align="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'ACTIVE'"

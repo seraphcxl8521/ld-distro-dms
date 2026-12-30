@@ -7,6 +7,7 @@ import {
   type ConsentContext,
   type ConsentContextQuery,
 } from '@cxl-ai/ai-assistant-core'
+import { parseJsonPreservingIds } from '@/utils/json'
 
 export type {
   AgentGrantView,
@@ -20,10 +21,10 @@ export type {
 /** 外部智能体 5 个只读业务域中文标签，供授权确认页与「已授权 AI 应用」页复用 */
 export const AGENT_DOMAIN_LABELS: Record<string, string> = {
   distributor: '分销商',
-  order: '订单',
+  order: '订单与售后',
   commission: '分润',
-  settlement: '结算',
-  system: '系统',
+  settlement: '结算与提现',
+  system: '系统与集成',
 }
 
 export function agentDomainLabel(domain: string): string {
@@ -60,9 +61,29 @@ export function isAllowedOAuthRedirect(url: string): boolean {
   }
 }
 
+// 与后端 B2 双保险：kit 内部 JSON.parse 会丢 19 位雪花 ID 精度，此处按 ID 安全解析后重建响应
+async function fetchPreservingIds(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const response = await globalThis.fetch(input, init)
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return response
+  }
+  const text = await response.text()
+  if (!text) {
+    return new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers })
+  }
+  let body = text
+  try {
+    body = JSON.stringify(parseJsonPreservingIds(text))
+  } catch {
+    // 非合法 JSON 时保留原文，交由 kit 原样处理
+  }
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers })
+}
+
 const client = createAgentOAuthClient({
   getHeaders: () => createDmsAgentOAuthHeaders(),
-  fetchImpl: (input, init) => globalThis.fetch(input, init),
+  fetchImpl: fetchPreservingIds,
 })
 
 export function fetchConsentContext(query: ConsentContextQuery): Promise<ConsentContext> {
