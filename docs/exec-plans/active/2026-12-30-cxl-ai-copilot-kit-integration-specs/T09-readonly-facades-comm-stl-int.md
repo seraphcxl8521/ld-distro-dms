@@ -46,7 +46,13 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - `dms-commission`：扩展 `api/CommissionQueryFacade` 与 `application/query/CommissionQueryFacadeImpl`，新增 `listRules`、`listRuleOverrides`、`simulate`（复用纯内存试算，不落库不发事件）、`pageRecords`、`pageReversals`；全部按 `tenantId` 绑定 `TenantContext.runInTenant`，分页单页上限 50（超限或非法抛 400）。
+  - `dms-settlement`：新增 `api/SettlementQueryFacade`、`api/SettlementOverviewStats` 与 `application/facade/SettlementQueryFacadeImpl`，提供账户四桶/提现/打款执行单分页查询（单页上限 50，提现仅返回 `payeeInfoMasked`）与概览计数 `getOverviewStats`（欠款账户数、待审批提现数、`PAY_FAILED` 与滞留 `PAYING` 打款单数）；`TenantSettlementQueryService` 抽出 `accountWrapper` 并新增只读 `countAccounts`。
+  - `dms-integration`：新增 `api/IntegrationQueryFacade` 与 `application/callback/IntegrationQueryFacadeImpl`，`pageFailedCallbacks` 固定筛选 `FAILED` 回调日志并复用不含原文/结果摘要的 `CallbackLogItemView`（单页上限 50）。
+  - 补充单元测试：`CommissionQueryFacadeImplTest`（7 例新增/更新）、`SettlementQueryFacadeImplTest`（6 例）、`IntegrationQueryFacadeImplTest`（2 例），覆盖租户上下文传递与恢复、试算委托无写库、分页上限校验、脱敏字段返回与视图不暴露密文/签名原文。
 - 验证命令与结果：
-- 剩余未完成项：
+  - `mvn -B -ntp -pl dms-commission,dms-settlement,dms-integration test` → BUILD SUCCESS；Tests run：dms-commission 204 / dms-settlement 125 / dms-integration 76，Failures 0、Errors 0、Skipped 0。
+  - 静态自检：改动模块 `src/main` 仅命中既有 Spring `@Value("${dms.settlement.account-lock...}")`，0 处 MyBatis `${...}` SQL 插值；0 处 `com.cxl.ai` 依赖；改动文件跨模块引用 0（仅本模块 + `dms-common`）。
+- 剩余未完成项：无（未触动禁止改动模块与 `V1__init_schema.sql`）。
