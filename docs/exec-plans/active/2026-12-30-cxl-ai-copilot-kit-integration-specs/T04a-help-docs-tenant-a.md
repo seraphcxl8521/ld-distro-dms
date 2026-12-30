@@ -40,7 +40,15 @@
 
 ## 已完成记录（执行中/交接/熔断必填）
 
-- 状态：Pending
+- 状态：Done
 - 已完成改动：
+  - 新增 `docs/help/tenant/01-distributor-and-hierarchy.md`：覆盖分销商入驻与审核、等级自动晋升与人工调级、移线（子树跟随、防成环、不影响历史归因快照）、冻结与清退前置条件（需结清或人工核销、下级自动上移）及常见问题排查；frontmatter 含 `audience: [TENANT]`、`module: distributor`、`routes: ["/tenant/distributors", "/tenant/distributor-tiers"]`。
+  - 新增 `docs/help/tenant/02-orders-and-reverse-flow.md`：覆盖分销订单与订单行、归因快照固化、确认收货后 `T+N` 售后期与结算挂起、逆向订单三态（处理中挂起结算、已关闭恢复、已退款触发分润冲正）及常见问题排查；frontmatter 含 `audience: [TENANT]`、`module: order`、`routes: ["/tenant/orders", "/tenant/order-items", "/tenant/reverse-orders"]`。
+  - 新增 `docs/help/tenant/03-commission-rules-and-simulation.md`：覆盖多级分润、等级极差、自购返佣开关、SKU/类目覆盖规则优先级（SKU > 类目 > 默认）、尾差守恒、在线试算方法与分润冲正说明；frontmatter 含 `audience: [TENANT]`、`module: commission`、`routes: ["/tenant/commission/rules", "/tenant/commission/records", "/tenant/commission/reversals"]`。
+  - 术语对齐 `GLOSSARY.md` 与 `docs/product-specs/core-business-flows.md`，正文未出现数据库表名、Java 类名、SQL、`/api/` 路径或禁用同义词。
 - 验证命令与结果：
+  - `rg -n "dst_|ord_|cms_|tnt_|cmn_|agt_|ai_|/api/|SELECT |INSERT |UPDATE |DELETE |\.java|\.sql" docs/help/tenant/0[1-3]-*.md`：无命中（退出码 1），确认无表名、`/api/` 路径与研发内部引用。
+  - 禁用同义词扫描（覆盖 `GLOSSARY.md` 各 `_Avoid_` 词条）：首次扫描命中 4 处（`团队树`、`平级奖/越级奖`、`回退`、`修改上级`），已全部改写；复扫无命中（退出码 1）。
+  - `CXL_AI_COPILOT_KIT_DIR=/Volumes/Data_Mac/Workspace/orca/workspaces/cxl-ai-copilot-kit node scripts/build-knowledge-bundle.mjs`：退出码 0，输出 `chunks=42 helpDocs=3 specDocs=1 routes=22 glossary=33 unsupported=0 guards=0`；解压产物核对 3 篇帮助文档的 `audience` 均为 `TENANT`，`module` 分别为 `distributor`/`order`/`commission`，通过 `zh-CN-strict` 语言门禁；`git status --short` 仅显示 `?? docs/help/`（生成物已被忽略）。
 - 剩余未完成项：
+  - 无（T04b 另行新增租户端 04~05 与平台端 01~02 帮助手册，不属于本任务范围）。
