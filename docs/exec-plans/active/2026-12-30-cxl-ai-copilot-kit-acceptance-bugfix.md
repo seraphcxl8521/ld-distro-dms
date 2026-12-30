@@ -104,7 +104,7 @@
 | B1 | ctx_97f2dfa684ea / task_f9170dfd809e | `../ld-distro-dms-bug-b1` / `fix/ai-b1-exception-handler` | `claude`（3） | 2026-12-30 16:23 → 16:29 完成 | Done | `GlobalExceptionHandler` 映射 `AiException`（400..599→语义状态码，5xx 才记 ERROR）与 `AgentRateLimitException`（429+Retry-After+42900），返回 JSON 前清除 `PRODUCIBLE_MEDIA_TYPES_ATTRIBUTE`；`GlobalExceptionHandlerTest` 15/15 通过；commit `11b433d`；待 B6 合流 |
 | B2 | ctx_8161dcd41dd1 / task_ef44859a77f6 | `../ld-distro-dms-bug-b2` / `fix/ai-b2-grant-id-json` | `pi`（2） | 2026-12-30 16:23 → 16:26 完成 | Done | 新增 `GrantViewIdStringMixin` + `Jackson2ObjectMapperBuilderCustomizer`，单测确认 `id` 序列化为 `"2138183355545260034"` 且其余字段不变；`mvn -B -ntp -pl dms-agent test` 87/87 通过；commit `f67238c`；待 B6 合流 |
 | B3 | ctx_9b138c3487dd / task_aaa2e9a811d1 | `../ld-distro-dms-bug-b3` / `fix/ai-b3-web-grants-fix` | `claude`（3） | 2026-12-30 16:23 | Running | 派发成功；待回报 |
-| B4 | ctx_faab4687aac4 / task_a7e5564d3c1d | `../ld-distro-dms-bug-b4` / `fix/ai-b4-platform-audience` | `pi`（2） | 2026-12-30 16:23 | Running | 派发成功；待回报 |
+| B4 | ctx_faab4687aac4 / task_a7e5564d3c1d | `../ld-distro-dms-bug-b4` / `fix/ai-b4-platform-audience` | `pi`（2） | 2026-12-30 16:23 → 16:27 完成 | Done | `DmsPrincipalResolver.resolvePlatform()` 的 `superScope=false`，同步平台夹具并新增 `KnowledgeSearchServiceAudienceIsolationTest`；`mvn -B -ntp -pl dms-assistant test` 33/33 通过；commit `9d31f95`；待 B6 合流 |
 | B5 | ctx_d9dcb8511842 / task_4217f5d8db32 | `../ld-distro-dms-bug-b5` / `fix/ai-b5-facade-pagination` | `pi`（1） | 2026-12-30 16:23 → 16:27 完成 | Done | `DistributorReadFacadeImpl` 改用 `Page<>(pageNo, pageSize, false)` + `selectPage`，`.last(` 0 处；`mvn -B -ntp -pl dms-distributor test` 118/118 通过；commit `8b937cd`；待 B6 合流 |
 
 ### 巡检日志
