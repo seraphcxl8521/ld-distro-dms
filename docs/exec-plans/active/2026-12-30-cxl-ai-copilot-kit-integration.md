@@ -148,7 +148,8 @@
 | T06b | ctx_883b72c772a5 / task_781cb9761cd1 | `ld-distro-dms-ai-t06b` / `ai/t06b-docker-buildkit` | `claude`（3） | 2026-12-30 14:33 | Merged | fa03ab3 → 已合流；遗留：agent-grants 路由 meta 缺 permission 阻断知识包校验、assistant-knowledge 路径待核对 |
 | T07 | ctx_07b30dcf9339 / task_bf6f40caf624 | `ld-distro-dms-ai-t07` / `ai/t07-env-prod-validator` | `pi`（2） | 2026-12-30 14:36 | Merged | 227cf0f → 已合流，已清理临时工作树 |
 | T19 | ctx_5653cbf59759 / task_51ccb8fa4a74 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `claude`（3） | 2026-12-30 14:45 | Merged | a0bf898；SourceArchitectureGuardTest+SchemaGateTest 17/17 |
-| T20 | 待派发 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `pi`（2） | 2026-12-30 14:50 | Running | 收口层串行 |
+| T20 | ctx_7e3ccff5a27d / task_56d818922c5f | 主工作树 / `seraphcxl8521/接入AI-copilot` | `pi`（2） | 2026-12-30 14:50 | Merged | fb06bc1；110 相对链接 0 死链，GLOSSARY 37 词 |
+| T21 | 待派发 | 主工作树 / `seraphcxl8521/接入AI-copilot` | `claude`（3） | 2026-12-30 14:56 | Running | 收口层串行 |
 | T04a | ctx_59abd2dc33ee / task_a249be3d3923 | `ld-distro-dms-ai-t04a` / `ai/t04a-help-tenant-a` | `pi`（2） | 2026-12-30 14:17 | Merged | dcb1b50 → 026b166，已清理临时工作树 |
 
 ### 巡检日志
