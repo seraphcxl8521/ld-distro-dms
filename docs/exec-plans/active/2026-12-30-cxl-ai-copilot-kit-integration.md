@@ -131,11 +131,12 @@
 | T02 | ctx_34b9afe34eba / task_5092accf3b07 | `ld-distro-dms-ai-t02` / `ai/t02-maven-skeleton` | `pi`（2） | 2026-12-30 14:04 | Merged | 95621b1 → 7d94d7c，已清理临时工作树 |
 | T03 | ctx_7eace63524d5 / task_5bde389c213e | `ld-distro-dms-ai-t03` / `ai/t03-token-version` | `claude`（3） | 2026-12-30 14:04 | Merged | 26f6d59 → 14f35b6，已清理临时工作树 |
 | T08 | ctx_e491e95e6392 / task_9ccf84d82ae5 | `ld-distro-dms-ai-t08` / `ai/t08-facades-dist-order` | `claude`（3） | 2026-12-30 14:04 | Merged | 922f39b → 0237e25，已清理临时工作树 |
-| T05 | ctx_fcb8b969a2fa / task_447c240bd6bd | `ld-distro-dms-ai-t05` / `ai/t05-knowledge-cli` | `pi`（2） | 2026-12-30 14:04 | Running | 5 并发池第 1 批 |
+| T05 | ctx_fcb8b969a2fa / task_447c240bd6bd | `ld-distro-dms-ai-t05` / `ai/t05-knowledge-cli` | `pi`（2） | 2026-12-30 14:04 | Merged | 3bb12a3 → 6aada2b，已清理临时工作树；另修 kit 路径解析 d6fc844 |
 | T09 | ctx_6c0c2cd0a041 / task_f62a910a789a | `ld-distro-dms-ai-t09` / `ai/t09-facades-comm-stl` | `claude`（3） | 2026-12-30 14:07 | Running | 5 并发池补位（T01+T02 合流后） |
 | T10 | ctx_de3824c862fa / task_16e32300a264 | `ld-distro-dms-ai-t10` / `ai/t10-assistant-store` | `claude`（3） | 2026-12-30 14:07 | Running | 5 并发池补位（T01+T02 合流后） |
 | T11 | ctx_eaa505b40a56 / task_500170426dcd | `ld-distro-dms-ai-t11` / `ai/t11-assistant-spi` | `claude`（3） | 2026-12-30 14:08 | Running | 5 并发池补位（T03 合流后） |
 | T12 | ctx_2960ea02ab16 / task_19aa34eb19a8 | `ld-distro-dms-ai-t12` / `ai/t12-agent-oauth-store` | `claude`（3） | 2026-12-30 14:09 | Running | 5 并发池补位（T08 合流后） |
+| T14 | ctx_bd5c4db0f15c / task_60c348820aaf | `ld-distro-dms-ai-t14` / `ai/t14-web-assistant` | `claude`（3） | 2026-12-30 14:11 | Running | 5 并发池补位（T05 合流后） |
 
 ### 巡检日志
 
