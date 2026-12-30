@@ -14,7 +14,15 @@ import {
   type CommissionType,
 } from '@/api/commissionRecord'
 import { ApiError } from '@/api/http'
-import type { SortDir } from '@/api/types'
+import { listCommissionRules } from '@/api/commissionRuleList'
+import {
+  fetchCommissionRuleDetail,
+  type CommissionRuleOverrideView,
+  type CommissionStrategyType,
+  type RuleConfigPayload,
+  type RuleStatus,
+} from '@/api/commissionRuleEditor'
+import type { EntityId, SortDir } from '@/api/types'
 import DocumentFilterBar, { type DocumentFilterQuery } from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -23,6 +31,10 @@ import PercentText from '@/components/PercentText.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { StatusBadgeTone } from '@/components/StatusBadge.vue'
 import CommissionRecordDetailDrawer from './components/CommissionRecordDetailDrawer.vue'
+import CommissionRuleDetailDrawer from './components/CommissionRuleDetailDrawer.vue'
+import OrderDetailDrawer from '../order/components/OrderDetailDrawer.vue'
+import OrderItemDetailDrawer from '../order/components/OrderItemDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
@@ -88,7 +100,131 @@ let requestSeq = 0
 
 const detailOpen = ref(false)
 const detailRecordId = ref<number | null>(null)
+const orderDetailOpen = ref(false)
+const orderDetailId = ref<EntityId | null>(null)
+const itemDetailOpen = ref(false)
+const itemDetailId = ref<EntityId | null>(null)
+const distributorDetailOpen = ref(false)
+const distributorDetailId = ref<EntityId | null>(null)
+const ruleDetailOpen = ref(false)
+const ruleDetailId = ref<EntityId | null>(null)
 const tableRef = ref<TableInstance>()
+
+interface ResolvedRuleContext {
+  rule: {
+    id: EntityId
+    ruleName: string
+    version: number
+    strategyType: CommissionStrategyType
+    status: RuleStatus
+    isDefault: boolean
+    config: RuleConfigPayload
+  }
+  overrides: CommissionRuleOverrideView[]
+}
+
+const ruleContexts = ref<ResolvedRuleContext[]>([])
+
+function ruleRank(context: ResolvedRuleContext): number {
+  if (context.rule.isDefault && context.rule.status === 'ACTIVE') return 0
+  if (context.rule.status === 'ACTIVE') return 1
+  return 2
+}
+
+function matchesConfig(config: RuleConfigPayload | null | undefined, record: CommissionRecordView): boolean {
+  if (!config) return false
+  const mode = config.calculationMode ?? 'RATE_BPS'
+  if (mode === 'FIXED_AMOUNT') {
+    return record.rateBps === 0
+  }
+  if (record.commissionType === 'DIRECT' || record.commissionType === 'INDIRECT') {
+    const rate = config.levelRates?.[String(record.depthLevel)]
+    return rate !== undefined && Number(rate) === record.rateBps
+  }
+  if (record.commissionType === 'TIER_DIFF') {
+    const values = Object.values(config.tierDiffRates ?? {})
+      .map(Number)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b)
+    let previous = 0
+    for (const value of values) {
+      if (value - previous === record.rateBps) return true
+      previous = value
+    }
+    return false
+  }
+  return false
+}
+
+function matchesRule(context: ResolvedRuleContext, record: CommissionRecordView): boolean {
+  const strategy = context.rule.strategyType
+  const isLevel = record.commissionType === 'DIRECT' || record.commissionType === 'INDIRECT'
+  if (isLevel && strategy === 'TIER_DIFF') return false
+  if (record.commissionType === 'TIER_DIFF' && strategy === 'MULTI_LEVEL_RATE') return false
+  if (matchesConfig(context.rule.config, record)) return true
+  return context.overrides.some(
+    (override) => override.participate && matchesConfig(override.overrideConfig, record),
+  )
+}
+
+const ruleByRecordId = computed(() => {
+  const contexts = [...ruleContexts.value].sort((a, b) => ruleRank(a) - ruleRank(b))
+  const map = new Map<EntityId, ResolvedRuleContext | null>()
+  for (const record of records.value) {
+    const matched = contexts.find((context) => matchesRule(context, record)) ?? contexts[0] ?? null
+    map.set(record.id, matched)
+  }
+  return map
+})
+
+function ruleFor(record: CommissionRecordView): ResolvedRuleContext | null {
+  return ruleByRecordId.value.get(record.id) ?? null
+}
+
+function ruleNameFor(record: CommissionRecordView): string {
+  return ruleFor(record)?.rule.ruleName ?? '-'
+}
+
+async function loadRuleContexts() {
+  try {
+    const page = await listCommissionRules({ pageNo: 1, pageSize: 100 })
+    const contexts = await Promise.all(
+      page.items.map(async (item): Promise<ResolvedRuleContext> => {
+        try {
+          const detail = await fetchCommissionRuleDetail(item.id)
+          return {
+            rule: {
+              id: detail.rule.id,
+              ruleName: detail.rule.ruleName,
+              version: detail.rule.version,
+              strategyType: detail.rule.strategyType,
+              status: detail.rule.status,
+              isDefault: detail.rule.isDefault,
+              config: detail.rule.ruleConfig ?? {},
+            },
+            overrides: detail.overrides ?? [],
+          }
+        } catch {
+          return {
+            rule: {
+              id: item.id,
+              ruleName: item.ruleName,
+              version: item.version,
+              strategyType: item.strategyType,
+              status: item.status,
+              isDefault: item.isDefault,
+              config: item.ruleConfig ?? {},
+            },
+            overrides: [],
+          }
+        }
+      }),
+    )
+    ruleContexts.value = contexts
+  } catch {
+    ruleContexts.value = []
+  }
+}
 
 const { sortBy, sortDir, defaultSort, handleSortChange, resetSort } = useTableSort({
   defaultSortBy: 'createdAt',
@@ -212,7 +348,35 @@ function openDetail(recordId: number) {
   detailOpen.value = true
 }
 
+function openOrderDetail(orderId: EntityId) {
+  orderDetailId.value = orderId
+  orderDetailOpen.value = true
+}
+
+function openOrderItemDetail(itemId: EntityId) {
+  itemDetailId.value = itemId
+  itemDetailOpen.value = true
+}
+
+function openDistributorDetail(distributorId: EntityId) {
+  distributorDetailId.value = distributorId
+  distributorDetailOpen.value = true
+}
+
+function openRuleDetail(ruleId: EntityId) {
+  ruleDetailId.value = ruleId
+  ruleDetailOpen.value = true
+}
+
+function openRuleDetailByRecord(record: CommissionRecordView) {
+  const context = ruleFor(record)
+  if (context) {
+    openRuleDetail(context.rule.id)
+  }
+}
+
 void fetchRecords()
+void loadRuleContexts()
 </script>
 
 <template>
@@ -315,17 +479,58 @@ void fetchRecords()
             <span class="tabular-nums">{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="orderId" label="关联分销订单 / 订单行" width="190" sortable="custom">
+        <el-table-column prop="orderId" label="关联分销订单" width="150" sortable="custom">
           <template #default="{ row }">
-            <div class="id-stack tabular-nums">
-              <span>订单 {{ row.orderId }}</span>
-              <span class="secondary">订单行 {{ row.orderItemId }}</span>
-            </div>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openOrderDetail(row.orderId)"
+            >
+              {{ row.orderId }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderItemId" label="订单行 ID" width="140" sortable="custom">
+          <template #default="{ row }">
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openOrderItemDetail(row.orderItemId)"
+            >
+              {{ row.orderItemId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="beneficiaryDistributorId" label="受益分销商 ID" width="140" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.beneficiaryDistributorId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openDistributorDetail(row.beneficiaryDistributorId)"
+            >
+              {{ row.beneficiaryDistributorId }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="分润规则" width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <el-button
+              v-if="ruleFor(row as CommissionRecordView)"
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openRuleDetailByRecord(row as CommissionRecordView)"
+            >
+              {{ ruleNameFor(row as CommissionRecordView) }}
+            </el-button>
+            <span v-else class="secondary">-</span>
           </template>
         </el-table-column>
         <el-table-column prop="commissionType" label="分润类型 / 层级" width="160" sortable="custom">
@@ -406,10 +611,27 @@ void fetchRecords()
     </div>
 
     <CommissionRecordDetailDrawer v-model:open="detailOpen" :record-id="detailRecordId" />
+    <OrderDetailDrawer v-model:open="orderDetailOpen" :order-id="orderDetailId" />
+    <OrderItemDetailDrawer v-model:open="itemDetailOpen" :item-id="itemDetailId" />
+    <DistributorDetailDrawer
+      :open="distributorDetailOpen"
+      :distributor-id="distributorDetailId"
+      @close="distributorDetailOpen = false"
+    />
+    <CommissionRuleDetailDrawer v-model:open="ruleDetailOpen" :rule-id="ruleDetailId" />
   </div>
 </template>
 
 <style scoped>
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.secondary-link {
+  color: #6e6e73;
+}
+
 .extra-filter {
   display: flex;
   flex-direction: column;

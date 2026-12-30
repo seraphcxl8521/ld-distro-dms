@@ -26,6 +26,7 @@ import { hasPermission } from '@/utils/permission'
 import { buildDocumentExportParams } from '@/utils/documentExport'
 import { useTableSort } from '@/composables/useTableSort'
 import WithdrawalDetailDrawer from './components/WithdrawalDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
 import type { EntityId } from '@/api/types'
 
 interface DraftFilters {
@@ -101,6 +102,8 @@ const loading = ref(false)
 
 const drawerOpen = ref(false)
 const selectedId = ref<EntityId | null>(null)
+const distributorDrawerOpen = ref(false)
+const selectedDistributorId = ref<EntityId | null>(null)
 
 let listSeq = 0
 const tableRef = ref<TableInstance>()
@@ -239,6 +242,11 @@ function openDetail(record: WithdrawalSummaryView) {
   drawerOpen.value = true
 }
 
+function openDistributorDetail(distributorId: EntityId) {
+  selectedDistributorId.value = distributorId
+  distributorDrawerOpen.value = true
+}
+
 onMounted(() => {
   void loadList()
 })
@@ -338,7 +346,9 @@ onMounted(() => {
         </el-table-column>
         <el-table-column prop="distributorId" label="分销商 ID" width="110" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.distributorId }}</span>
+            <el-button link type="primary" size="small" class="id-link" @click="openDistributorDetail(row.distributorId)">
+              {{ row.distributorId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="applyAmount" label="申请金额" width="130" align="right" sortable="custom">
@@ -413,10 +423,20 @@ onMounted(() => {
     </div>
 
     <WithdrawalDetailDrawer v-model:open="drawerOpen" :withdrawal-id="selectedId" @changed="loadList" />
+    <DistributorDetailDrawer
+      :open="distributorDrawerOpen"
+      :distributor-id="selectedDistributorId"
+      @close="distributorDrawerOpen = false"
+    />
   </div>
 </template>
 
 <style scoped>
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .filter-field {
   display: flex;
   flex-direction: column;

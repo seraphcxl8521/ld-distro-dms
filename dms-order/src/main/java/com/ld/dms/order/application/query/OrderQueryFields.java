@@ -57,6 +57,7 @@ final class OrderQueryFields {
     }
 
     enum OrderSortField {
+        ORDER_ID("orderId", "id"),
         CREATED_AT("createdAt", "created_at"),
         PAID_AT("paidAt", "paid_at"),
         SHIPPED_AT("shippedAt", "shipped_at"),

@@ -11,13 +11,18 @@ import {
   type ReversalSourceStatus,
 } from '@/api/commissionRecord'
 import { ApiError } from '@/api/http'
-import type { SortDir } from '@/api/types'
+import type { EntityId, SortDir } from '@/api/types'
 import DocumentFilterBar, { type DocumentFilterQuery } from '@/components/DocumentFilterBar.vue'
 import ExportCsvButton from '@/components/ExportCsvButton.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import type { StatusBadgeTone } from '@/components/StatusBadge.vue'
+import CommissionRecordDetailDrawer from './components/CommissionRecordDetailDrawer.vue'
+import OrderDetailDrawer from '../order/components/OrderDetailDrawer.vue'
+import OrderItemDetailDrawer from '../order/components/OrderItemDetailDrawer.vue'
+import ReverseOrderDetailDrawer from '../order/components/ReverseOrderDetailDrawer.vue'
+import DistributorDetailDrawer from '../distributor/components/DistributorDetailDrawer.vue'
 import { useTenantAuthStore } from '@/stores/tenantAuth'
 import { formatLocalDateTime } from '@/utils/time'
 import { hasPermission } from '@/utils/permission'
@@ -70,6 +75,16 @@ const pagination = reactive({
 })
 
 const tableRef = ref<TableInstance>()
+const reverseOrderDetailOpen = ref(false)
+const reverseOrderDetailId = ref<EntityId | null>(null)
+const orderDetailOpen = ref(false)
+const orderDetailId = ref<EntityId | null>(null)
+const itemDetailOpen = ref(false)
+const itemDetailId = ref<EntityId | null>(null)
+const commissionRecordDetailOpen = ref(false)
+const commissionRecordDetailId = ref<EntityId | null>(null)
+const distributorDetailOpen = ref(false)
+const distributorDetailId = ref<EntityId | null>(null)
 const appliedQuery = ref<CommissionReversalQuery>({ ...DEFAULTS })
 // 筛选栏当前草稿（未点「查询」前也实时同步），供导出使用
 const draftFilter = ref<DocumentFilterQuery>({ ...DEFAULTS })
@@ -185,6 +200,31 @@ function handleSizeChange(size: number) {
   void fetchReversals()
 }
 
+function openReverseOrderDetail(reverseOrderId: EntityId) {
+  reverseOrderDetailId.value = reverseOrderId
+  reverseOrderDetailOpen.value = true
+}
+
+function openOrderDetail(orderId: EntityId) {
+  orderDetailId.value = orderId
+  orderDetailOpen.value = true
+}
+
+function openOrderItemDetail(itemId: EntityId) {
+  itemDetailId.value = itemId
+  itemDetailOpen.value = true
+}
+
+function openCommissionRecordDetail(recordId: EntityId) {
+  commissionRecordDetailId.value = recordId
+  commissionRecordDetailOpen.value = true
+}
+
+function openDistributorDetail(distributorId: EntityId) {
+  distributorDetailId.value = distributorId
+  distributorDetailOpen.value = true
+}
+
 void fetchReversals()
 </script>
 
@@ -285,25 +325,67 @@ void fetchReversals()
         </el-table-column>
         <el-table-column prop="reverseOrderId" label="逆向订单 ID" width="130" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.reverseOrderId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openReverseOrderDetail(row.reverseOrderId)"
+            >
+              {{ row.reverseOrderId }}
+            </el-button>
           </template>
         </el-table-column>
-        <el-table-column prop="orderId" label="原订单 / 订单行" width="190" sortable="custom">
+        <el-table-column prop="orderId" label="原订单" width="150" sortable="custom">
           <template #default="{ row }">
-            <div class="id-stack tabular-nums">
-              <span>订单 {{ row.orderId }}</span>
-              <span class="secondary">订单行 {{ row.orderItemId }}</span>
-            </div>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openOrderDetail(row.orderId)"
+            >
+              {{ row.orderId }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column prop="orderItemId" label="订单行 ID" width="140" sortable="custom">
+          <template #default="{ row }">
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openOrderItemDetail(row.orderItemId)"
+            >
+              {{ row.orderItemId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="commissionRecordId" label="原分润明细 ID" width="140" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.commissionRecordId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openCommissionRecordDetail(row.commissionRecordId)"
+            >
+              {{ row.commissionRecordId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="beneficiaryDistributorId" label="受益分销商 ID" width="140" sortable="custom">
           <template #default="{ row }">
-            <span class="tabular-nums">{{ row.beneficiaryDistributorId }}</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              class="id-link"
+              @click="openDistributorDetail(row.beneficiaryDistributorId)"
+            >
+              {{ row.beneficiaryDistributorId }}
+            </el-button>
           </template>
         </el-table-column>
         <el-table-column prop="reversalAmount" label="冲正金额" width="140" align="right" sortable="custom">
@@ -346,10 +428,35 @@ void fetchReversals()
         />
       </div>
     </div>
+
+    <ReverseOrderDetailDrawer
+      v-model:open="reverseOrderDetailOpen"
+      :reverse-order-id="reverseOrderDetailId"
+    />
+    <OrderDetailDrawer v-model:open="orderDetailOpen" :order-id="orderDetailId" />
+    <OrderItemDetailDrawer v-model:open="itemDetailOpen" :item-id="itemDetailId" />
+    <CommissionRecordDetailDrawer
+      v-model:open="commissionRecordDetailOpen"
+      :record-id="commissionRecordDetailId"
+    />
+    <DistributorDetailDrawer
+      :open="distributorDetailOpen"
+      :distributor-id="distributorDetailId"
+      @close="distributorDetailOpen = false"
+    />
   </div>
 </template>
 
 <style scoped>
+.id-link {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.secondary-link {
+  color: #6e6e73;
+}
+
 .extra-filter {
   display: flex;
   flex-direction: column;

@@ -173,6 +173,18 @@ public class TenantOrderController {
     }
 
     @SaCheckPermission(value = "order:read", type = IamStpKit.TYPE_TENANT)
+    @GetMapping("/reverse-orders/{reverseOrderId}")
+    public ApiResponse<ReverseOrderSummaryView> getReverseOrder(@PathVariable long reverseOrderId) {
+        return TenantControllerSupport.success(tenantOrderQueryService.getReverseOrder(reverseOrderId));
+    }
+
+    @SaCheckPermission(value = "order:read", type = IamStpKit.TYPE_TENANT)
+    @GetMapping("/orders/items/{itemId}")
+    public ApiResponse<OrderItemRowView> getOrderItem(@PathVariable long itemId) {
+        return TenantControllerSupport.success(tenantOrderQueryService.getOrderItem(itemId));
+    }
+
+    @SaCheckPermission(value = "order:read", type = IamStpKit.TYPE_TENANT)
     @GetMapping("/orders/{orderId}")
     public ApiResponse<OrderDetailView> getOrderDetail(@PathVariable long orderId) {
         return TenantControllerSupport.success(tenantOrderQueryService.getOrderDetail(orderId));
