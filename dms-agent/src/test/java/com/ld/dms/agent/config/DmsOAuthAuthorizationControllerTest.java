@@ -8,6 +8,7 @@ import com.cxl.ai.copilot.oauth.autoconfigure.AgentOAuthProperties;
 import com.cxl.ai.copilot.oauth.model.OAuthModels;
 import com.cxl.ai.copilot.oauth.service.OAuthAuthorizationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,7 @@ class DmsOAuthAuthorizationControllerTest {
     private final OAuthAuthorizationService authorizationService = mock(OAuthAuthorizationService.class);
     private final PrincipalResolver principalResolver = mock(PrincipalResolver.class);
     private DmsOAuthAuthorizationController controller;
+    private final HttpServletRequest httpRequest = mock(HttpServletRequest.class);
 
     @BeforeEach
     void setUp() {
@@ -73,12 +75,12 @@ class DmsOAuthAuthorizationControllerTest {
     void decisionRejectsDistributorAndPlatformChannels() {
         when(principalResolver.resolveCurrent()).thenReturn(Optional.of(new PrincipalContext("1", "21",
                 "DISTRIBUTOR", Set.of(), Map.of(), false, PrincipalContext.ActorType.HUMAN)));
-        assertThatThrownBy(() -> controller.decide(decisionRequest()))
+        assertThatThrownBy(() -> controller.decide(decisionRequest(), httpRequest))
                 .isInstanceOf(AiException.class)
                 .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(403);
 
         when(principalResolver.resolveCurrent()).thenReturn(Optional.of(platformPrincipal()));
-        assertThatThrownBy(() -> controller.decide(decisionRequest()))
+        assertThatThrownBy(() -> controller.decide(decisionRequest(), httpRequest))
                 .isInstanceOf(AiException.class)
                 .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(403);
 
@@ -94,10 +96,24 @@ class DmsOAuthAuthorizationControllerTest {
         when(principalResolver.resolveCurrent()).thenReturn(Optional.of(principal));
         when(authorizationService.decide(eq(principal), any())).thenReturn(decision);
 
-        ApiResponse<OAuthModels.AuthorizeDecisionResponse> response = controller.decide(request);
+        ApiResponse<OAuthModels.AuthorizeDecisionResponse> response = controller.decide(request, httpRequest);
 
         assertThat(response.data().approved()).isTrue();
         verify(authorizationService).decide(principal, request);
+    }
+
+    @Test
+    void crossOriginDecisionIsRejected() {
+        HttpServletRequest crossOrigin = mock(HttpServletRequest.class);
+        when(crossOrigin.getHeader("Origin")).thenReturn("https://evil.example.com");
+        when(crossOrigin.getScheme()).thenReturn("http");
+        when(crossOrigin.getServerName()).thenReturn("localhost");
+        when(crossOrigin.getServerPort()).thenReturn(8080);
+
+        assertThatThrownBy(() -> controller.decide(decisionRequest(), crossOrigin))
+                .isInstanceOf(AiException.class)
+                .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(403);
+        verifyNoInteractions(authorizationService);
     }
 
     private OAuthModels.AuthorizeDecisionRequest decisionRequest() {

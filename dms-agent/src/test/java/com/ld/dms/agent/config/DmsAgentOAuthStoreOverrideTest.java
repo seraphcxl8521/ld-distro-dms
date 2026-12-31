@@ -7,6 +7,7 @@ import com.cxl.ai.copilot.oauth.scope.ResourceScopeCatalogProvider;
 import com.cxl.ai.copilot.oauth.scope.WorkspaceMetaProvider;
 import com.cxl.ai.copilot.oauth.store.OAuthClientStore;
 import com.cxl.ai.copilot.oauth.store.OAuthGrantStore;
+import com.cxl.ai.copilot.runtime.autoconfigure.AiRuntimeAutoConfiguration;
 import com.ld.dms.agent.scope.DmsResourceScopeCatalogProvider;
 import com.ld.dms.agent.scope.DmsWorkspaceMetaProvider;
 import com.ld.dms.agent.store.DmsOAuthClientStore;
@@ -35,7 +36,8 @@ class DmsAgentOAuthStoreOverrideTest {
             context.registerBean(TenantQueryFacade.class, () -> mock(TenantQueryFacade.class));
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test",
                     Map.of("cxl.ai.oauth.jwt-secret", "unit-test-only-jwt-secret-value-32b")));
-            context.register(DmsAgentOAuthConfig.class, AgentOAuthAutoConfiguration.class);
+            context.register(DmsAgentOAuthConfig.class, AgentOAuthAutoConfiguration.class,
+                    AiRuntimeAutoConfiguration.class);
             context.refresh();
 
             assertThat(context.getBean(OAuthClientStore.class)).isInstanceOf(DmsOAuthClientStore.class);

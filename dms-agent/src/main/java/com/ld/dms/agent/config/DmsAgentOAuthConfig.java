@@ -62,10 +62,11 @@ public class DmsAgentOAuthConfig {
     public AgentGrantController dmsAgentGrantController(OAuthAuthorizationService authorizationService,
                                                         AiAuditSink auditSink,
                                                         PrincipalResolver principalResolver,
+                                                        AgentOAuthProperties properties,
                                                         DmsOAuthGrantStore grantStore,
                                                         OAuthClientStore clientStore) {
         return new DmsAgentGrantController(authorizationService, auditSink, principalResolver,
-                grantStore, clientStore);
+                properties, grantStore, clientStore);
     }
 
     @Bean

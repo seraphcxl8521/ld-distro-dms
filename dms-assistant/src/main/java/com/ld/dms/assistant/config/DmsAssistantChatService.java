@@ -33,13 +33,10 @@ public class DmsAssistantChatService extends AssistantChatService {
 
     private static final Logger log = LoggerFactory.getLogger(DmsAssistantChatService.class);
 
+    private final AiAssistantProperties properties;
     private final ObjectMapper objectMapper;
     private final PromptTemplateProvider promptProvider;
-    private final ExecutorService executor = Executors.newCachedThreadPool(runnable -> {
-        Thread thread = new Thread(runnable, "assistant-chat-worker");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ExecutorService executor;
 
     public DmsAssistantChatService(AiAssistantProperties properties,
                                    AssistantSessionStore sessionStore,
@@ -53,15 +50,37 @@ public class DmsAssistantChatService extends AssistantChatService {
                                    AiToolRegistry toolRegistry,
                                    IdGenerator idGenerator,
                                    ObjectMapper objectMapper) {
+        this(properties, sessionStore, messageStore, searchService, promptProvider, suggestionProvider,
+                llmClient, rateLimiter, piiSanitizer, toolRegistry, idGenerator, objectMapper,
+                Executors.newVirtualThreadPerTaskExecutor());
+    }
+
+    public DmsAssistantChatService(AiAssistantProperties properties,
+                                   AssistantSessionStore sessionStore,
+                                   AssistantMessageStore messageStore,
+                                   KnowledgeSearchService searchService,
+                                   PromptTemplateProvider promptProvider,
+                                   SuggestionProvider suggestionProvider,
+                                   OpenAiCompatClient llmClient,
+                                   AiRateLimiter rateLimiter,
+                                   PiiSanitizer piiSanitizer,
+                                   AiToolRegistry toolRegistry,
+                                   IdGenerator idGenerator,
+                                   ObjectMapper objectMapper,
+                                   ExecutorService executor) {
         super(properties, sessionStore, messageStore, searchService, promptProvider, suggestionProvider,
-                llmClient, rateLimiter, piiSanitizer, toolRegistry, idGenerator, objectMapper);
+                llmClient, rateLimiter, piiSanitizer, toolRegistry, idGenerator, objectMapper, executor);
+        this.properties = properties;
         this.objectMapper = objectMapper;
         this.promptProvider = promptProvider;
+        this.executor = executor;
     }
 
     @Override
     public SseEmitter streamChat(PrincipalContext principal, AssistantModels.ChatRequest request) {
-        SseEmitter emitter = new SseEmitter(65_000L);
+        long timeoutMs = Math.max(65_000L,
+                ((long) Math.max(1, properties.getTimeoutSeconds()) * 4 + 10L) * 1000L);
+        SseEmitter emitter = new SseEmitter(timeoutMs);
         executor.submit(() -> {
             try {
                 applyTenantContext(principal);

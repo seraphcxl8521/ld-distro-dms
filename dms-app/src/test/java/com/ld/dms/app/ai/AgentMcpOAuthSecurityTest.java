@@ -229,7 +229,7 @@ class AgentMcpOAuthSecurityTest {
                 authorizationService, oauthProperties, principalResolver, objectMapper);
         OAuthDcrController dcrController = new OAuthDcrController(dcrService, oauthProperties, rateLimiter);
         DmsAgentGrantController grantController = new DmsAgentGrantController(
-                authorizationService, auditSink, principalResolver, grantStore, clientStore);
+                authorizationService, auditSink, principalResolver, oauthProperties, grantStore, clientStore);
 
         mcpProperties = new AgentMcpProperties();
         mcpProperties.setServerName("ld-distro-dms");

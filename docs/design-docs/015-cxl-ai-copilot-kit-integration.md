@@ -100,6 +100,14 @@ flowchart TD
   - 不在仓库或镜像层提交预编译二进制缓存，保证镜像可重复构建。
 - **后续演进**：基础库发布私服后可把依赖解析从“构建上下文内编译安装”切换为私服坐标，宿主薄适配层与现有边界不变。
 
+### 3.6 2026-12-31 基础库 0.1.0 更新适配
+
+- 新增 `ai-runtime-autoconfigure` 模块集中注册公共运行时 Bean（`ObjectMapper`、`PiiSanitizer`、`AiRateLimiter`、`EphemeralStateStore`、`IdGenerator`、`PrincipalResolver`、`AiToolRegistry`、`AiAuditSink`）；根 POM 增加该模块版本管理，DMS 自定义 Bean 仍通过 `@ConditionalOnMissingBean` 覆盖默认实现。
+- OAuth 2.1 控制器增加同源校验（`/oauth/authorize/decision`、`/api/agent/grants/{id}/revoke`）；宿主 Nginx 代理改用 `Host $http_host` 保留端口，Vite 开发代理对 `/api`、`/oauth/authorize` 保持 `changeOrigin: false`，避免代理改写 Host 导致同源校验误拒绝。
+- `DmsAgentJwtTokenCodec` 继承 kit 的 issuer 与时钟偏移配置，签发 token 写入 `iss` 并在验签时校验；保留 `tnt_user.token_version` 秒级熔断扩展。
+- `DmsAssistantChatService` 改用虚拟线程执行器与动态 SSE 超时，并继承 kit 的 `close()` 关闭线程池；知识包默认 fail-fast 与 sha256 校验。
+- kit 新增配置项（`cxl.ai.oauth.trust-forwarded-headers`、`consent-origin-check-enabled`、`jwt-clock-skew-seconds`、`jwt-expected-audience`、`cxl.ai.runtime.node-id`、`cxl.ai.assistant.fail-fast` 等）按安全默认值生效；宿主 `DmsIdGenerator` 继续使用 MyBatis-Plus 雪花 ID。
+
 ## 4. 备选方案与取舍
 
 | 方案 | 优点 | 放弃原因 |

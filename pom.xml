@@ -145,6 +145,11 @@
             </dependency>
             <dependency>
                 <groupId>com.cxl.ai</groupId>
+                <artifactId>ai-runtime-autoconfigure</artifactId>
+                <version>${cxl-ai-copilot-kit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cxl.ai</groupId>
                 <artifactId>ai-runtime-satoken</artifactId>
                 <version>${cxl-ai-copilot-kit.version}</version>
             </dependency>

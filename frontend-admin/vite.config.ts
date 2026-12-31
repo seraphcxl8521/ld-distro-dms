@@ -14,7 +14,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8080',
-        changeOrigin: true,
+        changeOrigin: false,
       },
       '/.well-known': {
         target: 'http://127.0.0.1:8080',
@@ -22,7 +22,7 @@ export default defineConfig({
       },
       '/oauth/authorize': {
         target: 'http://127.0.0.1:8080',
-        changeOrigin: true,
+        changeOrigin: false,
       },
       '/oauth/token': {
         target: 'http://127.0.0.1:8080',

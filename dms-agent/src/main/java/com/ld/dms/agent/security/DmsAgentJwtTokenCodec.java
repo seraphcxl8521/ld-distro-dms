@@ -35,11 +35,16 @@ public class DmsAgentJwtTokenCodec extends AgentJwtTokenCodec {
     private static final int DEFAULT_TOKEN_VERSION = 1;
 
     private final byte[] secretBytes;
+    private final String issuer;
     private final TenantQueryFacade tenantQueryFacade;
 
     public DmsAgentJwtTokenCodec(AgentOAuthProperties properties, TenantQueryFacade tenantQueryFacade) {
-        super(properties == null ? null : properties.getJwtSecret());
+        super(properties == null ? null : properties.getJwtSecret(),
+                properties == null ? null : properties.getIssuer(),
+                properties == null ? 0L : properties.getJwtClockSkewSeconds());
         this.secretBytes = properties.getJwtSecret().getBytes(StandardCharsets.UTF_8);
+        String configuredIssuer = properties.getIssuer();
+        this.issuer = configuredIssuer == null || configuredIssuer.isBlank() ? null : configuredIssuer.trim();
         this.tenantQueryFacade = tenantQueryFacade;
     }
 
@@ -64,6 +69,9 @@ public class DmsAgentJwtTokenCodec extends AgentJwtTokenCodec {
         payload.put(CLAIM_TOKEN_VERSION, tokenVersion);
         payload.put("scopes", scopes == null ? List.of() : List.copyOf(scopes));
         payload.put("resourceScopes", resourceScopes == null ? Map.of() : resourceScopes);
+        if (issuer != null) {
+            payload.put("iss", issuer);
+        }
         payload.put("iat", now);
         payload.put("exp", now + Math.max(1, ttlSeconds));
         try {
