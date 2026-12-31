@@ -1081,6 +1081,68 @@ Unverified / failing:
 - Vite 8 构建仍有既有 chunk >500 kB 与 router 动态/静态混用提示（非阻塞）
 ```
 
+```text
+Date: 2026-12-31
+Commit: working tree (SpringDoc 2.8.17 -> 2.10.3)
+Checks:
+- make verify 退出码 0
+  -> generate-db-schema: 31 tables (sha256=e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: 10 modules 合计 1437/1437，0 failures/errors/skipped
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 21 files / 121 tests + vite build 通过；
+     frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+- 真实 MySQL 8.0 + Redis 集成测试（临时库 + 临时容器）：MysqlRuntimeIntegrationTest 3/3 通过
+  -> /v3/api-docs 返回 200 且包含 "ld-distro-dms API"；/actuator/health、liveness、readiness 正常
+Result: 全部通过
+Scope:
+- 根 pom.xml：springdoc.version 2.8.17 -> 2.10.3（Spring Boot 3.5.x 对应版本线，官方基于 3.5.16 构建）
+Unverified / failing:
+- 未在 192.168.0.200 部署验证；Swagger UI 真实浏览器访问为 Not measured
+```
+
+```text
+Date: 2026-12-31
+Commit: working tree (Flyway managed by Spring Boot 3.5.16 -> 11.7.2)
+Checks:
+- make verify 退出码 0
+  -> generate-db-schema: 31 tables (sha256=e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: 10 modules 合计 1437/1437，0 failures/errors/skipped
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 21 files / 121 tests + vite build 通过；
+     frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+- 依赖树确认：flyway-core 11.7.2、flyway-mysql 11.7.2（由 Spring Boot BOM 管理）
+- 真实 MySQL 8.0 + Redis 集成测试：
+  -> Flyway 10.20.1 建库后由 Flyway 11.7.2 校验并 migrate 通过（兼容既有 flyway_schema_history）
+  -> Flyway 11.7.2 新建库 + demo_seed.sql 后全量集成测试 43/43 通过
+Result: 全部通过
+Scope:
+- 根 pom.xml 移除 flyway.version 与 flyway-core / flyway-mysql 显式版本管理，交由 Spring Boot BOM 管理（11.7.2）
+- dms-app/pom.xml 的 flyway-maven-plugin 版本固定为 11.7.2（仅用于本地 make demo-up）；docs/RELIABILITY.md 同步说明
+Unverified / failing:
+- 未在 192.168.0.200 部署验证；生产既有库的 V1 校验和仍需按既有发布流程处理
+```
+
+```text
+Date: 2026-12-31
+Commit: working tree (root pom -> spring-boot-starter-parent 3.5.16)
+Checks:
+- make verify 退出码 0
+  -> generate-db-schema: 31 tables (sha256=e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: 10 modules 合计 1437/1437，0 failures/errors/skipped
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 21 files / 121 tests + vite build 通过；
+     frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+- mvn -pl dms-app -am -DskipTests install 成功，产出 68M 可执行 JAR（父 POM 自动执行 spring-boot:repackage）
+- 真实 MySQL 8.0 + Redis 集成测试（临时容器，Flyway 11.7.2 + demo_seed.sql）：43/43 通过
+- effective-pom 确认 spring-boot-maven-plugin 3.5.16 含 repackage execution；Flyway 11.7.2、SpringDoc 2.10.3 版本保持
+Result: 全部通过
+Scope:
+- 根 pom.xml 改用 org.springframework.boot:spring-boot-starter-parent:3.5.16（relativePath 为空），移除 spring-boot.version 属性与 spring-boot-dependencies BOM 导入，移除 pluginManagement 中 spring-boot-maven-plugin 显式版本
+- deploy/docker/backend.Dockerfile 移除多余的显式 spring-boot:repackage 步骤（父 POM 已自动执行）
+Unverified / failing:
+- Docker 镜像构建与 192.168.0.200 部署未重跑；真实浏览器验证为 Not measured
+```
+
 ## 记录约定
 
 - 每个维度使用 `Passing` / `Baseline` / `Not measured` / `Failing` 标注，并附可复现的命令或证据。

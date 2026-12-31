@@ -43,7 +43,6 @@ COPY dms-agent/ dms-agent/
 COPY dms-app/ dms-app/
 COPY --from=kb-builder /build/repo/dms-app/src/main/resources/knowledge-bundle dms-app/src/main/resources/knowledge-bundle
 RUN mvn -B -ntp -pl dms-app -am -DskipTests install \
-    && mvn -B -ntp -pl dms-app -DskipTests package spring-boot:repackage \
     && rm -f dms-app/target/*.original
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
