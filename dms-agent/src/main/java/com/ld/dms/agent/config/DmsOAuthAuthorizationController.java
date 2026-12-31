@@ -7,9 +7,11 @@ import com.cxl.ai.copilot.core.web.ApiResponse;
 import com.cxl.ai.copilot.oauth.api.OAuthAuthorizationController;
 import com.cxl.ai.copilot.oauth.autoconfigure.AgentOAuthProperties;
 import com.cxl.ai.copilot.oauth.model.OAuthModels;
+import com.cxl.ai.copilot.oauth.security.OriginGuard;
 import com.cxl.ai.copilot.oauth.service.OAuthAuthorizationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ld.dms.agent.scope.DmsAgentDomains;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class DmsOAuthAuthorizationController extends OAuthAuthorizationController {
 
     private final OAuthAuthorizationService authorizationService;
+    private final AgentOAuthProperties properties;
     private final PrincipalResolver principalResolver;
 
     public DmsOAuthAuthorizationController(OAuthAuthorizationService authorizationService,
@@ -30,6 +33,7 @@ public class DmsOAuthAuthorizationController extends OAuthAuthorizationControlle
                                            ObjectMapper objectMapper) {
         super(authorizationService, properties, principalResolver, objectMapper);
         this.authorizationService = authorizationService;
+        this.properties = properties;
         this.principalResolver = principalResolver;
     }
 
@@ -47,7 +51,9 @@ public class DmsOAuthAuthorizationController extends OAuthAuthorizationControlle
     @Override
     @PostMapping("/oauth/authorize/decision")
     public ApiResponse<OAuthModels.AuthorizeDecisionResponse> decide(
-            @RequestBody OAuthModels.AuthorizeDecisionRequest request) {
+            @RequestBody OAuthModels.AuthorizeDecisionRequest request,
+            HttpServletRequest httpRequest) {
+        OriginGuard.verifySameOrigin(properties, httpRequest);
         return ApiResponse.ok(authorizationService.decide(requireTenantPrincipal(), request));
     }
 

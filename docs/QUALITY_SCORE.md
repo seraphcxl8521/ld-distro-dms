@@ -1143,6 +1143,26 @@ Unverified / failing:
 - Docker 镜像构建与 192.168.0.200 部署未重跑；真实浏览器验证为 Not measured
 ```
 
+```text
+Date: 2026-12-31
+Commit: working tree (cxl-ai-copilot-kit 0.1.0 update adaptation)
+Checks:
+- kit: make install-local 成功（JS packages build + Java 7 modules install）
+- make verify 退出码 0
+  -> generate-db-schema: 31 tables (sha256=e19d47755e72f71f6c262a60a577a4b5d69eb3e76421cac9ea60a2245257ef43)
+  -> verify-demo-seed: demo_seed.sql 与生成器输出一致
+  -> verify-backend: 10 modules 合计 1440/1440，0 failures/errors/skipped
+     （dms-agent 92/92，含新增 OriginGuard 与 issuer 校验测试）
+  -> verify-frontend: frontend-admin vue-tsc + Vitest 21 files / 121 tests + vite build 通过；
+     frontend-mobile type-check + build:h5 + build:mp-weixin 通过
+- 真实 MySQL 8.0 + Redis 集成测试（临时容器，Flyway 11.7.2 + demo_seed.sql）：43/43 通过
+Result: 全部通过
+Scope:
+- 适配 kit 0.1.0：新增 ai-runtime-autoconfigure 版本管理；DmsAgentGrantController / DmsOAuthAuthorizationController 适配新构造与方法签名并执行同源校验；DmsAgentJwtTokenCodec 增加 iss 签发与校验；DmsAssistantChatService 使用虚拟线程与动态 SSE 超时；Nginx Host 改为 $http_host；Vite 开发代理 /api 与 /oauth/authorize 保持 changeOrigin=false；frontend-admin pnpm-lock 更新 kit engines 元数据
+Unverified / failing:
+- 未在 192.168.0.200 部署验证；真实浏览器 OAuth 授权确认/撤销交互为 Not measured；Docker 镜像未重构建
+```
+
 ## 记录约定
 
 - 每个维度使用 `Passing` / `Baseline` / `Not measured` / `Failing` 标注，并附可复现的命令或证据。

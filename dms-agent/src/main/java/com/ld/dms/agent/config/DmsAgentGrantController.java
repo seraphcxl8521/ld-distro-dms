@@ -6,13 +6,16 @@ import com.cxl.ai.copilot.core.principal.PrincipalResolver;
 import com.cxl.ai.copilot.core.security.AiAuditSink;
 import com.cxl.ai.copilot.core.web.ApiResponse;
 import com.cxl.ai.copilot.oauth.api.AgentGrantController;
+import com.cxl.ai.copilot.oauth.autoconfigure.AgentOAuthProperties;
 import com.cxl.ai.copilot.oauth.model.OAuthClient;
 import com.cxl.ai.copilot.oauth.model.OAuthGrant;
 import com.cxl.ai.copilot.oauth.model.OAuthModels;
+import com.cxl.ai.copilot.oauth.security.OriginGuard;
 import com.cxl.ai.copilot.oauth.service.OAuthAuthorizationService;
 import com.cxl.ai.copilot.oauth.store.OAuthClientStore;
 import com.ld.dms.agent.scope.DmsAgentDomains;
 import com.ld.dms.agent.store.DmsOAuthGrantStore;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,6 +41,7 @@ public class DmsAgentGrantController extends AgentGrantController {
     private static final String STATUS_REVOKED = "REVOKED";
 
     private final PrincipalResolver principalResolver;
+    private final AgentOAuthProperties properties;
     private final DmsOAuthGrantStore grantStore;
     private final OAuthClientStore clientStore;
     private final AiAuditSink auditSink;
@@ -45,10 +49,12 @@ public class DmsAgentGrantController extends AgentGrantController {
     public DmsAgentGrantController(OAuthAuthorizationService authorizationService,
                                    AiAuditSink auditSink,
                                    PrincipalResolver principalResolver,
+                                   AgentOAuthProperties properties,
                                    DmsOAuthGrantStore grantStore,
                                    OAuthClientStore clientStore) {
-        super(authorizationService, auditSink, principalResolver);
+        super(authorizationService, auditSink, principalResolver, properties);
         this.principalResolver = principalResolver;
+        this.properties = properties;
         this.grantStore = grantStore;
         this.clientStore = clientStore;
         this.auditSink = auditSink;
@@ -78,7 +84,8 @@ public class DmsAgentGrantController extends AgentGrantController {
 
     @Override
     @PostMapping("/{grantId}/revoke")
-    public ApiResponse<OAuthModels.GrantView> revoke(@PathVariable long grantId) {
+    public ApiResponse<OAuthModels.GrantView> revoke(@PathVariable long grantId, HttpServletRequest request) {
+        OriginGuard.verifySameOrigin(properties, request);
         PrincipalContext principal = requireTenantPrincipal();
         OAuthGrant grant = grantStore.findById(principal.tenantId(), grantId)
                 .orElseThrow(() -> AiException.notFound("Agent grant not found"));

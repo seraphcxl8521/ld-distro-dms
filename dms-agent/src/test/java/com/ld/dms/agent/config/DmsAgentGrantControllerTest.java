@@ -7,10 +7,12 @@ import com.cxl.ai.copilot.core.security.AiAuditSink;
 import com.cxl.ai.copilot.core.web.ApiResponse;
 import com.cxl.ai.copilot.oauth.model.OAuthClient;
 import com.cxl.ai.copilot.oauth.model.OAuthGrant;
+import com.cxl.ai.copilot.oauth.autoconfigure.AgentOAuthProperties;
 import com.cxl.ai.copilot.oauth.model.OAuthModels;
 import com.cxl.ai.copilot.oauth.service.OAuthAuthorizationService;
 import com.cxl.ai.copilot.oauth.store.OAuthClientStore;
 import com.ld.dms.agent.store.DmsOAuthGrantStore;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,12 +43,14 @@ class DmsAgentGrantControllerTest {
     private final PrincipalResolver principalResolver = mock(PrincipalResolver.class);
     private final DmsOAuthGrantStore grantStore = mock(DmsOAuthGrantStore.class);
     private final OAuthClientStore clientStore = mock(OAuthClientStore.class);
+    private final AgentOAuthProperties properties = new AgentOAuthProperties();
+    private final HttpServletRequest request = mock(HttpServletRequest.class);
     private DmsAgentGrantController controller;
 
     @BeforeEach
     void setUp() {
         controller = new DmsAgentGrantController(authorizationService, auditSink, principalResolver,
-                grantStore, clientStore);
+                properties, grantStore, clientStore);
     }
 
     @Test
@@ -111,7 +115,7 @@ class DmsAgentGrantControllerTest {
         when(grantStore.findById("1", 7L)).thenReturn(Optional.of(grant(7L, "11", "client-a")));
         when(clientStore.findByClientId("client-a")).thenReturn(Optional.of(client("client-a", "Agent App")));
 
-        ApiResponse<OAuthModels.GrantView> response = controller.revoke(7L);
+        ApiResponse<OAuthModels.GrantView> response = controller.revoke(7L, request);
 
         assertThat(response.data().status()).isEqualTo("REVOKED");
         assertThat(response.data().revokedAt()).isNotNull();
@@ -126,7 +130,7 @@ class DmsAgentGrantControllerTest {
         when(grantStore.findById("1", 7L)).thenReturn(Optional.of(grant(7L, "11", "client-a")));
         when(clientStore.findByClientId("client-a")).thenReturn(Optional.of(client("client-a", "Agent App")));
 
-        ApiResponse<OAuthModels.GrantView> response = controller.revoke(7L);
+        ApiResponse<OAuthModels.GrantView> response = controller.revoke(7L, request);
 
         assertThat(response.data().status()).isEqualTo("REVOKED");
         verify(grantStore).markRevoked(eq("1"), eq(7L), any(LocalDateTime.class));
@@ -137,7 +141,7 @@ class DmsAgentGrantControllerTest {
         when(principalResolver.resolveCurrent()).thenReturn(Optional.of(principal("11", Set.of("order:read"))));
         when(grantStore.findById("1", 7L)).thenReturn(Optional.of(grant(7L, "12", "client-a")));
 
-        assertThatThrownBy(() -> controller.revoke(7L))
+        assertThatThrownBy(() -> controller.revoke(7L, request))
                 .isInstanceOf(AiException.class)
                 .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(403);
 
@@ -148,17 +152,31 @@ class DmsAgentGrantControllerTest {
     @Test
     void revokeRejectsPlatformChannelAndMissingGrant() {
         when(principalResolver.resolveCurrent()).thenReturn(Optional.of(platformPrincipal()));
-        assertThatThrownBy(() -> controller.revoke(7L))
+        assertThatThrownBy(() -> controller.revoke(7L, request))
                 .isInstanceOf(AiException.class)
                 .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(403);
 
         when(principalResolver.resolveCurrent()).thenReturn(Optional.of(principal("11", Set.of("order:read"))));
         when(grantStore.findById("1", 7L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> controller.revoke(7L))
+        assertThatThrownBy(() -> controller.revoke(7L, request))
                 .isInstanceOf(AiException.class)
                 .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(404);
         verify(grantStore, never()).markRevoked(anyString(), anyLong(), any());
         verify(clientStore, never()).findByClientIds(anyList());
+    }
+
+    @Test
+    void crossOriginRevokeIsRejected() {
+        HttpServletRequest crossOrigin = mock(HttpServletRequest.class);
+        when(crossOrigin.getHeader("Origin")).thenReturn("https://evil.example.com");
+        when(crossOrigin.getScheme()).thenReturn("http");
+        when(crossOrigin.getServerName()).thenReturn("localhost");
+        when(crossOrigin.getServerPort()).thenReturn(8080);
+
+        assertThatThrownBy(() -> controller.revoke(7L, crossOrigin))
+                .isInstanceOf(AiException.class)
+                .extracting(ex -> ((AiException) ex).getCode()).isEqualTo(403);
+        verifyNoInteractions(grantStore, clientStore, auditSink);
     }
 
     private PrincipalContext principal(String userId, Set<String> authorities) {

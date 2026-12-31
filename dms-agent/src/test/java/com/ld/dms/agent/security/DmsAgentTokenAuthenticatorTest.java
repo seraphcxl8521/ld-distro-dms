@@ -183,6 +183,25 @@ class DmsAgentTokenAuthenticatorTest {
     }
 
     @Test
+    void issuerClaimIsIssuedAndEnforced() {
+        properties.setIssuer("http://issuer-a.example");
+        DmsAgentJwtTokenCodec issuerA = new DmsAgentJwtTokenCodec(properties, tenantQueryFacade);
+        String token = issuerA.issueAccessToken(String.valueOf(TENANT_ID), String.valueOf(USER_ID),
+                DmsAgentTokenAuthenticator.AUDIENCE_TENANT, "client-a", GRANT_ID,
+                List.of(DmsAgentTokenAuthenticator.REQUIRED_SCOPE), Map.of("domains", DOMAINS), 3600);
+        assertThat(issuerA.parseAndVerify(token).issuer()).isEqualTo("http://issuer-a.example");
+
+        AgentOAuthProperties other = new AgentOAuthProperties();
+        other.setJwtSecret(SECRET);
+        other.setIssuer("http://issuer-b.example");
+        DmsAgentJwtTokenCodec issuerB = new DmsAgentJwtTokenCodec(other, tenantQueryFacade);
+        assertThatThrownBy(() -> issuerB.parseAndVerify(token))
+                .isInstanceOf(com.cxl.ai.copilot.core.error.AiException.class)
+                .extracting(ex -> ((com.cxl.ai.copilot.core.error.AiException) ex).getCode())
+                .isEqualTo(401);
+    }
+
+    @Test
     void rejectsBlankOrInvalidToken() {
         assertThat(authenticator.authenticate(null)).isEmpty();
         assertThat(authenticator.authenticate("  ")).isEmpty();
