@@ -49,6 +49,7 @@
 ## 3. 数据库迁移与 Schema 变更
 
 - **迁移工具**：Flyway 管理 MySQL 8.0 DDL；物理结构快照自动生成至 [generated/db-schema.md](generated/db-schema.md)。
+- **迁移执行与版本**：运行期 Flyway 由 Spring Boot 自动配置在应用启动时执行（`spring.flyway.enabled: true`、`locations: classpath:db/migration`、`validate-on-migrate: true`），依赖版本由 Spring Boot `spring-boot-starter-parent` 管理（当前 Spring Boot 3.5.16 对应 Flyway 11.7.2）；`flyway-maven-plugin` 仅用于本地 `make demo-up` 在导入演示种子前初始化 schema，插件版本固定为 11.7.2 与 Boot 管理版本保持一致。
 - **V1 压平铁律**：
   - **首次上线前**：所有表结构压平为单一 `V1__init_schema.sql`，保持干净基线。
   - **首次上线后**：严禁修改任何已发布的迁移脚本，所有变更必须追加 `V2+`，并采用 **Expand-and-Contract**（向后兼容先行加列/加表 → 全量发版稳定 → 下窗口清理旧结构）避免锁表与滚动发布中断。
